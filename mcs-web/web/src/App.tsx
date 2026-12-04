@@ -11,7 +11,6 @@ import { ThemeProvider } from './theme-context';
 import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGuard } from './components/AuthGuard';
-import { HomePage } from './pages/HomePage';
 import { StartPage } from './pages/StartPage';
 import { IntroPage } from './pages/IntroPage';
 import { MethodPage } from './pages/MethodPage';
@@ -28,6 +27,10 @@ import { TutorPage } from './pages/TutorPage';
 import { LoginPage } from './pages/LoginPage';
 import { AuthConfirmPage } from './pages/AuthConfirmPage';
 import { ManualPage } from './pages/ManualPage';
+import { CommunityRoutePage } from './pages/CommunityRoutes';
+const ContributePage = lazy(() => import('./pages/ContributePage').then(m => ({default:m.ContributePage})));
+const ContributionReference = lazy(() => import('./pages/ContributePage').then(m => ({default:m.ContributionReference})));
+const HomePage = lazy(() => import('./pages/HomePage').then(module => ({ default: module.HomePage })));
 const WritingPage = lazy(() => import('./pages/WritingPage').then(module => ({ default: module.WritingPage })));
 const McsPage = lazy(() => import('./pages/McsPage').then(module => ({ default: module.McsPage })));
 const ContentLibraryPage = lazy(() => import('./pages/ContentLibraryPage').then(module => ({ default: module.ContentLibraryPage })));
@@ -45,6 +48,7 @@ const LearningNodePage = lazy(() => import('./pages/ContentLibraryPage').then(mo
  * 因此旧链接的重定向在两种语言下都成立，不必写两遍。
  */
 function AppRoutes() {
+  const home = <Suspense fallback={<div className="page" role="status">…</div>}><HomePage /></Suspense>;
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -53,19 +57,23 @@ function AppRoutes() {
         <Route path="objects/:objectId" element={<MathObjectPage />} />
         <Route path="learning-nodes/:nodeId" element={<LearningNodePage />} />
         {/* 首页只有六幕动画；学习入口在紧接着它的「开始学习」页。 */}
-        <Route index element={<HomePage />} />
+        <Route index element={home} />
         <Route path="start" element={<StartPage />} />
         {/* 介绍与方法论：首页最显眼的两个入口落在这里。 */}
         <Route path="intro" element={<IntroPage />} />
         <Route path="method" element={<MethodPage />} />
         {/* 用户手册：面向学习者的操作说明，游客可直接阅读。 */}
         <Route path="manual" element={<ManualPage />} />
+        <Route path="contribute" element={<ContributePage />} />
+        <Route path="contribute/review" element={<ContributePage />} />
+        <Route path="contribute/reference/:id" element={<ContributionReference />} />
+        <Route path="community-routes/:id" element={<CommunityRoutePage />} />
         {/* 方法库单条：带简介的栏目点进来是更细致的解析。 */}
         <Route path="method/:methodId" element={<MethodDetailPage />} />
         <Route path="nodes" element={<NodeListPage />} />
         <Route path="nodes/:nodeId" element={<NodePage />} />
         {/* 旧的「探索结构」已并入「组建网络」：保留重定向，避免旧链接与书签失效。 */}
-        <Route path="graph" element={<Navigate to="../network" replace />} />
+        <Route path="graph" element={<GraphRedirect />} />
         <Route path="network" element={<NetworkPage />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="library/write/new" element={<Suspense fallback={<div className="page" role="status">…</div>}><WritingPage /></Suspense>} />
@@ -100,7 +108,7 @@ function AppRoutes() {
         {/* 邮箱验证链接的落点（服务端的回调地址正是 /auth/confirm）。 */}
         <Route path="auth/confirm" element={<AuthConfirmPage />} />
         {/* 未知路径按语种回各自的首页：英文的兜底不该把人送回中文页。 */}
-        <Route path="*" element={<HomePage />} />
+        <Route path="*" element={home} />
       </Route>
     </Routes>
   );
@@ -113,7 +121,12 @@ function AppRoutes() {
 function ZhRedirect() {
   const location = useLocation();
   const suffix = location.pathname.replace(/^\/zh/, '') || '/';
-  return <Navigate to={`${suffix}${location.search}`} replace />;
+  return <Navigate to={{ pathname: suffix, search: location.search, hash: location.hash }} replace />;
+}
+
+function GraphRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '../network', search, hash }} replace />;
 }
 
 /**

@@ -1,0 +1,122 @@
+[
+  {
+    "source": "publication/导读.md",
+    "sha256": "e5d2ea01ccc6750ea77c750f6421c9bd3a01eabdd68c9612efd556e5dc9a277d"
+  },
+  {
+    "source": "D-接口契约.md",
+    "sha256": "97d141a31ec1dac2787dfadd8d11dd49ecd90f515d59ca0672b40ca2fefabba4"
+  },
+  {
+    "source": "01-元理论与可构造宇宙.md",
+    "sha256": "36a7b4e9a8a51da2cf624dba844d9eef6579e0453ca81bebd7698601ca4f6f04"
+  },
+  {
+    "source": "02-对象语言：简单类型论.md",
+    "sha256": "b88a6b286877dcd31c5090f9c2b5c6807b305c2da772f7ee279bcc1776165f11"
+  },
+  {
+    "source": "03-语义：Henkin与标准.md",
+    "sha256": "a795d4ff4b820fb4ad84fba3f3852e8da0df0e5177e36f77a9c64e8961eaa088"
+  },
+  {
+    "source": "04-节点生成与身份.md",
+    "sha256": "badb0ddea3503541a691b83bcd8aa6f5480673ada9fa10069eea83305ff67ff0"
+  },
+  {
+    "source": "05-概念函数与支持族.md",
+    "sha256": "a7aa1ae6d59297a04e7e22550c3a76d3d9d13dcb8e80a243aebef8931a5b6b69"
+  },
+  {
+    "source": "06-硬关系.md",
+    "sha256": "02d2664fe5b8eec04de3c8c57195b34e5e036c0e0d8dcddfc0156d23c384cf1f"
+  },
+  {
+    "source": "07-软关系与认知状态.md",
+    "sha256": "9cfb3f624df2d01f600e0c3a49a263a392ec49590ac2c63080e5cf00848e5896"
+  },
+  {
+    "source": "08-关系代数与结构.md",
+    "sha256": "b175fc9e8bdb3f76dd5728aa8be0313d73ddaccb5f1e1da550024642d1d3a96b"
+  },
+  {
+    "source": "09-话题、领域、学科与元理论.md",
+    "sha256": "2048a33f367dec681892b9ede161206c947b5a6d3cf03a7324c180e97ac73fde"
+  },
+  {
+    "source": "10-节点模板.md",
+    "sha256": "946bef9128ad84a43d90f2be4101d91e8f6d8b0094a66da60fb0e525e4d3c60f"
+  },
+  {
+    "source": "11-局部化36方案.md",
+    "sha256": "3536b4938836751873532c73184ccbaeea5dee5fbdf15ea1b7b7ac5292d6757a"
+  },
+  {
+    "source": "12-视图转换与路径规划.md",
+    "sha256": "2f4545cd04da0350d9f9cc90cea6034ecb33f22db93eb64e0e921362c3758481"
+  },
+  {
+    "source": "13-贯通案例.md",
+    "sha256": "7ff6c138e99f1dc3891cf4a5c9a304573b651259fa1bb38986b234372cfa2207"
+  },
+  {
+    "source": "cases/01-极限与连续.md",
+    "sha256": "b0daa34abc1cb30b63e5ff4da5eeeac89c892bcb1a7a6c98f2fab379da06e362"
+  },
+  {
+    "source": "cases/02-Ck与光滑流形.md",
+    "sha256": "533d145136c99221069b0d5e45c5a2a4156e373a0c2bb4c580d986809e6370f4"
+  },
+  {
+    "source": "cases/03-张量与张量场.md",
+    "sha256": "72f2e17b4be5d94e888aacba61eb72c4c5291c9fd9fd8cc9e986ea16ef0a673e"
+  },
+  {
+    "source": "cases/04-群概念的多来源.md",
+    "sha256": "b0eb95f8c72ad3277550a12b2a61f53ee53f9e1da0b3ea300ef67d28986c7ca3"
+  },
+  {
+    "source": "14-反例集.md",
+    "sha256": "9decc4016d3a973c93508b156597c139f8e6fe8c975fbd0c00b2c04239725715"
+  },
+  {
+    "source": "15-验证与完成标准.md",
+    "sha256": "7814c83ac67998e9f3222ef91c36023678af07b15cae4a38a9dad80f5a8bfb27"
+  },
+  {
+    "source": "16-开放问题.md",
+    "sha256": "93f88c881028e50c7e3165ec4f2790d6184ca62b9d34ac28ec569a3c0cb3b13c"
+  },
+  {
+    "source": "17-同一数学对象的多种理解.md",
+    "sha256": "71730b0815275b4ac1606676c5976f867a8f26d65b1b4c3732e3570ac2c59d87"
+  },
+  {
+    "source": "E-核心公理与验证条件.md",
+    "sha256": "8865a630adbf1c5c493c7e1228bf92ce92ae489d0eec7b4e7cd44a3125a20282"
+  },
+  {
+    "source": "F-直觉语言的形式规则与证明.md",
+    "sha256": "1b6dc496598e863719304baa12831e61028a455642793bb02b84b86a095f644a"
+  },
+  {
+    "source": "A-定义与定理索引.md",
+    "sha256": "1b4790762692cf26459c46e63a1a99c3f8c5a0e0e0d7fcbceed4c2d1717a1b90"
+  },
+  {
+    "source": "B-文献证据表.md",
+    "sha256": "d7ddb942fed1acfad69139a386e733138df799c1fbea5fb8d70b5d1eee4bad35"
+  },
+  {
+    "source": "C-记号索引.md",
+    "sha256": "d94dae4b90f36e7a6e91e2a4952beb8510bf988663f1e6915632b88b1ef6eb8b"
+  },
+  {
+    "source": "validation/REPORT.md",
+    "sha256": "2334eae6d8d87a4c2cb836b90a5347716ae42429aeb8cc3bd014a794f090eba5"
+  },
+  {
+    "source": "validation/REPORT-scale-model.md",
+    "sha256": "6d6506122956b680c137b96776e55c706deca1ccb60c457efce5aa530501aa1e"
+  }
+]

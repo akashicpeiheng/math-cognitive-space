@@ -942,7 +942,7 @@ def main() -> None:
     )
     print(f"wrote {dest} ({dest.stat().st_size} bytes)")
     print("blocks:", len(blocks), "| tables:", sum(1 for k, _ in body if k == "table"))
-    print("leftover non-ASCII, non-CJK characters:", leftovers.most_common(30))
+    print("leftover non-ASCII, non-CJK characters:", ascii(leftovers.most_common(30)))
 
 
 if __name__ == "__main__":

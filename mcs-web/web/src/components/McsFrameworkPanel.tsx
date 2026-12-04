@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { McsAtlas } from '../../../shared/mcs-atlas.mjs';
 import type { McsViewData } from '../../../shared/mcs-view.mjs';
 import {
@@ -12,6 +12,10 @@ import { appliedForMsc } from '../../../shared/mcs-applied.mjs';
 
 export interface FrameworkPanelProps {
   open: boolean;
+  query: string;
+  onQuery: (value: string) => void;
+  onlyCollected: boolean;
+  onOnlyCollected: (value: boolean) => void;
   atlas: McsAtlas;
   data: McsViewData;
   tab: 'classification' | 'formal';
@@ -32,11 +36,10 @@ function codeScope(row: FrameworkRow) {
 }
 
 export function McsFrameworkPanel({
+  query, onQuery, onlyCollected, onOnlyCollected,
   open, atlas, data, tab, onTab, showCodes, onToggleCodes, activeCode, onFilter, onFly, onOpenApplied, onClose,
 }: FrameworkPanelProps) {
   const { pick, locale } = useI18n();
-  const [query, setQuery] = useState('');
-  const [onlyCollected, setOnlyCollected] = useState(false);
   const close = useRef<HTMLButtonElement>(null);
   const firstResult = useRef<HTMLLIElement>(null);
   const index = useMemo(() => frameworkRows(atlas, { onlyCollected }), [atlas, onlyCollected]);
@@ -111,11 +114,11 @@ export function McsFrameworkPanel({
 
       <label className="mcs-framework-search">
         <span className="sr-only">{pick({ zh: '搜索分类号或名称', en: 'Search classification codes or names' })}</span>
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={pick({ zh: '搜索 46、Functional analysis、math.FA…', en: 'Find 46, Functional analysis, math.FA…' })} aria-label={pick({ zh: '搜索分类号或名称', en: 'Search classification codes or names' })} />
+        <input type="search" value={query} onChange={event => onQuery(event.target.value)} placeholder={pick({ zh: '搜索 46、Functional analysis、math.FA…', en: 'Find 46, Functional analysis, math.FA…' })} aria-label={pick({ zh: '搜索分类号或名称', en: 'Search classification codes or names' })} />
       </label>
 
       <div className="mcs-framework-switches">
-        <label><input type="checkbox" checked={onlyCollected} onChange={event => setOnlyCollected(event.target.checked)} />{pick({ zh: '只看已收录', en: 'Collected only' })}</label>
+        <label><input type="checkbox" checked={onlyCollected} onChange={event => onOnlyCollected(event.target.checked)} />{pick({ zh: '只看已收录', en: 'Collected only' })}</label>
         <label><input type="checkbox" checked={showCodes} onChange={event => onToggleCodes(event.target.checked)} />{pick({ zh: '在图上显示分类号', en: 'Show codes on the map' })}</label>
       </div>
 

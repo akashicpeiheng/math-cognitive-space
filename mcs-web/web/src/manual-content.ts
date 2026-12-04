@@ -13,6 +13,19 @@
  * - 链接一律写站内路径，由页面用 `hrefFor()` 套语种前缀（英文站在 `/en` 下）。
  */
 
+import contributorZh from '../../docs/writing/贡献者手册.md?raw';
+import contributorEn from '../../docs/writing/Contributor-handbook.md?raw';
+
+const contributorIds = ['contribute','contribute-nodes','contribute-formal','contribute-routes','contribute-review','contribute-maintenance'];
+function contributorSections(source:string):ManualSection[] {
+  const chapters=source.trim().replaceAll('\r\n','\n').split(/^## /m).slice(1);
+  if(chapters.length!==contributorIds.length)throw new Error('Contributor handbook chapter count');
+  return chapters.map((chapter,i)=>{
+    const split=chapter.indexOf('\n');
+    return {id:contributorIds[i],title:chapter.slice(0,split),markdown:chapter.slice(split).trim()};
+  });
+}
+
 export interface ManualLink {
   /** 站内路径（可带查询串）。页面用 `hrefFor()` 处理语种前缀。 */
   to: string;
@@ -41,6 +54,7 @@ export interface ManualSection {
   result?: string;
   /** 容易误解什么。 */
   misreads?: string[];
+  markdown?: string;
 }
 
 export interface ManualAdvancedEntry {
@@ -180,7 +194,7 @@ const SECTIONS_ZH: ManualSection[] = [
     title: '知识网络：看结构、拖动与保存视图',
     problem:
       '关系不都是一样的：有的必须先用，有的只是讲法不同。网络把这些联系按认知成本加权画出来——越硬的数学断言，线画得越重。',
-    entry: '主导航「知识网络」。从对象页、学科导读或学习路线都能带着节点进来。',
+    entry: '从主导航打开 MCS。「聚焦」从数学地图逐层浏览领域与对象。切到「构建」即可组建知识网络，也可以从对象页、学科导读或学习路线带着节点直接进入。',
     entryLinks: [{ to: '/network', label: '打开知识网络' }],
     steps: [
       { text: '用搜索或在画布左侧「全部节点」面板把对象加进画布；同一边上压着多条关系时只画最强的一条，其余在提示里列全。' },
@@ -368,7 +382,7 @@ const SECTIONS_EN: ManualSection[] = [
     title: 'Knowledge network: structure, dragging and saved views',
     problem:
       'Relations are not all alike: some are prerequisites, others are different ways of saying the same thing. The network draws these links weighted by cognitive cost — the harder the mathematical claim, the heavier the line.',
-    entry: 'The “Knowledge network” item in the main navigation. Node pages, field guides and routes can all bring nodes in with you.',
+    entry: 'Open MCS in the main navigation. Use Focus to explore fields and objects on the math map. Switch to Build to assemble a knowledge network, or bring nodes in directly from an object page, field guide or learning route.',
     entryLinks: [{ to: '/network', label: 'Open the knowledge network' }],
     steps: [
       { text: 'Add objects with search or the “All nodes” panel on the left; when several relations share one pair of nodes, only the strongest line is drawn and the rest are named in its tooltip.' },
@@ -565,7 +579,7 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
         a: 'DeepTutor 是独立的本机服务，不在本站进程里；未连接时辅导页如实说明状态，不生成任何回复。学习、网络、路线与研究台都不依赖它。',
       },
     ],
-    sections: SECTIONS_ZH,
+    sections: [...SECTIONS_ZH.slice(0,-1),...contributorSections(contributorZh),...SECTIONS_ZH.slice(-1)],
   },
   en: {
     eyebrow: 'Follow a case once · look up features as needed',
@@ -656,6 +670,6 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
         a: 'DeepTutor is a separate local service and does not live inside this site’s process; while it is disconnected the page reports that state and produces no replies. Study, networks, routes and the research bench do not depend on it.',
       },
     ],
-    sections: SECTIONS_EN,
+    sections: [...SECTIONS_EN.slice(0,-1),...contributorSections(contributorEn),...SECTIONS_EN.slice(-1)],
   },
 };

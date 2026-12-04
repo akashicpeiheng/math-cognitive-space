@@ -128,20 +128,21 @@ class Client {
   }
 }
 
-async function startPublicServer(provider) {
+async function startPublicServer(provider, { sqlite=false }={}) {
   const dir = mkdtempSync(join(tmpdir(), 'mcs-auth-test-'));
   /*
    * 公网模式跑在**真实 PostgreSQL** 上（PGlite：内嵌 WASM 版，不用起服务）。
    * 这一条很关键：会话表、归属表与学习者数据在公网模式下都在 PostgreSQL 里，
    * 用 SQLite 测出来的"通过"证明不了线上那条路。
    */
-  const pg = new PGlite();
+  const pg = sqlite ? null : new PGlite();
   const config = {
     host: '127.0.0.1',
     port: 0,
     dataDir: join(REPO_ROOT, 'mcs-web', 'data'),
     dbFile: join(dir, 'mcs-web.sqlite3'),
-    dbUrl: 'postgres://pglite/test',
+    dbUrl: sqlite ? null : 'postgres://pglite/test',
+    allowLocalDb: sqlite,
     authoringDbFile: join(dir, 'authoring.sqlite3'),
     extensionsDir: join(dir, 'extensions'),
     staticDir: join(dir, 'static'),
@@ -183,7 +184,7 @@ async function startPublicServer(provider) {
       await handle.leanJobs.close();
       try { await handle.db.close(); } catch { /* 已关闭 */ }
       try { await handle.auth.close(); } catch { /* 已关闭 */ }
-      try { await pg.close(); } catch { /* 已关闭 */ }
+      try { await pg?.close(); } catch { /* 已关闭 */ }
       await new Promise((resolvePromise) => handle.server.close(resolvePromise));
       const parent = resolve(tmpdir()) + sep;
       if (resolve(dir).startsWith(parent)) rmSync(dir, { recursive: true, force: true });
@@ -615,6 +616,28 @@ test('私有笔记库 API：分块、Range、节点关联、双账号隔离与�
   } finally { await server.cleanup(); }
 });
 
+
+for (const sqlite of [true,false]) test('contribution drafts isolate authors on '+(sqlite?'SQLite':'PostgreSQL'), async()=>{
+  const provider=new StubProvider();
+  provider.add('user-a','a@example.com');provider.add('user-b','b@example.com');provider.add('user-admin','admin@example.com');
+  const server=await startPublicServer(provider,{sqlite});
+  try {
+    const author=new Client(server.origin),other=new Client(server.origin),admin=new Client(server.origin);
+    const path='/api/v2/me/contributions', queue='/api/v2/authoring/contributions';
+    assert.equal((await other.request(path)).status,401);
+    await author.login('a@example.com'); await other.login('b@example.com'); await admin.login('admin@example.com');
+    const body={draft:{title:'Personal draft',source:'',credit:'',consent:false,items:[]}};
+    const created=await author.request(path,{method:'POST',body});
+    assert.equal(created.status,200,created.text);
+    const id=created.payload.data.id;
+    assert.equal((await other.request(path+'/'+id)).status,404);
+    assert.equal((await other.request(path+'/'+id,{method:'PATCH',body:{action:'withdraw',baseRevision:1}})).status,404);
+    assert.deepEqual((await other.request(path)).payload.data.submissions,[]);
+    assert.equal((await author.request(queue)).status,403);
+    assert.equal((await admin.request(queue+'/'+id)).status,404);
+    assert.equal((await author.request(path,{method:'POST',body,csrf:false})).status,403);
+  } finally {server.closeApi();await server.cleanup();}
+});
 
 test('公网混合网络：私人关系、任务和投稿按账号隔离；访客和普通用户无管理员写权限', async () => {
   const provider = new StubProvider(); provider.add('user-a', 'a@example.com'); provider.add('user-b', 'b@example.com');

@@ -984,10 +984,10 @@ export function reasonText(rec: Recommendation, titleOf: (id: string) => string,
  * 结果对同一 `addedIds + families` 完全可复现。
  */
 export function layout(graph: NetworkGraph, added: Set<string>, families: EdgeFamily[] = DEFAULT_FAMILIES): NetworkLayout {
-  const ids = [...added].filter((id) => graph.nodes.some((node) => node.id === id)).sort((a, b) => a.localeCompare(b, 'en'));
+  const titles = titlesOf(graph.nodes);
+  const ids = [...added].filter(id => titles.has(id)).sort((a, b) => a.localeCompare(b, 'en'));
   if (ids.length === 0) return { placed: [], width: 0, height: 0, isolated: [], maxColumn: -1, maxRow: -1 };
 
-  const titles = titlesOf(graph.nodes);
   const edges = buildEdges(graph, added, families);
 
   // 度数用于判定「真正零连接」与力参数。
@@ -1093,6 +1093,7 @@ export function layout(graph: NetworkGraph, added: Set<string>, families: EdgeFa
       const xi = posX[i];
       const yi = posY[i];
       const weightA = hubWeight[i];
+      let sumX = moveX[i], sumY = moveY[i];
       for (let j = i + 1; j < count; j += 1) {
         const dx = xi - posX[j];
         const dy = yi - posY[j];
@@ -1101,11 +1102,13 @@ export function layout(graph: NetworkGraph, added: Set<string>, families: EdgeFa
         const force = (REPULSION / (distance * distance)) * Math.max(weightA, hubWeight[j]);
         const fx = (dx / distance) * force;
         const fy = (dy / distance) * force;
-        moveX[i] += fx;
-        moveY[i] += fy;
+        sumX += fx;
+        sumY += fy;
         moveX[j] -= fx;
         moveY[j] -= fy;
       }
+      moveX[i] = sumX;
+      moveY[i] = sumY;
     }
 
     // 引力：每条边把两端拉近，强度取自 `edgeVisual` 的权重。
@@ -1178,9 +1181,16 @@ export function layout(graph: NetworkGraph, added: Set<string>, families: EdgeFa
   );
   const relaxedById = new Map(relaxed.map((point) => [point.id, point]));
 
+  return layoutAtPositions(ids, titles, relaxedById, trulyIsolated);
+}
+
+export function layoutAtPositions(
+  ids: string[], titles: ReadonlyMap<string, string>,
+  positions: ReadonlyMap<string, { x: number; y: number }>, trulyIsolated: string[],
+): NetworkLayout {
   const isolatedSet = new Set(trulyIsolated);
   const placed: PlacedNode[] = ids.map((id) => {
-    const point = relaxedById.get(id)!;
+    const point = positions.get(id)!;
     return {
       id,
       title: titles.get(id) ?? id,
@@ -1251,14 +1261,15 @@ function relaxToSpacing(points: Array<{ id: string; x: number; y: number }>): Ar
     for (let pass = 0; pass < 60 && moved; pass += 1) {
       moved = false;
       for (let i = 0; i < work.length; i += 1) {
+        const a = work[i];
         for (let j = i + 1; j < work.length; j += 1) {
-          const a = work[i];
           const b = work[j];
           const dx = b.x - a.x;
-          const dy = b.y - a.y;
           const gapX = minDx - Math.abs(dx);
+          if (gapX <= 0) continue;
+          const dy = b.y - a.y;
           const gapY = minDy - Math.abs(dy);
-          if (gapX <= 0 || gapY <= 0) continue;
+          if (gapY <= 0) continue;
           moved = true;
           // 沿「相对重叠更小」的轴让开：位移更小。
           const degenerate = Math.abs(dx) < 1 && Math.abs(dy) < 1;

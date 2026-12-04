@@ -1,0 +1,1118 @@
+{
+  "schema": "hlp-chapter-coverage/1",
+  "scope": "HLP 1934 Chapter I §§1.1–1.8 pp.1–11",
+  "status": "complete",
+  "policy": "The chapter statements and included supplements are registered; later-chapter theorems are precise background references, with explicit scope/conditions. Their complete development is outside Chapter I.",
+  "items": [
+    {
+      "id": "I-01",
+      "section": "1.1",
+      "printPages": [
+        1
+      ],
+      "pdfPages": [
+        15
+      ],
+      "locator": "(1.1.1)–(1.1.2)",
+      "description": "有限 Cauchy：全部实变量、有限 n、展开与求和两种记号",
+      "destination": "nodes/01-three-forms.md",
+      "files": [
+        "nodes/01-three-forms.md"
+      ],
+      "objects": [
+        "obj:hlp1:finite-cauchy"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-02",
+      "section": "1.1",
+      "printPages": [
+        1
+      ],
+      "pdfPages": [
+        15
+      ],
+      "locator": "(1.1.3)",
+      "description": "单边与双边无穷和",
+      "destination": "nodes/01-three-forms.md",
+      "files": [
+        "nodes/01-three-forms.md"
+      ],
+      "objects": [
+        "obj:hlp1:base-series",
+        "obj:hlp1:base-seriesZ"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "只选绝对可和背景；后续扩展值与条件求和不静默纳入。"
+    },
+    {
+      "id": "I-03",
+      "section": "1.1",
+      "printPages": [
+        1
+      ],
+      "pdfPages": [
+        15
+      ],
+      "locator": "(1.1.4)",
+      "description": "积分载体与可能无限的端点",
+      "destination": "nodes/01-three-forms.md",
+      "files": [
+        "nodes/01-three-forms.md"
+      ],
+      "objects": [
+        "obj:hlp1:base-integral"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "用域谓词表达；不把无穷端点等同于允许任意无穷函数值。"
+    },
+    {
+      "id": "I-04",
+      "section": "1.1",
+      "printPages": [
+        1,
+        2
+      ],
+      "pdfPages": [
+        15,
+        16
+      ],
+      "locator": "(1.1.5)及p.2首段",
+      "description": "单边与双边 Cauchy",
+      "destination": "nodes/01-three-forms.md",
+      "files": [
+        "nodes/01-three-forms.md"
+      ],
+      "objects": [
+        "obj:hlp1:series-cauchy",
+        "obj:hlp1:bilateral-cauchy"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "有限值、平方绝对可和版本；原章未给出的后续扩展值约定作为明确背景边界。"
+    },
+    {
+      "id": "I-05",
+      "section": "1.1",
+      "printPages": [
+        2
+      ],
+      "pdfPages": [
+        16
+      ],
+      "locator": "(1.1.6)",
+      "description": "积分 Cauchy",
+      "destination": "nodes/01-three-forms.md",
+      "files": [
+        "nodes/01-three-forms.md"
+      ],
+      "objects": [
+        "obj:hlp1:integral-cauchy"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "平方与乘积可积的准确版本；标准 L² 条件为充分背景，不将总化积分误用在前提外。"
+    },
+    {
+      "id": "I-06",
+      "section": "1.2",
+      "printPages": [
+        2
+      ],
+      "pdfPages": [
+        16
+      ],
+      "locator": "变量组(a)、(b)",
+      "description": "变量列简写与同索引配对",
+      "destination": "nodes/02-notation.md",
+      "files": [
+        "nodes/02-notation.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-dot"
+      ],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-07",
+      "section": "1.2",
+      "printPages": [
+        2
+      ],
+      "pdfPages": [
+        16
+      ],
+      "locator": "Σa及(1.2.1)",
+      "description": "省略上下限不合并不同求和对象",
+      "destination": "nodes/02-notation.md",
+      "files": [
+        "nodes/02-notation.md"
+      ],
+      "objects": [
+        "obj:hlp1:base-sum",
+        "obj:hlp1:base-series",
+        "obj:hlp1:base-seriesZ"
+      ],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-08",
+      "section": "1.2",
+      "printPages": [
+        2
+      ],
+      "pdfPages": [
+        16
+      ],
+      "locator": "∫f dx及(1.2.2)",
+      "description": "积分省略记号，定义域须由背景恢复",
+      "destination": "nodes/02-notation.md",
+      "files": [
+        "nodes/02-notation.md"
+      ],
+      "objects": [
+        "obj:hlp1:base-integral"
+      ],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-09",
+      "section": "1.3",
+      "printPages": [
+        2,
+        3
+      ],
+      "pdfPages": [
+        16,
+        17
+      ],
+      "locator": "positive 定义及脚注",
+      "description": "非负变量、例外指向§§8.8–8.17",
+      "destination": "nodes/03-positive.md",
+      "files": [
+        "nodes/03-positive.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-nn"
+      ],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-10",
+      "section": "1.3",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "(1.3.1)",
+      "description": "有限复数三角不等式",
+      "destination": "nodes/03-positive.md",
+      "files": [
+        "nodes/03-positive.md"
+      ],
+      "objects": [
+        "obj:hlp1:complex-triangle"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-11",
+      "section": "1.3",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "(1.3.2)",
+      "description": "保留 ab、两步放缩与联合前提",
+      "destination": "nodes/03-positive.md",
+      "files": [
+        "nodes/03-positive.md"
+      ],
+      "objects": [
+        "obj:hlp1:complex-cauchy"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "关系 rel:hlp1:complex-extension；模乘法性为预登记复数背景。"
+    },
+    {
+      "id": "I-12",
+      "section": "1.3",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "(1.3.3)",
+      "description": "复数积分形式",
+      "destination": "nodes/03-positive.md",
+      "files": [
+        "nodes/03-positive.md"
+      ],
+      "objects": [
+        "obj:hlp1:complex-integral"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "可测、平方可积的复函数有限值版；原章的省略条件已显式解释。"
+    },
+    {
+      "id": "I-13",
+      "section": "1.3",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "末段及自变量说明",
+      "description": "自变量、函数值、实指数参数的符号范围分别处理",
+      "destination": "nodes/03-positive.md",
+      "files": [
+        "nodes/03-positive.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-14",
+      "section": "1.4",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "齐次函数与 nul set",
+      "description": "按变量组的齐次性；全零列非零测集",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-homogeneous",
+        "obj:hlp1:def-nul",
+        "obj:hlp1:homogeneous-zero"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+    },
+    {
+      "id": "I-15",
+      "section": "1.4",
+      "printPages": [
+        3
+      ],
+      "pdfPages": [
+        17
+      ],
+      "locator": "Cauchy 等号例",
+      "description": "零列及 a=b；不误称完整等号刻画",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:nul-equality",
+        "obj:hlp1:diagonal-equality",
+        "obj:hlp1:nul-b-equality",
+        "obj:hlp1:cauchy-equality"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-16",
+      "section": "1.4",
+      "printPages": [
+        4
+      ],
+      "pdfPages": [
+        18
+      ],
+      "locator": "权重齐次零次及Σp=1",
+      "description": "正权重归一化及加权均值背景",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:weight-normalization",
+        "obj:hlp1:def-weightedMean",
+        "obj:hlp1:def-weightedAverage",
+        "obj:hlp1:weighted-homogeneity"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "归一化及非零阶均值透明表达、负阶含零分支已登记。"
+    },
+    {
+      "id": "I-17",
+      "section": "1.4",
+      "printPages": [
+        4
+      ],
+      "pdfPages": [
+        18
+      ],
+      "locator": "(1.4.1)–(1.4.2)",
+      "description": "0<r<s 非负有限幂和比较",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:power-bound",
+        "obj:hlp1:def-powerSum",
+        "obj:hlp1:def-pnorm"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-18",
+      "section": "1.4",
+      "printPages": [
+        4
+      ],
+      "pdfPages": [
+        18
+      ],
+      "locator": "归一化证明及未归一化商式",
+      "description": "中间幂比较、归一化与商式重写",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:power-normalized",
+        "obj:hlp1:normalized-vector",
+        "obj:hlp1:normalized-positive",
+        "obj:hlp1:normalization-identity",
+        "obj:hlp1:unit-power-bound",
+        "obj:hlp1:normalized-each-term",
+        "obj:hlp1:normalized-exponent",
+        "obj:hlp1:normalized-root-bound",
+        "obj:hlp1:quotient-stage-one",
+        "obj:hlp1:quotient-chain",
+        "obj:hlp1:quotient-chain-bound"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "辅助尺度、归一化列、逐项比较、开根、原商式三个阶段均有根与完整语境拆解。"
+    },
+    {
+      "id": "I-19",
+      "section": "1.4",
+      "printPages": [
+        4
+      ],
+      "pdfPages": [
+        18
+      ],
+      "locator": "对Σ齐次及平均式",
+      "description": "总和统一缩放次数平衡",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [
+        "obj:hlp1:mean-cauchy",
+        "obj:hlp1:def-mean",
+        "obj:hlp1:mean-scale-factor"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-20",
+      "section": "1.4",
+      "printPages": [
+        4
+      ],
+      "pdfPages": [
+        18
+      ],
+      "locator": "末段 Roughly",
+      "description": "积分对应为启发性原则，非一般充要定理",
+      "destination": "nodes/04-homogeneity.md",
+      "files": [
+        "nodes/04-homogeneity.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-21",
+      "section": "1.5",
+      "printPages": [
+        4,
+        5
+      ],
+      "pdfPages": [
+        18,
+        19
+      ],
+      "locator": "域与运算公理段",
+      "description": "运算律、线性方程可解性、域与序分层",
+      "destination": "nodes/05-order.md",
+      "files": [
+        "nodes/05-order.md"
+      ],
+      "objects": [],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "任意交换域 K 是固定背景；模合数按现代术语澄清为环。Artin–Schreier 原论文未读取。"
+    },
+    {
+      "id": "I-22",
+      "section": "1.5",
+      "printPages": [
+        5
+      ],
+      "pdfPages": [
+        19
+      ],
+      "locator": "公理 I",
+      "description": "零、正、负的互斥与穷尽",
+      "destination": "nodes/05-order.md",
+      "files": [
+        "nodes/05-order.md"
+      ],
+      "objects": [
+        "obj:hlp1:positive-trichotomy"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-23",
+      "section": "1.5",
+      "printPages": [
+        5
+      ],
+      "pdfPages": [
+        19
+      ],
+      "locator": "公理 II",
+      "description": "正数的和与积分别封闭",
+      "destination": "nodes/05-order.md",
+      "files": [
+        "nodes/05-order.md"
+      ],
+      "objects": [
+        "obj:hlp1:positive-add",
+        "obj:hlp1:positive-mul"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-24",
+      "section": "1.5",
+      "printPages": [
+        5
+      ],
+      "pdfPages": [
+        19
+      ],
+      "locator": "序定义",
+      "description": "差为正定义大小关系",
+      "destination": "nodes/05-order.md",
+      "files": [
+        "nodes/05-order.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-lessK"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-25",
+      "section": "1.5",
+      "printPages": [
+        5
+      ],
+      "pdfPages": [
+        19
+      ],
+      "locator": "末句",
+      "description": "纯代数 Cauchy 可置于有序域背景",
+      "destination": "nodes/05-order.md",
+      "files": [
+        "nodes/05-order.md"
+      ],
+      "objects": [
+        "obj:hlp1:ordered-field-cauchy",
+        "obj:hlp1:base-sumK",
+        "obj:hlp1:def-leK",
+        "obj:hlp1:def-nonnegativeK",
+        "obj:hlp1:def-dotK"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "一般有序域 K 的有限 Cauchy 已登记，三项正锥假设显式保存；域与有限和为固定基础背景。"
+    },
+    {
+      "id": "I-26",
+      "section": "1.6",
+      "printPages": [
+        5,
+        6
+      ],
+      "pdfPages": [
+        19,
+        20
+      ],
+      "locator": "可比性定义",
+      "description": "固定域上方向一致，析取在全称量词外",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-below",
+        "obj:hlp1:def-comparable"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+    },
+    {
+      "id": "I-27",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "齐次次数障碍",
+      "description": "不同次数正值齐次函数的全域比较障碍",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [
+        "obj:hlp1:degree-obstruction",
+        "obj:hlp1:scaling-ratio",
+        "obj:hlp1:power-unbounded",
+        "obj:hlp1:zero-function-comparable"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "显式保留同一射线严格正条件，说明零函数退化。 有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+    },
+    {
+      "id": "I-28",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "多组变量扩展",
+      "description": "共同定义域改为变量组乘积域",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-29",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "定理9预告",
+      "description": "算术—几何平均的可比性",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "定位§2.5定理9，p.17；权重约定§2.2，p.13。只引用，不纳入后续定理完整证明。"
+    },
+    {
+      "id": "I-30",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "定理10预告",
+      "description": "几何平均的超可加性",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "补查§2.7定理10，p.21，确认几何平均记号与方向。"
+    },
+    {
+      "id": "I-31",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "定理43预告",
+      "description": "A(ab)与A(a)A(b)不可比",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [
+        "obj:hlp1:mean-product-above",
+        "obj:hlp1:mean-product-below",
+        "obj:hlp1:example-positive-columns"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "两组严格正有理反例、取值与前提检查均已登记；原文对后续定理43的引用保留。"
+    },
+    {
+      "id": "I-32",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "定理85预告",
+      "description": "生成函数均值与凸／凹复合函数",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-quasiMean"
+      ],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "均值项已作透明表达；一般比较定理保留为§3.4–3.5 pp.69–70的准确背景引用，本次不承诺后续定理的完整证明。"
+    },
+    {
+      "id": "I-33",
+      "section": "1.6",
+      "printPages": [
+        6
+      ],
+      "pdfPages": [
+        20
+      ],
+      "locator": "Muirhead及§2.18",
+      "description": "对称单项式和比较的后续入口",
+      "destination": "nodes/06-comparability.md",
+      "files": [
+        "nodes/06-comparability.md"
+      ],
+      "objects": [],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "完整 Muirhead 定理属于本章的外部背景引用，定位§2.18 pp.44–45；保留导言预告，不声称整合后续章节。"
+    },
+    {
+      "id": "I-34",
+      "section": "1.7",
+      "printPages": [
+        6,
+        7
+      ],
+      "pdfPages": [
+        20,
+        21
+      ],
+      "locator": "证明类型分层",
+      "description": "代数、连续性、微分、测度、变分及重积分",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-35",
+      "section": "1.7",
+      "printPages": [
+        7
+      ],
+      "pdfPages": [
+        21
+      ],
+      "locator": "(i)",
+      "description": "基础代数定理尽量采用同层工具的作者原则",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-36",
+      "section": "1.7",
+      "printPages": [
+        7,
+        8
+      ],
+      "pdfPages": [
+        21,
+        22
+      ],
+      "locator": "(ii)、(1.7.1)",
+      "description": "Hölder 与有理／无理指数的背景区别",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [
+        "obj:hlp1:holder"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "显式采用 k,q>1 共轭指数有限值版；端点与反向版不纳入本声明。"
+    },
+    {
+      "id": "I-37",
+      "section": "1.7",
+      "printPages": [
+        8
+      ],
+      "pdfPages": [
+        22
+      ],
+      "locator": "a^k 的两种定义",
+      "description": "exp(k log a)或有理指数极限",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [
+        "obj:hlp1:base-pow",
+        "obj:hlp1:real-power-definition"
+      ],
+      "status": "background-reference",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "标准实指数为预登记基础背景，不声称原书所有证明采用本包所选定义。"
+    },
+    {
+      "id": "I-38",
+      "section": "1.7",
+      "printPages": [
+        8
+      ],
+      "pdfPages": [
+        22
+      ],
+      "locator": "(iii)",
+      "description": "极限保弱序但可能丢严格性与等号信息",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [
+        "obj:hlp1:def-tends",
+        "obj:hlp1:inverse-n-positive",
+        "obj:hlp1:inverse-n-limit",
+        "obj:hlp1:strict-limit-loss",
+        "obj:hlp1:difference-gap"
+      ],
+      "status": "formalized",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": "序列极限的ε–N定义、倒数严格正、趋零与极限端点均有形式根。"
+    },
+    {
+      "id": "I-39",
+      "section": "1.7",
+      "printPages": [
+        8
+      ],
+      "pdfPages": [
+        22
+      ],
+      "locator": "(iv)",
+      "description": "多证法政策及困难定理的工具取舍",
+      "destination": "nodes/07-methods.md",
+      "files": [
+        "nodes/07-methods.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-40",
+      "section": "1.8",
+      "printPages": [
+        8,
+        9
+      ],
+      "pdfPages": [
+        22,
+        23
+      ],
+      "locator": "(i)",
+      "description": "II–VI 系统部分、三大核心不等式",
+      "destination": "nodes/08-map.md",
+      "files": [
+        "nodes/08-map.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-41",
+      "section": "1.8",
+      "printPages": [
+        9
+      ],
+      "pdfPages": [
+        23
+      ],
+      "locator": "(ii)",
+      "description": "VII–X 专题部分及 L^k 联系",
+      "destination": "nodes/08-map.md",
+      "files": [
+        "nodes/08-map.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-42",
+      "section": "1.8",
+      "printPages": [
+        9,
+        10
+      ],
+      "pdfPages": [
+        23,
+        24
+      ],
+      "locator": "(iii)与排除清单",
+      "description": "数论、代数二次型、Bessel、三圆与几何不等式边界",
+      "destination": "nodes/08-map.md",
+      "files": [
+        "nodes/08-map.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    },
+    {
+      "id": "I-43",
+      "section": "1.8",
+      "printPages": [
+        10,
+        11
+      ],
+      "pdfPages": [
+        24,
+        25
+      ],
+      "locator": "简读建议(1)–(4)及告诫",
+      "description": "正值、异常值、参数、和与积分；等号不可忽略",
+      "destination": "nodes/08-map.md",
+      "files": [
+        "nodes/08-map.md"
+      ],
+      "objects": [],
+      "status": "reading-covered",
+      "sourceCorrespondence": "checked-by-Codex: complete chapter image/text inspection and final condition/type/quantifier audit; independent human review remains separate",
+      "note": ""
+    }
+  ],
+  "supplements": [
+    {
+      "id": "S-01",
+      "file": "nodes/01-three-forms.md",
+      "content": "有限 Cauchy 的 A/B/C 辅助量、平方和二次式、t=C/B、完整等号条件",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:proof-square-nonnegative",
+        "obj:hlp1:proof-quadratic-identity",
+        "obj:hlp1:proof-zero-square-sum",
+        "obj:hlp1:proof-optimal-t",
+        "obj:hlp1:proof-residual",
+        "obj:hlp1:cauchy-equality",
+        "obj:hlp1:nul-b-equality"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-02",
+      "file": "nodes/01-three-forms.md",
+      "content": "2|a_i b_i|≤a_i²+b_i²，绝对收敛与有限到无限的极限桥接",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:product-absolute-bound",
+        "obj:hlp1:series-cauchy",
+        "obj:hlp1:bilateral-cauchy"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-03",
+      "file": "nodes/02-notation.md",
+      "content": "(1,2),(3,4) 的配对和11与和的积21",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:example-notation",
+        "obj:hlp1:def-pair"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-04",
+      "file": "nodes/03-positive.md",
+      "content": "共轭代入与模乘法性、复数等号分步调查",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:complex-cauchy",
+        "obj:hlp1:complex-triangle"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-05",
+      "file": "nodes/04-homogeneity.md",
+      "content": "A及c的定义、c_i^r≤1、幂的逐项比较与商式",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:homogeneous-zero-step",
+        "obj:hlp1:normalized-vector",
+        "obj:hlp1:normalized-positive",
+        "obj:hlp1:normalization-identity",
+        "obj:hlp1:normalized-each-term",
+        "obj:hlp1:normalized-exponent",
+        "obj:hlp1:normalized-root-bound",
+        "obj:hlp1:quotient-stage-one",
+        "obj:hlp1:quotient-chain",
+        "obj:hlp1:quotient-chain-bound"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-06",
+      "file": "nodes/04-homogeneity.md",
+      "content": "m=1/4、常函数1、r=1,s=2 的积分反例",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:def-interval",
+        "obj:hlp1:integral-constant",
+        "obj:hlp1:integral-counterexample"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-07",
+      "file": "nodes/05-order.md",
+      "content": "复数不能承载相容域序的 i²=-1 证明",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:positive-complex-impossible",
+        "obj:hlp1:imaginary-square"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-08",
+      "file": "nodes/06-comparability.md",
+      "content": "t^(r-s) 的两端缩放证明；零函数退化",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:scaling-ratio",
+        "obj:hlp1:power-unbounded",
+        "obj:hlp1:zero-function-comparable"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-09",
+      "file": "nodes/06-comparability.md",
+      "content": "两组 A(ab) 对 A(a)A(b) 的反向有理数例子",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:mean-product-above",
+        "obj:hlp1:mean-product-below",
+        "obj:hlp1:example-positive-columns"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    },
+    {
+      "id": "S-10",
+      "file": "nodes/07-methods.md",
+      "content": "0<1/m 的极限严格性反例及差距Δ方法",
+      "status": "formalized-or-exact-background",
+      "objects": [
+        "obj:hlp1:def-tends",
+        "obj:hlp1:inverse-n-positive",
+        "obj:hlp1:inverse-n-limit",
+        "obj:hlp1:strict-limit-loss",
+        "obj:hlp1:difference-gap"
+      ],
+      "boundary": "Mathematical proof/reference status is separate from representation coverage."
+    }
+  ]
+}

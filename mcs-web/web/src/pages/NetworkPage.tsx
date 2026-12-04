@@ -15,6 +15,8 @@ import {
   clearNetworkDraft, readNetworkDraft, writeNetworkDraft,
 } from '../network-draft';
 import { useNetworkWorkspace } from '../useNetworkWorkspace';
+import { useCaptureMcsView } from '../components/McsViewSwitch';
+import type { NetworkReturnSnapshot } from '../network-return';
 import {ContentCaseControls,ContentRelationDetails} from '../components/ContentCaseControls';
 import '../content-case.css';
 import { NetworkNodeInfo } from '../components/NetworkNodeInfo';
@@ -55,7 +57,7 @@ import {
   DEFAULT_FAMILIES, EDGE_FAMILY_LABELS, NODE_GROUP_ORDER,
   applyOverrides, autoAddCandidates, avoidOverlaps, buildEdges, degreeMap, edgeAnchor, edgeFamilyLabel,
   repelFromDrag,
-  edgeFamilyNote, groupOfNode, layout, nodeGroupLabel, nodeGroupNote,
+  edgeFamilyNote, groupOfNode, layout, layoutAtPositions, nodeGroupLabel, nodeGroupNote,
   reasonText, recommend, relationKindsPresent, topicAssignment,
   mergeParallelEdges, scalingDisplayEndpoints, visualWeightOf, CAMERA_TWEEN_MS, CAMERA_HUD_SPACE,
   NODE_H, NODE_W,
@@ -143,6 +145,18 @@ const REASON_TONE: Record<ReasonKind, string> = {
 };
 
 type PanelId = 'list' | 'recommend' | 'detail' | 'families' | 'spec' | 'views' | 'scale';
+
+export interface BuildViewState {
+  graph: NetworkReturnSnapshot;
+  panels: Record<PanelId, boolean>;
+  selected: string | null;
+  selectedScale: string | null;
+  query: string;
+  caseFilter: string;
+  constructFilter: string;
+  replayStep: number;
+  replaySpeed: number;
+}
 const PANEL_IDS: PanelId[] = ['list', 'recommend', 'detail', 'families', 'spec', 'views', 'scale'];
 /** 面板分属画布左右两侧：同一侧一次只开一个，避免两块浮窗吃掉半个画布。 */
 const PANEL_SIDE: Record<PanelId, 'left' | 'right'> = {
@@ -882,6 +896,7 @@ export function NetworkPage() {
   );
   const [params, setParams] = useSearchParams();
   const location = useLocation(), navigate = useNavigate();
+  const [resumed] = useState<BuildViewState | undefined>(() => location.state?.mcsBuild);
   const nodeIdsInUrl = networkNodeIds(params, location.hash);
   /**
    * 节点链接的两个小工具（2026-10 加）：点进节点时带上 `?from=network` 并记下来路，
@@ -892,9 +907,9 @@ export function NetworkPage() {
    * 漏掉的那个就是「从这里点进去回不来」。
    */
   const nodeHref = useCallback((nodeId: string) => { const note = decodeNoteKey(nodeId); return note ? '/library?' + new URLSearchParams({ storage: note.storage, vault: note.vaultId, note: note.fileId, from: 'network' }).toString() : networkNodeHref(nodeId); }, []);
-  const [query, setQuery] = useState('');
-  const [caseFilter, setCaseFilter] = useState('全部');
-  const [constructFilter, setConstructFilter] = useState('全部');
+  const [query, setQuery] = useState(resumed?.query ?? '');
+  const [caseFilter, setCaseFilter] = useState(resumed?.caseFilter ?? '全部');
+  const [constructFilter, setConstructFilter] = useState(resumed?.constructFilter ?? '全部');
   const [open, setOpen] = useState<Record<PanelId, boolean>>(() => {
     // 首帧就要决定开哪些面板，否则会先渲染一帧引导状态再收起，视觉上跳动。
     if (typeof localStorage === 'undefined') return FIRST_VISIT_PANELS;
@@ -906,7 +921,13 @@ export function NetworkPage() {
    * 回放态完全由这几个本地状态驱动，**不写 URL、不写本体、不写档案**：
    * 拖动进度条不该在浏览器历史里留下几十条记录，也不该被当成学习行为记账。
    */
-  const routeSearch = useMemo(() => parseRouteSearch(params), [params]);
+  const replayParams = new URLSearchParams();
+  for (const key of ['play', 'entry', 'path', 'goal', 'route', 'stages']) {
+    const value = params.get(key);
+    if (value !== null) replayParams.set(key, value);
+  }
+  const replaySearch = replayParams.toString();
+  const routeSearch = useMemo(() => parseRouteSearch(new URLSearchParams(replaySearch)), [replaySearch]);
   const replayPlan = useMemo(() => (routeSearch ? planFromSearch(routeSearch) : null), [routeSearch]);
   /*
    * 「多程合一图」的程信息（2026-10-15 加）：URL 只记「第几程 + 几步」，
@@ -927,9 +948,10 @@ export function NetworkPage() {
       };
     });
   }, [replayPlan, locale]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [replayStep, setReplayStep] = useState(0);
+  const [replayStep, setReplayStep] = useState(Math.min(resumed?.replayStep ?? 0, replayPlan?.steps.length ?? 0));
+  const previousReplay = useRef(replayPlan);
   const [replayPlaying, setReplayPlaying] = useState(false);
-  const [replaySpeed, setReplaySpeed] = useState(1);
+  const [replaySpeed, setReplaySpeed] = useState(resumed?.replaySpeed ?? 1);
   const routeFrameView = useMemo(
     () => (replayPlan ? routeFrame(replayPlan, replayStep) : null),
     [replayPlan, replayStep],
@@ -1346,6 +1368,7 @@ export function NetworkPage() {
   const requested = useMemo(() => new Set(rawIds.split(',').map((id) => id.trim()).filter(Boolean).slice(0, 2000)), [rawIds]);
   useEffect(() => { if (rawIds.split(',').filter(Boolean).length > 2000) setNotice(locale === 'en' ? 'This view exceeds 2,000 nodes. Only the first 2,000 are displayed; reduce the selection before saving.' : '此视图超过 2,000 节点，仅显示前 2,000 个；请缩减选择后保存。'); }, [rawIds, locale]);
   const nodes = graph.data?.nodes ?? [];
+  const nodesById = useMemo(() => new Map(nodes.map(node => [node.id, node])), [nodes]);
   /*
    * 线索层（2026-10 加）：`granularity === 'topic'` 的话题级条目。
    * 它们在网络里单独标出来——**不参与前置计算**（推荐面板与强关联圈的读法见 network.ts 的 THREAD_LAYER
@@ -1627,7 +1650,7 @@ export function NetworkPage() {
      * `stages`（多程合一图的程边界）也在保留之列：它决定「这一步属于哪一程」，
      * 与 `path` 是一件事的两半——漏掉它，回放照旧放得出来，但程名与程的起点标记会静默消失。
      */
-    for (const key of ['play', 'entry', 'path', 'goal', 'route', 'stages', 'scales', 'scaleNodes', 'split', 'merge']) {
+    for (const key of ['play', 'entry', 'path', 'goal', 'route', 'stages', 'scales', 'scaleNodes', 'split', 'merge', 'contentCase', 'layer', 'preset', 'relation']) {
       const value = currentParamsRef.current.get(key);
       if (value !== null) params.set(key, value);
     }
@@ -1669,9 +1692,14 @@ export function NetworkPage() {
      * 依赖 `knownIds` 后，图到位时会再跑一次，这次才写得进去。
      */
     if (knownIds.size === 0) return;
-    const all = new Set(replayPlan.all);
-    setAdded(all);
-    setReplayStep(0);
+    const all = new Set(replayPlan.all.filter(id => knownIds.has(id) || decodeNoteKey(id)));
+    if (all.size !== requested.size || [...all].some(id => !requested.has(id))) setAdded(all);
+  }, [replayPlan, knownIds, requested, setAdded]);
+
+  useEffect(() => {
+    if (previousReplay.current !== replayPlan) setReplayStep(0);
+    previousReplay.current = replayPlan;
+    if (!replayPlan) return;
     setReplayPlaying(false);
     /*
      * 进入回放时收起全部悬浮框。
@@ -1692,9 +1720,7 @@ export function NetworkPage() {
       if (overridesSnapshotRef.current === null) overridesSnapshotRef.current = current;
       return {};
     });
-    // 进度由用户控制，不能被这条 effect 覆盖。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replayPlan, knownIds]);
+  }, [replayPlan]);
 
   /** 退出回放：把进入前的手动位置原样恢复（只恢复内存快照，不重写 localStorage）。 */
   useEffect(() => {
@@ -1744,13 +1770,27 @@ export function NetworkPage() {
   const returnedSnapshotRef = useRef(false);
   useEffect(() => {
     if (returnedSnapshotRef.current || knownIds.size === 0) return;
-    returnedSnapshotRef.current = true; const snapshot = consumeNetworkReturn([...requested]); if (!snapshot) return;
+    returnedSnapshotRef.current = true;
+    const snapshot = resumed?.graph ?? consumeNetworkReturn([...requested]);
+    if (!snapshot) return;
+    if (resumed) {
+      restoredNodesRef.current = true;
+      setOpen(resumed.panels);
+      setSelected(resumed.selected);
+      setSelectedScale(resumed.selectedScale);
+    }
     workspace.restore(snapshot); setFamilies(snapshot.families as EdgeFamily[]);
-    setOverrides(snapshot.positions); persistOverrides(snapshot.positions);
-    if (snapshot.placements) { setPlacements(snapshot.placements); persistPlacements(snapshot.placements); }
-    if (snapshot.layout) { setLayoutMode(snapshot.layout.mode); setLayoutAnchors(snapshot.layout.anchors); }
-    restoredCameraRef.current = snapshot.camera; cameraDraftRestoredRef.current = true; skipAutoFitRef.current = true;
-  }, [knownIds, requested, workspace.restore, persistOverrides, persistPlacements, setFamilies]);
+    if (!resumed || !replayPlan) {
+      setOverrides(snapshot.positions); persistOverrides(snapshot.positions);
+      if (snapshot.placements) { setPlacements(snapshot.placements); persistPlacements(snapshot.placements); }
+      if (snapshot.layout) { setLayoutMode(snapshot.layout.mode); setLayoutAnchors(snapshot.layout.anchors); }
+    }
+    if (requested.size) {
+      restoredCameraRef.current = snapshot.camera; cameraDraftRestoredRef.current = true; skipAutoFitRef.current = true;
+    } else if (resumed) {
+      setViewport(snapshot.camera);
+    }
+  }, [knownIds, requested, workspace.restore, persistOverrides, persistPlacements, setFamilies, resumed, replayPlan]);
 
   useEffect(() => {
     if (restoreInFlightRef.current || restoredNodesRef.current || clearBlockedRef.current) return;
@@ -2297,7 +2337,7 @@ export function NetworkPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hudSpace]);
 
-  const titleOf = useCallback((id: string) => nodes.find((node) => node.id === id)?.title ?? id, [nodes]);
+  const titleOf = useCallback((id: string) => nodesById.get(id)?.title ?? id, [nodesById]);
 
   /**
    * 刚加入的节点集合。**必须按集合判断，不能按边的方向判断**：
@@ -2537,78 +2577,52 @@ export function NetworkPage() {
     setDragPushed(next);
   }, []);
 
-  // Persisting automatic positions or measuring the HUD must not rerun forces.
-  const baselineLayout = useMemo(() => graph.data
-    ? arrangement?.layout ?? layout(graph.data, added, families)
-    : null, [graph.data, added, families, arrangement]);
+  // The force solution depends only on the graph, visible nodes and edge families.
+  // A reset can reuse it, while opening a saved canvas need never compute it.
+  const getForceLayout = useMemo(() => {
+    const data = graph.data;
+    if (!data) return null;
+    let result: ReturnType<typeof layout> | undefined;
+    return () => (result ??= layout(data, added, families));
+  }, [graph.data, added, families]);
+
+  // Fresh canvases use force layout. In free mode, existing positions are fixed
+  // and the incremental placer computes every missing coordinate itself.
+  const baseline = useMemo(() => {
+    if (!getForceLayout) return null;
+    if (arrangement) return { layout: arrangement.layout, pendingIds: [], placementStats: null };
+    const ids = [...added].sort((a, b) => a.localeCompare(b, 'en'));
+    const positions = new Map<string, Point>();
+    const pendingIds: string[] = [];
+    for (const id of ids) {
+      const point = overrides[id] ?? placements[id];
+      if (point) positions.set(id, point);
+      else pendingIds.push(id);
+    }
+    if (!positions.size) return { layout: getForceLayout(), pendingIds, placementStats: null };
+
+    let placementStats: ReturnType<typeof placeNewNodes>['stats'] | null = null;
+    if (pendingIds.length) {
+      const existing = [...positions].map(([id, point]) => ({ id, ...point }));
+      const result = placeNewNodes({ existing, pending: pendingIds, links: networkEdges });
+      for (const [id, point] of result.placements) positions.set(id, point);
+      placementStats = result.stats;
+    }
+    const titles = new Map(ids.map(id => [id, nodesById.get(id)?.title ?? id]));
+    const degrees = degreeMap(networkEdges);
+    return { layout: layoutAtPositions(ids, titles, positions, ids.filter(id => !degrees.has(id))), pendingIds, placementStats };
+  }, [getForceLayout, added, arrangement, networkEdges, nodesById, overrides, placements]);
 
   const view = useMemo(() => {
-    if (!graph.data) return null;
+    if (!graph.data || !baseline) return null;
     const edges = networkEdges;
-    /**
-     * 布局**只依赖「已加入集合 + 边源」**，不依赖面板占用、窗口尺寸或任何测量结果。
-     *
-     * 这是为了确定性，也是踩过的坑：布局一旦依赖测量值，同一 URL 两次加载就可能得到
-     * 不同坐标——面板宽度在首帧、ResizeObserver 回调、缩放过程中都可能变化，
-     * 每次变化都会重排。实测同一 URL 刷新前后节点 y 坐标相差 83px（正好一行间距），
-     * 而「同一 URL 得到同一布局」是这一页对用户的承诺。
-     *
-     * 位置由**力导向**决定（斥力 + 按关系强弱的吸力），不再走网格排布；
-     * 「卡片不重叠」由 `layout` 内部的 relaxToSpacing 保证。
-     */
-    const raw = baselineLayout!;
-    /*
-     * 增量摆位：已知位置的节点**一个都不动**，只给真正新增的节点挑位置。
-     *
-     * 目标与用户的要求一致：新节点不与任何已有卡片重叠；新边与已有边的交错尽量少；
-     * 连边尽量短（贴着邻居放）。实现见 `web/src/node-placement.ts`。
-     * 优先级：手动位置 > 上次的自动摆位 > 本次新算。
-     *
-     * **有序模式（`arrangement` 非空）没有这一步**：位置全部由规则算，
-     * 因此不存在「谁先来谁不动」这回事；自动摆位缓存既不读也不写
-     * （切回自由摆位时它仍是切走前的那一份）。手动拖过的位置在三种模式下都优先。
-     */
-    const known: PositionOverrides = {};
-    let pendingIds: string[] = [];
-    let placementStats: ReturnType<typeof placeNewNodes>['stats'] | null = null;
-    if (arrangement) {
-      for (const node of raw.placed) known[node.id] = overrides[node.id] ?? { x: node.x, y: node.y };
-      pendingPlacementsRef.current = null;
-    } else {
-      for (const node of raw.placed) {
-        const manual = overrides[node.id];
-        if (manual) { known[node.id] = manual; continue; }
-        const cached = placements[node.id];
-        if (cached) { known[node.id] = cached; continue; }
-        // 第一次见到这个节点：先落一个「基线」位置（力导向结果），随后由下面的优化改写。
-        known[node.id] = { x: node.x, y: node.y };
-      }
-      pendingIds = raw.placed
-        .map((node) => node.id)
-        .filter((id) => !overrides[id] && !placements[id]);
-      if (pendingIds.length > 0 && raw.placed.length > pendingIds.length) {
-        // 只有「在已有网络之上新增」才做优化：一次性铺开整张图时力导向的结果更整体。
-        const byId = new Map(raw.placed.map((node) => [node.id, node]));
-        const existingCards = raw.placed
-          .filter((node) => !pendingIds.includes(node.id))
-          .map((node) => ({ id: node.id, x: known[node.id].x, y: known[node.id].y }));
-        const links = edges
-          .filter((edge) => byId.has(edge.from) && byId.has(edge.to))
-          .map((edge) => ({ from: edge.from, to: edge.to }));
-        const result = placeNewNodes({ existing: existingCards, pending: pendingIds, links });
-        placementStats = result.stats;
-        for (const [id, point] of result.placements) known[id] = point;
-        if (typeof window !== 'undefined') {
-          (window as unknown as Record<string, unknown>).__mcsPlacement = { pending: pendingIds, stats: result.stats };
-        }
-      }
-      /*
-       * 把这次算出来的摆位交给 effect 落盘——memo 里不能有副作用（写 state / localStorage 都算）。
-       * 下一次加节点时它们就是「已有节点」，位置不再变。
-       */
-      pendingPlacementsRef.current = pendingIds.length > 0 ? known : null;
+    const { layout: raw, pendingIds, placementStats } = baseline;
+    pendingPlacementsRef.current = pendingIds.length
+      ? Object.fromEntries(raw.placed.map(({ id, x, y }) => [id, { x, y }])) : null;
+    if (placementStats && typeof window !== 'undefined') {
+      (window as unknown as Record<string, unknown>).__mcsPlacement = { pending: pendingIds, stats: placementStats };
     }
-    const fittedBeforeSeparation = applyOverrides(raw, known);
+    const fittedBeforeSeparation = arrangement ? applyOverrides(raw, overrides) : raw;
     /*
      * 有序模式再补一步**让位**：手动摆过的卡片与**锚点**不动，其余卡片绕开它们。
      *
@@ -2705,7 +2719,7 @@ export function NetworkPage() {
       recommendations: recommend(graph.data, added, 30, families, startingIds),
       degree: degreeMap(edges),
     };
-  }, [baselineLayout, graph.data, added, families, networkEdges, arrangement, layoutMode, hudSpace, overrides, placements, persistPlacements, startingIds, draggingNode, dragPosition, dragPushed]);
+  }, [baseline, graph.data, added, families, networkEdges, arrangement, layoutMode, hudSpace, overrides, placements, persistPlacements, startingIds, draggingNode, dragPosition, dragPushed]);
 
   /**
    * 落盘本轮新增的自动摆位，并顺手清掉已经移出视图的条目。
@@ -3131,6 +3145,13 @@ export function NetworkPage() {
       },
     } : {}),
   }), [added, families, overrides, viewport, workspace.snapshot, workspace.selected.length, view, layoutMode, layoutAnchors, scaleView, scaleLevels, addedScale, expandedScale, autoMerge, scaleOverrides, scalePlan, contentCase, caseParams]);
+
+  useCaptureMcsView(() => !knownIds.size ? { mcsBuild: resumed } : ({
+    mcsBuild: {
+      graph: { ...currentViewPayload(), camera: viewportRef.current },
+      panels: open, selected, selectedScale, query, caseFilter, constructFilter, replayStep, replaySpeed,
+    },
+  }));
 
   const saveView = useCallback(async (name: string) => {
     const trimmed = name.trim();
@@ -5303,7 +5324,7 @@ export function NetworkPage() {
             {renderPositions.filter((node) => !replayVisible || replayVisible.has(node.id)).map((node) => {
             const degree = view.degree.get(node.id) ?? 0;
             const isDragged = Boolean(overrides[node.id]) || draggingNode === node.id;
-            const nodeSummary = nodes.find((item) => item.id === node.id);
+            const nodeSummary = nodesById.get(node.id);
             const group = nodeSummary ? groupOfNode(nodeSummary) : 'other';
             // 当前这一支箭头的起点卡片：加一圈高亮，让「箭头从哪儿来」一眼可见。
             const isPathSource = headArrow?.sourceId === node.id;

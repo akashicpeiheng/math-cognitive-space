@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadConfig } from '../server/config.mjs';
 import { loadOntology } from '../core/ontology.mjs';
-import { loadContentLibrary } from '../core/content-library.mjs';
+import { CONTENT_ROOT, loadContentLibrary } from '../core/content-library.mjs';
+import { readPublicEntries, validateRoute } from '../core/community-content.mjs';
 import { checkFormation, checkOntologyLegality } from '../core/formation.mjs';
 import { replayCertificate, evidenceSummary } from '../core/evidence.mjs';
 import { leanCapabilities, leanRegistrationView } from '../core/lean.mjs';
@@ -38,6 +39,15 @@ const config = loadConfig();
 console.log('[1] 公共本体与形成检查');
 check('创作双语核心、可组合角色与展开资源', validateWritingTemplate().length === 0, validateWritingTemplate().join('；'));
 const ontology = await loadOntology({ dataDir: config.dataDir });
+try {
+  const library = loadContentLibrary();
+  for (const item of readPublicEntries(CONTENT_ROOT).values()) {
+    if (item.kind === 'route') validateRoute(JSON.parse(item.source),library,ontology);
+  }
+  check('贡献者路线：阅读版本、分程背景与目标可达',true);
+} catch (error) {
+  check('贡献者路线：阅读版本、分程背景与目标可达',false,error.message);
+}
 const stats = ontology.stats();
 const guideProblems = validateFieldGuides(ontology.raw);
 check('十二学科双语导读与核心正文引用', guideProblems.length === 0, guideProblems.join('；'));

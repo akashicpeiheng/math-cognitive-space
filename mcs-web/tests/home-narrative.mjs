@@ -797,6 +797,39 @@ try {
       && clickedAct.scrollY > page.viewportSize().height * 2.5,
     JSON.stringify(clickedAct));
 
+  // 单次直接定位只经过相邻两幕，记录整个切换期间收到写入的舞台。
+  const touchedStages = await page.evaluate(async () => {
+    const sections = [...document.querySelectorAll('.home-story-section')];
+    const stages = sections.map(section => section.querySelector('.home-story-visual-stage'));
+    const touched = new Set();
+    const observer = new MutationObserver(records => {
+      for (const { target } of records) touched.add(stages.indexOf(target));
+    });
+    for (const stage of stages) observer.observe(stage, { attributes: true, attributeFilter: ['style'] });
+    sections[4].scrollIntoView({ behavior: 'instant', block: 'center' });
+    await new Promise(resolve => setTimeout(resolve, 750));
+    observer.disconnect();
+    return [...touched];
+  });
+  check('直接切幕只写入到达幕或还原离开幕', touchedStages.includes(4)
+    && touchedStages.every(index => index === 3 || index === 4), JSON.stringify(touchedStages));
+
+  await page.mouse.move(980, 370);
+  const activeLight = '.home-story-section[data-index="4"] .home-story-pointer-light';
+  await page.waitForFunction(selector => {
+    const transform = getComputedStyle(document.querySelector(selector)).transform;
+    return transform !== 'none' && Math.abs(new DOMMatrixReadOnly(transform).m41) > 2;
+  }, activeLight);
+  const restingLights = await page.locator('.home-story-section:not([data-active]) .home-story-pointer-light')
+    .evaluateAll(lights => lights.map(light => getComputedStyle(light).transform));
+  check('指针移动只带动当前幕的环境光', restingLights.length === ACT_COUNT - 1
+    && restingLights.every(transform => transform === 'none'), JSON.stringify(restingLights));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForSelector('.home-story.is-flow');
+  check('运行中启用减动效会还原光斑位置', await page.locator(activeLight)
+    .evaluate(light => getComputedStyle(light).transform === 'none'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   // 各段的位置与「装得进」在多个视口核对（不再有交叉淡入，逐段量裁切）。
   await page.goto(server.origin, { waitUntil: 'networkidle' });
   const geometry = await page.evaluate(() => ({

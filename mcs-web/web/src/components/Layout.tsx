@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useProfileContext } from '../state';
 import { SITE } from '../site';
@@ -7,13 +7,14 @@ import { AuthStatus } from './AuthStatus';
 import { LanguageSwitch } from './LanguageSwitch';
 import { ThemeSwitch } from './ThemeSwitch';
 import { ReadingModeSwitch } from './MasterView';
+import { McsViewSwitch, type CaptureView } from './McsViewSwitch';
 import { useI18n } from '../i18n';
 import { stripLocale } from '../i18n/paths';
 import type { MessageKey } from '../i18n/messages';
 
 /**
  * 主导航只保留学习主线上的五步：开始学习 → 找对象 → 看结构 → 定路线 → 回看自己的记录。
- * 「知识网络」放在「学习路线」之前：先看清结构，再定路线。
+ * MCS 提供聚焦与构建两种视图。
  *
  * 「开始学习」指向 `/start`（各个角度的切入口）；首页 `/` 只有六幕动画，
  * 点侧栏品牌即可回到首页，不单独占一个导航项。
@@ -29,8 +30,7 @@ import type { MessageKey } from '../i18n/messages';
 const NAV: Array<{ to: string; key: MessageKey; icon: string; also?: string[] }> = [
   { to: '/start', key: 'nav.start', icon: 'home' },
   { to: '/nodes', key: 'nav.nodes', icon: 'nodes' },
-  { to: '/mcs', key: 'nav.mcs', icon: 'network' },
-  { to: '/network', key: 'nav.network', icon: 'network' },
+  { to: '/mcs', key: 'nav.mcs', icon: 'network', also: ['/network', '/graph'] },
   { to: '/plan', key: 'nav.plan', icon: 'plan' },
   { to: '/library', key: 'nav.library', icon: 'nodes' },
   { to: '/profile', key: 'nav.profile', icon: 'profile', also: ['/review'] },
@@ -77,10 +77,12 @@ function locationKey(pathname: string): MessageKey {
   if (pathname.startsWith('/nodes')) return 'nav.nodes';
   if (pathname.startsWith('/plan')) return 'nav.plan';
   if (pathname.startsWith('/library')) return 'nav.library';
-  if (pathname.startsWith('/network') || pathname.startsWith('/graph')) return 'nav.network';
+  if (pathname.startsWith('/network') || pathname.startsWith('/graph')) return 'nav.mcs';
   if (pathname.startsWith('/profile') || pathname.startsWith('/review')) return 'nav.profile';
   if (pathname.startsWith('/intro')) return 'nav.intro';
   if (pathname.startsWith('/manual')) return 'nav.manual';
+  if (pathname.startsWith('/contribute')) return 'nav.contribute';
+  if (pathname.startsWith('/community-routes')) return 'nav.plan';
   if (pathname.startsWith('/objects') || pathname.startsWith('/learning-nodes')) return 'nav.formalObjects';
   if (pathname.startsWith('/method')) return 'nav.method';
   if (pathname.startsWith('/tutor')) return 'nav.tutor';
@@ -133,6 +135,7 @@ function NavIcon({ name }: { name: string }) {
 }
 
 export function Layout() {
+  const captureView = useRef<CaptureView['current']>(null);
   const { profiles, profileId, setProfileId } = useProfileContext();
   const location = useLocation();
   const navigate = useNavigate();
@@ -167,7 +170,7 @@ export function Layout() {
    *
    * 语种前缀要去掉再判：`/en` 也是首页（`stripLocale()` 把它还原成 `/`）。
    */
-  const bare = stripLocale(location.pathname);
+  const bare = stripLocale(location.pathname).replace(/\/$/, '') || '/';
   const isHome = bare === '/';
   /**
    * 知识网络页占满工作区（2026-10-12，用户要求）。
@@ -242,17 +245,19 @@ export function Layout() {
           </button>
         </div>
         <nav aria-label={t('topbar.primaryNavAria')} className="nav-primary">
-          {NAV.map((item) => (
-            <NavLink
+          {NAV.map((item) => {
+            const active = bare === item.to || bare.startsWith(item.to + '/') || item.also?.includes(bare);
+            return <Link
               key={item.to}
               to={hrefFor(item.to)}
               title={compact ? t(item.key) : undefined}
-              className={({ isActive }) => (isActive || (item.also ?? []).includes(bare) ? 'nav-item active' : 'nav-item')}
+              aria-current={active ? 'page' : undefined}
+              className={active ? 'nav-item active' : 'nav-item'}
             >
               <NavIcon name={item.icon} />
               <span className="nav-label">{t(item.key)}</span>
-            </NavLink>
-          ))}</nav>
+            </Link>;
+          })}</nav>
         <div className="nav-secondary">
           <p className="nav-secondary-title">{t('nav.secondaryTitle')}</p>
           {NAV_SECONDARY.map((item) => (
@@ -283,9 +288,9 @@ export function Layout() {
       </aside>
       <div className="main-column">
         <header className="topbar">
-          <nav className="topbar-crumbs" aria-label={t('topbar.location')}>
+          {isNetwork ? <McsViewSwitch build={bare === '/network'} capture={captureView} /> : <nav className="topbar-crumbs" aria-label={t('topbar.location')}>
             <span className="topbar-title">{t(locationKey(bare))}</span>
-          </nav>
+          </nav>}
           <div className="topbar-side">
             {/* 语言切换按键：放在档案选择器之前，因为它是**页面级**的开关，不是个人数据。 */}
             <LanguageSwitch />
@@ -343,7 +348,7 @@ export function Layout() {
           </div>
         </header>
         <main className={`workspace${isHome ? ' is-home' : ''}${isNetwork ? ' is-network' : ''}`}>
-          <Outlet />
+          <Outlet context={captureView} />
         </main>
         {/*
           首页与知识网络页不显示全站页脚。

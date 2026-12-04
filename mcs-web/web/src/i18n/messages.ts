@@ -45,6 +45,7 @@ export const MESSAGES = {
   'nav.profile': { zh: '我的学习', en: 'My learning' },
   'nav.intro': { zh: '网站介绍', en: 'About' },
   'nav.manual': { zh: '用户手册', en: 'User manual' },
+  'nav.contribute': { zh: '贡献数学内容', en: 'Contribute mathematics' },
   'nav.method': { zh: '学习方法论', en: 'Methodology' },
   'nav.tutor': { zh: '辅导', en: 'Tutor' },
   'nav.lab': { zh: '前沿研究', en: 'Research' },

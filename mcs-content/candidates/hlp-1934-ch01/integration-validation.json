@@ -1,0 +1,16 @@
+{
+  "schema": "hlp-integration-validation/1",
+  "status": "passed",
+  "scope": "read-only combined compilation; nothing installed",
+  "objects": 3903,
+  "nodes": 69,
+  "relations": 225,
+  "oldObjectsUnchanged": 77,
+  "oldNodesUnchanged": 61,
+  "packageObjects": 3826,
+  "packageNodes": 8,
+  "packageRelations": 15,
+  "layout": "objects|nodes|relations/hlp-1934-ch01/",
+  "objectVersion": "sha256:d009753f77605f7469da35430de44b46810584b0f292fbc87f9ddade29a48779",
+  "learningVersion": "sha256:fc5d864a715a0825c822c497cb120b12ece4c77bf2b13df7b6051ff3d50383b1"
+}

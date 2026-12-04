@@ -100,7 +100,10 @@ export function IntroPage() {
         <h1>{text.title}</h1>
         <p className="lede intro-summary">{text.summary}</p>
         <div className="intro-hero-actions">
-          <a className="button primary" href="/publications/mcs-foundations-2026-11-21.pdf">{pick({zh:'阅读完整专稿（PDF）', en:'Read the monograph (PDF, Chinese)'})}</a>
+          <a className="button primary" href="/publications/mcs-foundations-2026-11-29.pdf">{pick({zh:'阅读完整专稿（11 月 29 日版 PDF）', en:'Read the November 29 monograph (PDF, Chinese)'})}</a>
+          <a className="button" href="/publications/hlp-1934-ch01.zip" download>{pick({zh:'下载《不等式》第一章 MCS 内容包', en:'Download the Inequalities chapter I MCS content pack'})}</a>
+          <a className="button" href="https://github.com/akashicpeiheng/math-cognitive-space/blob/main/mcs-content/candidates/hlp-1934-ch01/nodes/08-map.md">{pick({zh:'阅读《不等式》第一章导图', en:'Read the Inequalities chapter I guide'})}</a>
+          <a className="button" href="/publications/mcs-cognitive-space-0.3.3.zip" download>{pick({zh:'下载 Obsidian 插件 0.3.3（桌面试用版）', en:'Download the Obsidian desktop trial (0.3.3)'})}</a>
           <Link className="button" to="/method">{text.methodButton}</Link>
           <Link className="button" to="/nodes">{text.readButton}</Link>
           <Link className="button ghost" to="/lab">{text.labButton}</Link>

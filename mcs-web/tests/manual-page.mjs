@@ -20,7 +20,7 @@ function check(name, condition, detail = '') {
  * 5. 阅读手册**不产生任何学习记录、不改公共本体哈希**——这是页面的承诺，也是
  *    「静态正文」这四个字唯一可核对的含义。
  */
-const SECTION_IDS = ['first-run', 'start', 'nodes', 'network', 'plan', 'library', 'profile', 'advanced', 'faq'];
+const SECTION_IDS = ['first-run', 'start', 'nodes', 'network', 'plan', 'library', 'profile', 'advanced', 'contribute','contribute-nodes','contribute-formal','contribute-routes','contribute-review','contribute-maintenance','faq'];
 const TUTORIAL_LINKS = ['/start?field=群论', '/nodes/group:subgroup', '/network', '/plan?goal=group%3Asubgroup', '/profile'];
 
 const server = await startTestServer();
@@ -66,11 +66,11 @@ try {
   }));
 
   check('手册页可用且标题正确', shape.title === '用户手册', shape.title);
-  check('九个章节按顺序落在页面上',
+  check('学习与贡献章节按目录顺序呈现',
     JSON.stringify(shape.sections) === JSON.stringify(SECTION_IDS.map((id) => 'manual-' + id)),
     JSON.stringify(shape.sections));
-  check('首屏两个页内入口都在（跟着案例 / 按功能查阅）',
-    shape.ctas.length === 2
+  check('首屏有案例、功能和贡献三个入口',
+    shape.ctas.length === 3 && shape.ctas[2].href === '#manual-contribute'
       && shape.ctas[0].key === 'tutorial' && shape.ctas[0].href === '#manual-first-run'
       && shape.ctas[1].key === 'browse' && shape.ctas[1].href === '#manual-functions',
     JSON.stringify(shape.ctas));
@@ -84,7 +84,7 @@ try {
   check('侧栏「按需查阅」首位是用户手册',
     shape.navSecondaryFirstLabel === '用户手册' && shape.navSecondaryFirstHref === '/manual',
     JSON.stringify({ label: shape.navSecondaryFirstLabel, href: shape.navSecondaryFirstHref }));
-  check('主导航包含 MCS 的七项（手册没有挤进学习主线）', shape.primaryCount === 7, String(shape.primaryCount));
+  check('学习主导航包含当前的六个入口', shape.primaryCount === 6, String(shape.primaryCount));
   check('顶栏显示当前位置「用户手册」', shape.crumb === '用户手册', shape.crumb);
   check('证据标签词表齐全',
     JSON.stringify(shape.evidenceTags) === JSON.stringify(['DEF', 'PROOF', 'REF', 'FINITE', 'ILLUSTRATION', 'NOT-CLAIMED']),

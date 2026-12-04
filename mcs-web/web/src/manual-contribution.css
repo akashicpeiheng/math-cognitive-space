@@ -1,0 +1,5 @@
+.manual-contribution { min-width: 0; overflow-wrap: anywhere; }
+.manual-contribution pre, .manual-contribution table { display: block; max-width: 100%; overflow-x: auto; }
+.manual-contribution td, .manual-contribution th { white-space: normal; vertical-align: top; }
+.manual-contribution li + li { margin-top: .5rem; }
+.manual-aside .manual-toc { max-height: calc(100dvh - 6rem); overflow-y: auto; }

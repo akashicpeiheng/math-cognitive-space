@@ -9,6 +9,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useGSAP } from '@gsap/react';
+import { gsap } from 'gsap';
 import { Link } from 'react-router-dom';
 import {
   HOME_NARRATIVE_ACTS,
@@ -29,6 +31,8 @@ import { useThemePalette } from '../theme-palette';
 import { StoryPortrait } from './StoryPortrait';
 
 const ACT_COUNT = HOME_NARRATIVE_ACTS.length;
+
+gsap.registerPlugin(useGSAP);
 
 /**
  * 背景化之后的图形层不透明度。
@@ -169,14 +173,17 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
    */
   const narrow = useMediaQuery('(max-width: 1200px), (max-height: 700px), (hover: none)');
   const flowMode = reduceMotion || narrow;
-  /**
-   * 触屏（`hover: none`）。宽屏安卓平板走的仍是固定舞台那条路（≥1200px 宽），
-   * 所以这个判据用得上两处：
-   * - **指针视差在触屏上没有意义**（没有悬停），可它每次 `pointermove` 要写 9 个 CSS 变量，
-   *   而这些变量被六幕的环境层消费——一次改动就是几百个元素重算样式；
-   * - `will-change` 那六个大合成层在平板上是栅格内存的大头（见 styles.css 同名注释）。
-   */
-  const coarsePointer = useMediaQuery('(hover: none)');
+  // 导航和学习入口在首帧就可用，报头只做短距离位移。
+  useGSAP(() => {
+    if (reduceMotion) return;
+    gsap.from('.home-story-brand, .home-story-masthead-actions', {
+      y: -6,
+      duration: 0.4,
+      ease: 'power3.out',
+      stagger: 0.05,
+      clearProps: 'transform',
+    });
+  }, { scope: rootRef, dependencies: [reduceMotion], revertOnUpdate: true });
 
   /**
    * 四周带的宽度（2026-10 加，TODO A3-16 / A3-17 / A3-19）。
@@ -234,6 +241,41 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
   playedRef.current = played;
   const activeRef = useRef(active);
   activeRef.current = active;
+
+  // 切幕时还原上一幕的样式并解除监听。滚轮进度变化不会重建这些补间。
+  useGSAP(() => {
+    if (flowMode) return;
+    const section = sectionsRef.current?.children[active];
+    const stage = section?.querySelector<HTMLElement>('.home-story-visual-stage');
+    const light = section?.querySelector<HTMLElement>('.home-story-pointer-light');
+    if (!(section instanceof HTMLElement) || !stage || !light) return;
+
+    gsap.fromTo(stage,
+      { opacity: 0.74, scale: 0.985 },
+      { opacity: 1, scale: 1, duration: 0.48, ease: 'power2.out', clearProps: 'opacity,transform' },
+    );
+
+    const follow = { duration: 0.36, ease: 'power3.out' };
+    const moveX = gsap.quickTo(light, 'x', follow);
+    const moveY = gsap.quickTo(light, 'y', follow);
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      const rect = section.getBoundingClientRect();
+      moveX(event.clientX - rect.left - rect.width / 2);
+      moveY(event.clientY - rect.top - rect.height / 2);
+    };
+    const onLeave = () => {
+      moveX(0);
+      moveY(0);
+    };
+    section.addEventListener('pointermove', onMove, { passive: true });
+    section.addEventListener('pointerleave', onLeave);
+    return () => {
+      section.removeEventListener('pointermove', onMove);
+      section.removeEventListener('pointerleave', onLeave);
+    };
+  }, { scope: rootRef, dependencies: [active, flowMode], revertOnUpdate: true });
+
   /** 段落顶端的文档坐标与段高（滚到某一段用它）。 */
   const sectionTopsRef = useRef<number[]>([]);
   const sectionHeightsRef = useRef<number[]>([]);
@@ -327,7 +369,7 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
     const top = sectionTopsRef.current[index];
     const height = sectionHeightsRef.current[index];
     if (top === undefined || height === undefined) return null;
-    const masthead = document.querySelector('.home-story-masthead')?.getBoundingClientRect().height ?? 0;
+    const masthead = rootRef.current?.querySelector('.home-story-masthead')?.getBoundingClientRect().height ?? 0;
     const visibleCenter = (window.innerHeight + topbarHeight() + masthead) / 2;
     return Math.max(0, top + height / 2 - visibleCenter);
   }, [topbarHeight]);
@@ -370,7 +412,7 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
     const root = rootRef.current;
     if (!root) return undefined;
     const topbar = document.querySelector<HTMLElement>('.topbar');
-    const masthead = document.querySelector<HTMLElement>('.home-story-masthead');
+    const masthead = root.querySelector<HTMLElement>('.home-story-masthead');
     const syncChromeHeights = () => {
       const topHeight = Math.round(topbar?.getBoundingClientRect().height ?? 64);
       const mastheadHeight = Math.round(masthead?.getBoundingClientRect().height ?? 66);
@@ -390,49 +432,6 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
       window.removeEventListener('resize', syncChromeHeights);
     };
   }, []);
-
-  /**
-   * 桌面端的环境光跟随指针做很轻的视差；只写 CSS 变量，不触发 React 重渲染。
-   * 窄屏、减少动态效果与**触屏**都不注册监听：触屏没有悬停，视差无从谈起，
-   * 而它每次 pointermove 要写 9 个 CSS 变量、牵动六幕环境层的样式重算（见 coarsePointer）。
-   */
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || flowMode || coarsePointer) return undefined;
-    let frame = 0;
-    let pointerX = 50;
-    let pointerY = 50;
-    const paint = () => {
-      frame = 0;
-      const shiftX = (pointerX - 50) * 0.16;
-      const shiftY = (pointerY - 50) * 0.12;
-      root.style.setProperty('--home-pointer-x', `${pointerX}%`);
-      root.style.setProperty('--home-pointer-y', `${pointerY}%`);
-      root.style.setProperty('--home-parallax-x', `${shiftX}px`);
-      root.style.setProperty('--home-parallax-y', `${shiftY}px`);
-      root.style.setProperty('--home-parallax-soft-x', `${shiftX * 0.7}px`);
-      root.style.setProperty('--home-parallax-soft-y', `${shiftY * 0.7}px`);
-      root.style.setProperty('--home-parallax-inverse-x', `${shiftX * -0.55}px`);
-      root.style.setProperty('--home-parallax-inverse-y', `${shiftY * -0.55}px`);
-    };
-    const queuePaint = (event: PointerEvent) => {
-      pointerX = clamp((event.clientX / window.innerWidth) * 100, 0, 100);
-      pointerY = clamp((event.clientY / window.innerHeight) * 100, 0, 100);
-      if (!frame) frame = window.requestAnimationFrame(paint);
-    };
-    const reset = () => {
-      pointerX = 50;
-      pointerY = 50;
-      if (!frame) frame = window.requestAnimationFrame(paint);
-    };
-    root.addEventListener('pointermove', queuePaint, { passive: true });
-    root.addEventListener('pointerleave', reset);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      root.removeEventListener('pointermove', queuePaint);
-      root.removeEventListener('pointerleave', reset);
-    };
-  }, [coarsePointer, flowMode]);
 
   /**
    * 滚轮：先播放本幕动画，播放完了才滚到下一幕（反向先倒放）。
@@ -641,6 +640,7 @@ export function HomeNarrative({ startHref = '/start' }: HomeNarrativeProps) {
                 className="home-story-atmosphere-glow"
                 style={{ '--act-glow-scale': 0.98 + (played[index] ?? 0) * 0.04 } as CSSProperties}
               />
+              <span className="home-story-pointer-light" />
               <span className="home-story-orbit home-story-orbit-a" />
               <span className="home-story-orbit home-story-orbit-b" />
               <span

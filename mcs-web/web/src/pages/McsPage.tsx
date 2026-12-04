@@ -11,6 +11,7 @@ import type { McsBox } from '../../../shared/mcs-space.mjs';
 import { McsCanvas } from '../components/McsCanvas';
 import { McsInspector } from '../components/McsInspector';
 import { McsAtlas } from '../components/McsAtlas';
+import { useCaptureMcsView } from '../components/McsViewSwitch';
 import { McsApplied } from '../components/McsApplied';
 import { MCS_SCALES, MCS_RELATIONS } from '../mcs-ui';
 import { rememberMcsReturn } from '../mcs-return';
@@ -72,7 +73,7 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
   const [issues, setIssues] = useState(initial.issues);
   const [state, setState] = useState<McsViewState>(initial.state);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(location.state?.filtersOpen ?? false);
   const relationIds = state.relationIds ?? [];
   const setRelationIds = useCallback((ids: string[]) => setState(s => ({ ...s, relationIds: ids })), []);
   const [message, setMessage] = useState('');
@@ -117,6 +118,10 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
       window.history.replaceState({ ...window.history.state, mcsView: { hash: window.location.hash, state: view } }, '');
     } catch { /* Local storage and the explicit share action remain available. */ }
   }, []);
+  useCaptureMcsView(() => {
+    saveHistory(state);
+    return { mcsReturn: state, filtersOpen };
+  });
   useEffect(() => {
     const timer = window.setTimeout(() => {
       saveHistory(state);

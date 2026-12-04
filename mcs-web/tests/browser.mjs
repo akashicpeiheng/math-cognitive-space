@@ -1919,11 +1919,10 @@ try {
   check('窄屏规划表单不撑宽页面', planOverflow.overflow <= 2 && planOverflow.widestControl <= planOverflow.formWidth,
     JSON.stringify(planOverflow));
   check('窄屏规划页目标在首屏附近', (await page.evaluate(() => document.querySelector('.plan-form').getBoundingClientRect().top + scrollY)) < 1200);
-  check('窄屏保留主导航', (await page.locator('.nav-item:not(.secondary)').count()) === 7);
-  // 主导航顺序是产品决定：先进入多尺度 MCS 总览，再保留原有的组建网络与学习路线入口。
+  check('窄屏主导航从 MCS 进入双视图', await page.locator('.nav-primary a[href="/mcs"]').count() === 1);
   const navOrder = await page.locator('.nav-item:not(.secondary) .nav-label').allInnerTexts();
-  check('主导航順序包含 MCS、我的笔记库，知识网络仍先于学习路线',
-    JSON.stringify(navOrder.map((label) => label.trim())) === JSON.stringify(['开始学习', '数学对象', 'MCS', '知识网络', '学习路线', '我的笔记库', '我的学习']),
+  check('主导航以 MCS 作为两种视图的共同入口',
+    JSON.stringify(navOrder.map((label) => label.trim())) === JSON.stringify(['开始学习', '数学对象', 'MCS', '学习路线', '我的笔记库', '我的学习']),
     JSON.stringify(navOrder));
 
   // ---- 学习闭环 ----

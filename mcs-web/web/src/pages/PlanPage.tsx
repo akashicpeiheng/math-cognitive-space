@@ -7,6 +7,7 @@ import { useAuth } from '../auth';
 import { readGuestPlan, saveGuestPlan } from '../guest-plan';
 import { StatusBadge } from '../components/StatusBadge';
 import { ExamplePaths } from '../components/ExamplePaths';
+import { CommunityRouteList } from './CommunityRoutes';
 import { EXAMPLE_SETS_BY_LOCALE, type ExampleSet } from '../example-paths';
 import { deriveDirection, optionBasis } from '../direction';
 import type { GraphRelation } from '../learning';
@@ -883,6 +884,13 @@ export function PlanPage() {
         简介；点一下在同一栏里展开它的各程卡片。因此不再需要「入口条 + 页面底部详情」两处渲染，
         也不会把规划表单压到十几屏之下。
       */}
+      <CommunityRouteList load={step=>{
+        const goals=step.goals!, horizon=step.horizon!;
+        const entries=Object.fromEntries(step.entries!.map(id=>[id,{kind:'assumption' as const}]));
+        setLoadedExample(null); setGoals(goals); setHorizon(horizon); setEntries(entries);
+        resultScrollPending.current=true;
+        void runPlan(false,{goals,horizon,entries});
+      }}/>
       {!narrowPlanPage && <ExamplePaths nodes={graph?.nodes ?? []} loadedId={loadedExample?.id ?? null} onLoad={loadExample} onLoadPath={importWholePath} />}
       <LearningGuide learning={learningData} compact />
 

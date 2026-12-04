@@ -29,6 +29,7 @@ export function ContentLibraryPage() {
   const {pick,hrefFor}=useI18n(),names=pick(labels);
   const error=objects.error??nodes.error;
   return <main className="page content-library"><h1>{pick({zh:'形式对象与阅读节点',en:'Formal objects and reading nodes'})}</h1>
+    <Link to={hrefFor('/contribute')}>{pick({zh:'贡献对象或阅读节点',en:'Contribute an object or reading node'})}</Link>
     <ContentCaseEntry/>
     {!isMaster&&<p>{pick({zh:'对象固定数学内容，节点组织阅读与理解。本试点包括右单位律、左乘映射与单射性；正文目前为中文。',en:'Objects fix mathematical content; nodes organize reading. This pilot covers right identities, left multiplication and injectivity. The pilot text is currently in Chinese.'})}</p>}
     {error?<p role="alert">{formatError(error)}</p>:null}

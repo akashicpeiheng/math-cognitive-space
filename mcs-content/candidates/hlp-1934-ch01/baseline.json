@@ -1,0 +1,700 @@
+{
+  "schema": "hlp-active-baseline/1",
+  "objectVersion": "sha256:9bc21c39730a3c608ca8a60257b9e612bb6e4ea56b4dda330958b84fa5a7f972",
+  "learningVersion": "sha256:4c79fd1e0de640ae190982cc50500d3ca996b9c9a22dec486c43c84bd924875c",
+  "objects": [
+    {
+      "id": "obj:group:e",
+      "version": "1",
+      "formalHash": "sha256:4936e839ded82235b4f2aabc967b43ff428c53c5725067a883c095a19a724ba7"
+    },
+    {
+      "id": "obj:group:injective",
+      "version": "1",
+      "formalHash": "sha256:2d24c91e5ddcf4023449e20726f3c3ed115d9b0d2b3228410288df4a754c3f6d"
+    },
+    {
+      "id": "obj:group:left-mul",
+      "version": "1",
+      "formalHash": "sha256:52cc260852e6d43c74a497aeeeff88e07221218fd2fe6a64068498e4de234bf5"
+    },
+    {
+      "id": "obj:group:mul",
+      "version": "1",
+      "formalHash": "sha256:4ad66b0bd46906a27c3e654410b33c835d4096493dd371103b65f3fd9dfa0309"
+    },
+    {
+      "id": "obj:group:right-unit",
+      "version": "1",
+      "formalHash": "sha256:ad97070769c603f495413e502b62be77b211fb700f7b6d722146e715cdbfb892"
+    },
+    {
+      "id": "obj:group:subdiscipline",
+      "version": "1",
+      "formalHash": "sha256:839d7c411c6efeb698f8ec5addd078aede5a1365f75a5573bde26ffc7bdebc55"
+    },
+    {
+      "id": "obj:group:topic",
+      "version": "1",
+      "formalHash": "sha256:d6ed44e7e8d9ab397dd2c573d4c45b33f8f7da5f6dd9837bf411cc3e6c3d621d"
+    },
+    {
+      "id": "obj:group:unit",
+      "version": "1",
+      "formalHash": "sha256:afe289eafcb2bdf775e1f88ea5c53bb3372a4c780bb758686933bf5d996496b8"
+    },
+    {
+      "id": "obj:tdg:atlas",
+      "version": "1",
+      "formalHash": "sha256:50fdb0ecd27a589ba7f06a49369e8fb4ba0c9e80f09c41e58902447b78df2118"
+    },
+    {
+      "id": "obj:tdg:c1",
+      "version": "1",
+      "formalHash": "sha256:aac295ee579c700339d63f60dac5986a30b43298cc76f229d2731f4044bb65cc"
+    },
+    {
+      "id": "obj:tdg:c2",
+      "version": "1",
+      "formalHash": "sha256:d16031a145779df19cdb777239b85a36138902c10252e76a52f4ad4806a7fff6"
+    },
+    {
+      "id": "obj:tdg:cartan",
+      "version": "1",
+      "formalHash": "sha256:52f52c100ec9c7bd17a11ee8e2642a7bb0d9271c6ecd4e64eae54477c9ddc829"
+    },
+    {
+      "id": "obj:tdg:chart",
+      "version": "1",
+      "formalHash": "sha256:79f8585586698e9c8a1015d0114cb9b55a2b195cfb7764107b204dfe826088cb"
+    },
+    {
+      "id": "obj:tdg:compact",
+      "version": "1",
+      "formalHash": "sha256:605899be31df7572449f260cc1f1ed6773f73a5eebc93cfd8a0a5b8acf08cabd"
+    },
+    {
+      "id": "obj:tdg:compact-hausdorff-normal",
+      "version": "1",
+      "formalHash": "sha256:771e88184b46a1fbbe4d79855a259aeb6e79ba56374b42d14246b7c86e6e9760"
+    },
+    {
+      "id": "obj:tdg:compact-para",
+      "version": "1",
+      "formalHash": "sha256:da0219780d5bb44c15318c2e6675c25610f67904675f2630e39bf9172391aedb"
+    },
+    {
+      "id": "obj:tdg:compact-sigma",
+      "version": "1",
+      "formalHash": "sha256:ecefd65b743dc3b3700fe57317b2cd1dfa732fb7d37554f96dbb552165e53249"
+    },
+    {
+      "id": "obj:tdg:connected",
+      "version": "1",
+      "formalHash": "sha256:0cfcc4806df78e72304a10042ea58a601c0b8833726c838b75d7a235b6c59beb"
+    },
+    {
+      "id": "obj:tdg:continuous",
+      "version": "1",
+      "formalHash": "sha256:dd998f46758ecfc4be3f7c85750993253244e4f62c2f956e671bb2c88e2dea57"
+    },
+    {
+      "id": "obj:tdg:continuous-connected",
+      "version": "1",
+      "formalHash": "sha256:603faab78bc64a0eadb034c47289a5454df2dac734935e9787c93d6a2692baba"
+    },
+    {
+      "id": "obj:tdg:cotangent",
+      "version": "1",
+      "formalHash": "sha256:65ba1bde0005c5f0a66d4a4509f0e9b952692d1c1b2edbb2549cf7b84ab99389"
+    },
+    {
+      "id": "obj:tdg:curl",
+      "version": "1",
+      "formalHash": "sha256:74260bb6bba1d0142e7a30d5364704524ae4b48c1973230dd0cdf73032faaaa2"
+    },
+    {
+      "id": "obj:tdg:curl-grad",
+      "version": "1",
+      "formalHash": "sha256:bdeaf81ee36f1a7c73928b8edb29621187b252bc3caf9f26c3b5e6d7d712a16a"
+    },
+    {
+      "id": "obj:tdg:d-squared",
+      "version": "1",
+      "formalHash": "sha256:13a26c568b3731641b35049a526b9bc886c4295a880acbe7264eddf537ced83d"
+    },
+    {
+      "id": "obj:tdg:derivative",
+      "version": "1",
+      "formalHash": "sha256:fa47019fbd377d68a02aad914a80c9e4dbe5f5b473d3f660ed37add394af1217"
+    },
+    {
+      "id": "obj:tdg:direction-frechet",
+      "version": "1",
+      "formalHash": "sha256:1e4b64120b32dff5b43435e60d277f37c5c2eafc8ab3fd568f7cbb4e4db8db2f"
+    },
+    {
+      "id": "obj:tdg:directional",
+      "version": "1",
+      "formalHash": "sha256:8fe36dbd9d35e2958a215f376f8fa99b2b2096a1cd6b3741aa0eed3094e24b45"
+    },
+    {
+      "id": "obj:tdg:div-curl",
+      "version": "1",
+      "formalHash": "sha256:1558e22f735828f94393515f36bdad52dc28d38cf8830e7e61ea5a90dbce037e"
+    },
+    {
+      "id": "obj:tdg:divergence",
+      "version": "1",
+      "formalHash": "sha256:6806bcc3b80aed0e0c773aae27ed8afbcd89361b89ee304216e104832a986565"
+    },
+    {
+      "id": "obj:tdg:exterior",
+      "version": "1",
+      "formalHash": "sha256:68670268c11c1999c48f6bd60ea2b9000bb04963f17fcf0c505b80aec38b2c74"
+    },
+    {
+      "id": "obj:tdg:flow",
+      "version": "1",
+      "formalHash": "sha256:011ec27722a70679b9c50dc3f9ed74b257d68f440dd3c464873beb0ae67285e8"
+    },
+    {
+      "id": "obj:tdg:formal-adjoint",
+      "version": "1",
+      "formalHash": "sha256:a783e8768e5f8cd5909f575f234ab964e3698b2f3fe86b9a85cb7c7bd0d80f36"
+    },
+    {
+      "id": "obj:tdg:forms",
+      "version": "1",
+      "formalHash": "sha256:b3464e9cc85a77a11178290d5a90eceaf97a17a89167a874a671d6d59a876082"
+    },
+    {
+      "id": "obj:tdg:four-three",
+      "version": "1",
+      "formalHash": "sha256:f045017ca0bf0b8d8425b604e567f0ec3f0a50a81a1cda0e48fbaceb151287a0"
+    },
+    {
+      "id": "obj:tdg:frechet",
+      "version": "1",
+      "formalHash": "sha256:934df91a6ede7a251bcc88df6b0c48fc4d555aa76117c91c5055931ff128669b"
+    },
+    {
+      "id": "obj:tdg:gradient",
+      "version": "1",
+      "formalHash": "sha256:f2c51eb95f719bb2ee7252efcda7ef3d5ec2bb994dd5ddc7e9240bbfc7d09020"
+    },
+    {
+      "id": "obj:tdg:hodge",
+      "version": "1",
+      "formalHash": "sha256:57e9d7554ac5093231182095e6353c366ec0fedd5af66c99a8c29835a0202448"
+    },
+    {
+      "id": "obj:tdg:homeomorphism",
+      "version": "1",
+      "formalHash": "sha256:87d3a7c2d3f15e77eed860e7cd83fab6f49e7e5b447112e34f43d44804a44744"
+    },
+    {
+      "id": "obj:tdg:insertion",
+      "version": "1",
+      "formalHash": "sha256:fbe91b71940fceb9ebd94ea24b759a40faaa15b47bf6eaf7cf6ee6ec0ef5ba98"
+    },
+    {
+      "id": "obj:tdg:jacobian",
+      "version": "1",
+      "formalHash": "sha256:eac8936be209b5ad899374a07699fba565357696d2f7568a6ca24aa11fe88956"
+    },
+    {
+      "id": "obj:tdg:lie",
+      "version": "1",
+      "formalHash": "sha256:0e6a4b822c743b43b41b1c686cef36a83def4156afe2fb478d008abf9b48932c"
+    },
+    {
+      "id": "obj:tdg:lie-scalar",
+      "version": "1",
+      "formalHash": "sha256:0315019878528686df3d281f595a1714e72349a94fcefbf3c89869f86579fd22"
+    },
+    {
+      "id": "obj:tdg:local-euclidean",
+      "version": "1",
+      "formalHash": "sha256:a59029dba54d3aa6ba4ed0fb5457c34964c9c8d83f2a94d677ea5ed494380ba9"
+    },
+    {
+      "id": "obj:tdg:manifold-countability",
+      "version": "1",
+      "formalHash": "sha256:45a77d888cc96fd334701c6ee78090669a452a0bbc28054e7b69603821251e4e"
+    },
+    {
+      "id": "obj:tdg:metric",
+      "version": "1",
+      "formalHash": "sha256:b582dd3b47d315238f890fda61fb3144a9de5437efc539a084e9304d50ac8491"
+    },
+    {
+      "id": "obj:tdg:para-hausdorff-normal",
+      "version": "1",
+      "formalHash": "sha256:344cf8828141618b8683faf4382b8d10d6bc95d11b8c579801bf8141cb6bc2e5"
+    },
+    {
+      "id": "obj:tdg:paracompact",
+      "version": "1",
+      "formalHash": "sha256:bcb44ddd78ffce2e9ce631f6dc2454f397f3c17caf731a51ff6cbd692e9412aa"
+    },
+    {
+      "id": "obj:tdg:partial",
+      "version": "1",
+      "formalHash": "sha256:2eeb91ebf8e69735ab8460256a0713501f0813a0596ceedf1fce514c451e52cd"
+    },
+    {
+      "id": "obj:tdg:second-first",
+      "version": "1",
+      "formalHash": "sha256:7c5c5f8f12445f8c8dda535d043887ced6fa6eb556276979ace0b8a23fb19e06"
+    },
+    {
+      "id": "obj:tdg:sigma-compact",
+      "version": "1",
+      "formalHash": "sha256:d0ce2d8595b36111e7f7ca5a1d2083d0d96bc75bd4f4acf430fa8f779693573b"
+    },
+    {
+      "id": "obj:tdg:smooth-atlas",
+      "version": "1",
+      "formalHash": "sha256:e18b82814091b24a3672725e22121d3658fcdf88859bf0d19229cb1516c067e7"
+    },
+    {
+      "id": "obj:tdg:smooth-manifold",
+      "version": "1",
+      "formalHash": "sha256:a787e1f01f9e43f3dcd668a7ef27c82447433c4d95ccd5c5422bbecb9785c691"
+    },
+    {
+      "id": "obj:tdg:subdiscipline-calculus",
+      "version": "1",
+      "formalHash": "sha256:edc420a837c3090ff9f166fd5942ca9ecb06ea3fe5b584685b6fd7a4ea6a6a43"
+    },
+    {
+      "id": "obj:tdg:subdiscipline-geometry",
+      "version": "1",
+      "formalHash": "sha256:40c8e12e5fc277516e87cd7dab1c21cda45a6ffe166cd462a3499eaec9a609d5"
+    },
+    {
+      "id": "obj:tdg:subdiscipline-topology",
+      "version": "1",
+      "formalHash": "sha256:3f69da3adbd941f350e62377113d3d6fc93dbee6eb56466ce1fb65e2e0d5479d"
+    },
+    {
+      "id": "obj:tdg:t1",
+      "version": "1",
+      "formalHash": "sha256:51991d68ac5c9964ddb2a64d4b4299a90a6b1a1380bb2f0c2df63be1d48e6789"
+    },
+    {
+      "id": "obj:tdg:t2",
+      "version": "1",
+      "formalHash": "sha256:27b05929a54c19b8d05e41d2f74921bedf88dd2423069d3f95875f9281d4bcfe"
+    },
+    {
+      "id": "obj:tdg:t3",
+      "version": "1",
+      "formalHash": "sha256:82ec6c08c48ee3a5155e23eebba5bdba0138d58a923e92980d9e692849688113"
+    },
+    {
+      "id": "obj:tdg:t4",
+      "version": "1",
+      "formalHash": "sha256:0c5017113dfcd5e38a805bd6ea8e999aac0376af7acd9f6467c7cdc0b5cff006"
+    },
+    {
+      "id": "obj:tdg:tangent",
+      "version": "1",
+      "formalHash": "sha256:faf5aef9f1db873309a8ddb42686f2894808de79a0dd559d820b070b7205a74c"
+    },
+    {
+      "id": "obj:tdg:tangent-dual",
+      "version": "1",
+      "formalHash": "sha256:7389d5206eee1227242b55a245fa1556ae76382804a591d0a7f4037796cbbbf8"
+    },
+    {
+      "id": "obj:tdg:tensor",
+      "version": "1",
+      "formalHash": "sha256:bfe093bd723de88756a6b7e682b965db2f487b87b89d3ea8228b9d4e37bfbb66"
+    },
+    {
+      "id": "obj:tdg:tensor-field",
+      "version": "1",
+      "formalHash": "sha256:7a8202e0aafca44042779469f219aac1a0f3b83854848fb25506fc852e16b2f2"
+    },
+    {
+      "id": "obj:tdg:three-two",
+      "version": "1",
+      "formalHash": "sha256:a66032b2b62d3c2f1049eac1103d14309557ad8e93a89bdf13aafed78381d64b"
+    },
+    {
+      "id": "obj:tdg:top-manifold",
+      "version": "1",
+      "formalHash": "sha256:4967c512c3592d2a0b1f1fa6562ffae9c85454c6aefb985c45779992d1cc2a6e"
+    },
+    {
+      "id": "obj:tdg:topic-compactness",
+      "version": "1",
+      "formalHash": "sha256:b6984a1afc3715c6ed8978e24adeee4c5c85ed25921960363ec3a11965e80c99"
+    },
+    {
+      "id": "obj:tdg:topic-coordinates-manifolds",
+      "version": "1",
+      "formalHash": "sha256:cb1d324845f47116d8df6854bb42893b80717461811662cef4fa2129c9d2f698"
+    },
+    {
+      "id": "obj:tdg:topic-duality-tensors",
+      "version": "1",
+      "formalHash": "sha256:17fd6290e95cef575ae01408fa3accb83c994fadab53ffdbe164cf26de6a05d9"
+    },
+    {
+      "id": "obj:tdg:topic-exterior-calculus",
+      "version": "1",
+      "formalHash": "sha256:378ff4ecc96fc08474a30a55305bba49fbce8608885cc8c74d67c8954a7c3396"
+    },
+    {
+      "id": "obj:tdg:topic-fields-flows",
+      "version": "1",
+      "formalHash": "sha256:705f7b49c5c3c4bb078eaec6db9510c4d4a087d9e3048b4b7e7c0d7a8db5ba6d"
+    },
+    {
+      "id": "obj:tdg:topic-local-change",
+      "version": "1",
+      "formalHash": "sha256:aa7ac34e4bc5310e61ca90f1269b815d74f4300a6ab814c38394c8a59ff9e6ed"
+    },
+    {
+      "id": "obj:tdg:topic-separation-countability",
+      "version": "1",
+      "formalHash": "sha256:7fa5ef548f3607101c91c992dd76776d2b8c200f3ac176658b5a903d218dc1b0"
+    },
+    {
+      "id": "obj:tdg:topic-spaces-continuity",
+      "version": "1",
+      "formalHash": "sha256:9170329515d96057c0f1a0b99dfbd50bb21e510b420d17c134c927a933c21833"
+    },
+    {
+      "id": "obj:tdg:topology",
+      "version": "1",
+      "formalHash": "sha256:25093237bbaf6983629d9d0c9bf15a446e79d0bda4e3b5e5fb2304cce6a95710"
+    },
+    {
+      "id": "obj:tdg:two-one",
+      "version": "1",
+      "formalHash": "sha256:df32b680ed5a264987fb45bb7f33c241bb952fa85e74d4b3909edefec96d6475"
+    },
+    {
+      "id": "obj:tdg:vector-field",
+      "version": "1",
+      "formalHash": "sha256:bf09a53f23b5767aea7d67433601734b4b3a62444375a2c3fb29a154e1e2d3a7"
+    },
+    {
+      "id": "obj:tdg:vector-realization",
+      "version": "1",
+      "formalHash": "sha256:39f5a3e0cb542872b54f9da6c64ac6e53dcbaa0a5a31a0dab4db9d1b27b08aef"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "learn:group:injective-intuition",
+      "version": "1",
+      "nodeHash": "sha256:acbfe9e18becc0b35223e82c180872e34e0a3d4a314f9e12b0ffdf4cdc8272b3"
+    },
+    {
+      "id": "learn:group:injective-proof",
+      "version": "1",
+      "nodeHash": "sha256:5ff73d021cb57e6614b9e97eae6e4554a5c7eb1b1213a404eb2df9102ca30114"
+    },
+    {
+      "id": "learn:group:left-mul-overview",
+      "version": "1",
+      "nodeHash": "sha256:e4c40889e93bafda28fa6cf30c4afa2a13e9c33f3e37b542d0079be14a33478f"
+    },
+    {
+      "id": "learn:tdg:atlas",
+      "version": "1",
+      "nodeHash": "sha256:abf20ab8d19f1d4cc43712b9f390e870c68d4fbe942b5fce25c79163efa56492"
+    },
+    {
+      "id": "learn:tdg:c1",
+      "version": "1",
+      "nodeHash": "sha256:b0749242c6bd55ba55f964e5dcbe32edb75bc8d274053fa4239e009fdf05a2a9"
+    },
+    {
+      "id": "learn:tdg:c2",
+      "version": "1",
+      "nodeHash": "sha256:7b405ceebe921551b97fdcf79e10cad9e7b8c3740fc8917d87855c64937e5a62"
+    },
+    {
+      "id": "learn:tdg:cartan",
+      "version": "1",
+      "nodeHash": "sha256:4e1d7a058c619d71f5e5fcd43aabacf94ac287f364549f3efdc3d9fb5ec2fa07"
+    },
+    {
+      "id": "learn:tdg:chart",
+      "version": "1",
+      "nodeHash": "sha256:786237c69a5fab66b6e9bb0e39a53942f260aa38be596bda5149461e21f3c3bc"
+    },
+    {
+      "id": "learn:tdg:compact",
+      "version": "1",
+      "nodeHash": "sha256:a321adfa00dedd63e760b167b61b5165cf66c73826c69a507715f47cafc7d507"
+    },
+    {
+      "id": "learn:tdg:compact-hausdorff-normal",
+      "version": "1",
+      "nodeHash": "sha256:5e50a9a3a7498e00e7c0b02223ad2d41708ee61eee70f3e04b9056b3ab5a06de"
+    },
+    {
+      "id": "learn:tdg:compact-para",
+      "version": "1",
+      "nodeHash": "sha256:a6ce4420089a5f7de764a8383688a436ddb38404ef009d362ef834b17ba900d8"
+    },
+    {
+      "id": "learn:tdg:compact-sigma",
+      "version": "1",
+      "nodeHash": "sha256:ea49684479be6fd56304aab06390a11eaa82f93ee4313aecb41710cbb18c137c"
+    },
+    {
+      "id": "learn:tdg:connected",
+      "version": "1",
+      "nodeHash": "sha256:bcaab629bc407dd0353a9ac807243582b6e04223d1288d72c5a8998cc4d2ea61"
+    },
+    {
+      "id": "learn:tdg:continuous",
+      "version": "1",
+      "nodeHash": "sha256:3f1de09311da5abe45e4b6be164390c7623ad2b15ea68ecc0f2e7b11990c90fc"
+    },
+    {
+      "id": "learn:tdg:continuous-connected",
+      "version": "1",
+      "nodeHash": "sha256:232b3fff3166cad8f6f155cc92e9c5c7080d5b53b2c5e10289eb0043d61d4cac"
+    },
+    {
+      "id": "learn:tdg:cotangent",
+      "version": "1",
+      "nodeHash": "sha256:b93423fc7a17f327ba762c262c2825f35f393f773ac5282e59c1bc593ef1c641"
+    },
+    {
+      "id": "learn:tdg:curl",
+      "version": "1",
+      "nodeHash": "sha256:db1a36e9817006b9b53c50cba43e8cc53deb2ff4b0af880e3e62d6ef8a280008"
+    },
+    {
+      "id": "learn:tdg:curl-grad",
+      "version": "1",
+      "nodeHash": "sha256:fd927c85292d7f429e5a242f56d3ff3520130514ba6a73a9fc40dbf4dedc1fe7"
+    },
+    {
+      "id": "learn:tdg:d-squared",
+      "version": "1",
+      "nodeHash": "sha256:48a924f8a8ae7426ffe927ed0ced18b624e4c4b4cca2eb9de7c021163c201681"
+    },
+    {
+      "id": "learn:tdg:derivative",
+      "version": "1",
+      "nodeHash": "sha256:6a8c35cd69d5b8999e61894f7671584f807f1fe3d66405fc19323dc016dc146a"
+    },
+    {
+      "id": "learn:tdg:direction-frechet",
+      "version": "1",
+      "nodeHash": "sha256:d69707f578356c526b60b3199c4b0dbe0de4d91b3c5651954b81827da827772e"
+    },
+    {
+      "id": "learn:tdg:directional",
+      "version": "1",
+      "nodeHash": "sha256:918a94482eba28dde79baf6ae2db4529c60f91d29c040d5314e74569c21f4712"
+    },
+    {
+      "id": "learn:tdg:div-curl",
+      "version": "1",
+      "nodeHash": "sha256:847d7b47c65f99de84a221486443472ed30632f9adf6e4b90750fb4b9d6031c8"
+    },
+    {
+      "id": "learn:tdg:divergence",
+      "version": "1",
+      "nodeHash": "sha256:dda4c6f46369d5c55f73015c64789fcf3855837e6ceda523b9b4de3794f02cb9"
+    },
+    {
+      "id": "learn:tdg:exterior",
+      "version": "1",
+      "nodeHash": "sha256:63a4130fb27b6d3ada8f15c5100f952b1a48ca4e454d25a7f1ee468ceed3d236"
+    },
+    {
+      "id": "learn:tdg:flow",
+      "version": "1",
+      "nodeHash": "sha256:9deb570ae394a84d5f840f429decbc4a6bddde7170d78c2906a8f6f1fe9464ce"
+    },
+    {
+      "id": "learn:tdg:formal-adjoint",
+      "version": "1",
+      "nodeHash": "sha256:ab65f34412bd74198b3f02ca75d6e5a5f396f297105ee4f4f6e3f82a9969341d"
+    },
+    {
+      "id": "learn:tdg:forms",
+      "version": "1",
+      "nodeHash": "sha256:39010093b39ec027881c48ec713c72ef9c361da70d94cb796b224f0778bf1e49"
+    },
+    {
+      "id": "learn:tdg:four-three",
+      "version": "1",
+      "nodeHash": "sha256:9fe450602e0141b413b93b17e58503808bdd2ada1aae779db7102909da91bb29"
+    },
+    {
+      "id": "learn:tdg:frechet",
+      "version": "1",
+      "nodeHash": "sha256:7341fc3e1f4aa3c605e0338a2d77dfc4b01bcb0d181c97aa5c5d1be10b1c1970"
+    },
+    {
+      "id": "learn:tdg:gradient",
+      "version": "1",
+      "nodeHash": "sha256:47040519145c7e08fb57980905e9c7116243dd12001200214cf813c4bf33fedc"
+    },
+    {
+      "id": "learn:tdg:hodge",
+      "version": "1",
+      "nodeHash": "sha256:853adbf147408ef18390e3bd99ee307c1fcfe04f2952155095e74b2406c9727a"
+    },
+    {
+      "id": "learn:tdg:homeomorphism",
+      "version": "1",
+      "nodeHash": "sha256:a4c930cca351b04495ced11a5aa56e80f504f2b3d975bd0ceb7f4aa0fe087859"
+    },
+    {
+      "id": "learn:tdg:insertion",
+      "version": "1",
+      "nodeHash": "sha256:167c90bbea5e2cb7801b4498341f161d046722fd101fe2ef231abaf0944d0c36"
+    },
+    {
+      "id": "learn:tdg:jacobian",
+      "version": "1",
+      "nodeHash": "sha256:37df5610d34dd8040d8bd3240f7cece60d92aaf03c9094ceec19f96f9be60101"
+    },
+    {
+      "id": "learn:tdg:lie",
+      "version": "1",
+      "nodeHash": "sha256:b9672fff3c34cccfa2a5b3805b200641bd8eb0b093b0cde2fba16c6908fc118e"
+    },
+    {
+      "id": "learn:tdg:lie-scalar",
+      "version": "1",
+      "nodeHash": "sha256:0afa98f9846b52a7abbcb626550b99736e29d214cc6a4343d850190b8b285549"
+    },
+    {
+      "id": "learn:tdg:local-euclidean",
+      "version": "1",
+      "nodeHash": "sha256:68a8c5c5d14f310b78616d3fd0ea6f1cde0fb2e535a9525cc6c030c054ec9cf3"
+    },
+    {
+      "id": "learn:tdg:manifold-countability",
+      "version": "1",
+      "nodeHash": "sha256:90b65b2b7363314f797aff1a1ca9f4b889b2dfa6f9cf66345eca515b3516f414"
+    },
+    {
+      "id": "learn:tdg:metric",
+      "version": "1",
+      "nodeHash": "sha256:96e73797b8925e9317d56094dea8edc7363ec422ab9b2e1b61894c22dd731223"
+    },
+    {
+      "id": "learn:tdg:para-hausdorff-normal",
+      "version": "1",
+      "nodeHash": "sha256:84bd8a9e100c98a692abdf7d61c61093b96ce79b1945ddc80e386a7c5ffa7bca"
+    },
+    {
+      "id": "learn:tdg:paracompact",
+      "version": "1",
+      "nodeHash": "sha256:f5369bfb72be3c7a6a5ce36cd996560138a4584bf9a8188919d79a2aeeb78b96"
+    },
+    {
+      "id": "learn:tdg:partial",
+      "version": "1",
+      "nodeHash": "sha256:df8fafdda1fb11619c3b7e915f6b9842b80f433507303cdebfaf351d73edab3d"
+    },
+    {
+      "id": "learn:tdg:second-first",
+      "version": "1",
+      "nodeHash": "sha256:c0379dc9784b9d2cfc085f16fb9eeab10c122fb79fd97b990ce8c32254b6c029"
+    },
+    {
+      "id": "learn:tdg:sigma-compact",
+      "version": "1",
+      "nodeHash": "sha256:d4cfc135f496e422b59ba9a4a0d82408649c6556ab87608ea17a65e03ac086e1"
+    },
+    {
+      "id": "learn:tdg:smooth-atlas",
+      "version": "1",
+      "nodeHash": "sha256:c2fec4c0503f18be098b62f29157c96438fcf4e34061d47efffa8c6d880d208f"
+    },
+    {
+      "id": "learn:tdg:smooth-manifold",
+      "version": "1",
+      "nodeHash": "sha256:06d96f04db0fa21de75dc293ad9b696b32a0267eae1004a0de13d9b6d3590fd6"
+    },
+    {
+      "id": "learn:tdg:t1",
+      "version": "1",
+      "nodeHash": "sha256:f6b1b40cccaba6f15a92d42b2d31877a2ff8660d96366ed3a763e1332052085b"
+    },
+    {
+      "id": "learn:tdg:t2",
+      "version": "1",
+      "nodeHash": "sha256:27b02758c514bb64b8589bd450e239948337bfa4931e6c2c4a8821d95e372b3c"
+    },
+    {
+      "id": "learn:tdg:t3",
+      "version": "1",
+      "nodeHash": "sha256:edb0ccf7e417dcfea292e8b81408e53198301e783218b4ae805189a222bf20bb"
+    },
+    {
+      "id": "learn:tdg:t4",
+      "version": "1",
+      "nodeHash": "sha256:f0312932719040210a3a5065b91a700d06a31c3bff07406345447bb95d881ee7"
+    },
+    {
+      "id": "learn:tdg:tangent",
+      "version": "1",
+      "nodeHash": "sha256:8e6c9a5c8ede24f2f311dd45bba2acc578fc47a0bf3ccd5f267129879c6de3ed"
+    },
+    {
+      "id": "learn:tdg:tangent-dual",
+      "version": "1",
+      "nodeHash": "sha256:05a66dc2cfe016cd01e54e729b727a6c845f6b5c71a3366a0e46adff4ee03dd7"
+    },
+    {
+      "id": "learn:tdg:tensor",
+      "version": "1",
+      "nodeHash": "sha256:eb4a5e221ffd6683bedf1022409df414ba0d984f230a29e8e78679cbb918718c"
+    },
+    {
+      "id": "learn:tdg:tensor-field",
+      "version": "1",
+      "nodeHash": "sha256:40d4874885b2fbb93815b425b5046aee3c97a391513b9c6ab860b2133de6184d"
+    },
+    {
+      "id": "learn:tdg:three-two",
+      "version": "1",
+      "nodeHash": "sha256:02c0ec4b305656acf46db100fe09a3cec769eed3fe3725506dcd3cbb7d9da1ac"
+    },
+    {
+      "id": "learn:tdg:top-manifold",
+      "version": "1",
+      "nodeHash": "sha256:bdd173e85d0e8ab0ecba09740bb306021897ec70e226aae9a67c631565012043"
+    },
+    {
+      "id": "learn:tdg:topology",
+      "version": "1",
+      "nodeHash": "sha256:6febbf28a1e4cd77e1abadd3713ff0bfd2fdfe2e91f96a9f2f600f54bcd0d906"
+    },
+    {
+      "id": "learn:tdg:two-one",
+      "version": "1",
+      "nodeHash": "sha256:02fa2dbbe85acdee705a3266f486ffc7d655a8fcb07bd6edfe6349fcf28d3776"
+    },
+    {
+      "id": "learn:tdg:vector-field",
+      "version": "1",
+      "nodeHash": "sha256:0c0cabc63ef90f4a771953c27cf8d4b2b4fa248e49d9487b23be8f74023305be"
+    },
+    {
+      "id": "learn:tdg:vector-realization",
+      "version": "1",
+      "nodeHash": "sha256:c3a0bd0834a1eff5cc5ced05b1bcfb332b811b77f35231cd8ca77f7b11ff938e"
+    }
+  ],
+  "reuseDecision": "No exact formal reuse: existing objects have different signatures/backgrounds and targets. Existing prose on inner products/ordered fields is discovery material, not an identity match."
+}

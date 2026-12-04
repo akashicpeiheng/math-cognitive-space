@@ -67,14 +67,10 @@ async function waitForNodes(page, ids, timeout = 20000) {
 
 /** 点侧栏导航（站内跳转，不是整页导航）：按 href 精确找，避免与画布里的链接混起来。 */
 async function clickNav(href) {
-  const clicked = await page.evaluate((target) => {
-    const link = [...document.querySelectorAll(`a[href="${target}"]`)].find((item) => item.closest('nav, .sidebar, aside, .topbar, .app-shell') !== null);
-    if (!link) return false;
-    link.click();
-    return true;
-  }, href);
-  if (!clicked) throw new Error(`侧栏里找不到 ${href} 的链接`);
-  await page.waitForURL((url) => url.pathname === href, { timeout: 10000 }).catch(() => {});
+  const entry = href === '/network' ? '/mcs' : href;
+  await page.locator(`.nav-primary a[href="${entry}"]`).click();
+  if (href === '/network') await page.getByRole('button', { name: '构建', exact: true }).click();
+  await page.waitForURL(url => url.pathname === href);
 }
 
 /** 相机三元组：从 `translate(x y) scale(s)` 里取出三个数，供容差比较用。 */

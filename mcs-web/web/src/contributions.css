@@ -1,0 +1,12 @@
+.contrib-page { max-width: 72rem; margin-inline: auto; }
+.contrib-page > *, .contrib-page .card > * { min-width: 0; }
+.contrib-page .card, .contrib-item { display: grid; gap: .85rem; margin-block: 1rem; }
+.contrib-page .card-actions { align-items: end; flex-wrap: wrap; }
+.contrib-page label { display: grid; gap: .35rem; }
+.contrib-page label:has(input[type="checkbox"]) { display: flex; align-items: baseline; gap: .5rem; }
+.contrib-page textarea, .contrib-page input:not([type="checkbox"]), .contrib-page select { max-width: 100%; min-width: 0; width: 100%; box-sizing: border-box; }
+.contrib-page textarea { resize: vertical; }
+.contrib-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .8rem; }
+.contrib-page pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contrib-page fieldset { min-width: 0; }
+.contrib-page [role="status"]:not(:empty) { position: sticky; bottom: .5rem; padding: .75rem 1rem; background: Canvas; color: CanvasText; border: 1px solid currentColor; border-radius: .45rem; overflow-wrap: anywhere; }

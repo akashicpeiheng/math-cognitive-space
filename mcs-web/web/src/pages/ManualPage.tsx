@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Markdown } from '../components/Markdown';
+import '../manual-contribution.css';
 import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { MANUAL_BY_LOCALE } from '../manual-content';
@@ -57,6 +59,7 @@ export function ManualPage() {
         <div className="intro-hero-actions">
           <a className="button primary" data-manual-cta="tutorial" href="#manual-first-run">{text.ctaTutorial}</a>
           <a className="button" data-manual-cta="browse" href="#manual-functions">{text.ctaBrowse}</a>
+          <a className="button" data-manual-cta="contribute" href="#manual-contribute">{pick({zh:'完成第一次贡献',en:'Make your first contribution'})}</a>
         </div>
       </header>
 
@@ -102,6 +105,7 @@ export function ManualPage() {
             return (
               <section className="card manual-section" id={anchor} key={section.id} data-manual-section={section.id}>
                 <h2>{section.title}</h2>
+                {section.markdown && <div className="manual-contribution"><Markdown>{section.markdown}</Markdown></div>}
 
                 {section.problem && (
                   <>

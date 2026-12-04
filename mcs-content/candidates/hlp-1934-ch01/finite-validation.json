@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "evidence": "FINITE",
+  "realCauchyCases": 15625,
+  "gaussianCauchyCases": 6561,
+  "nonnegativePowerCases": 64,
+  "examples": [
+    "11 versus 21",
+    "5>4 and 3<4",
+    "integral 1/2>1/4"
+  ],
+  "limitation": "Finite exact checks only; no proof of all real, complex, series or integral instances."
+}

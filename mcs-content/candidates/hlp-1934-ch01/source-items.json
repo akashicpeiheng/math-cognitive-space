@@ -1,0 +1,939 @@
+[
+  {
+    "id": "base-zero",
+    "title": "基础符号：zero",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-one",
+    "title": "基础符号：one",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-add",
+    "title": "基础符号：add",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-mul",
+    "title": "基础符号：mul",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-neg",
+    "title": "基础符号：neg",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-inv",
+    "title": "基础符号：inv",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-le",
+    "title": "基础符号：le",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-lt",
+    "title": "基础符号：lt",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-pow",
+    "title": "基础符号：pow",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-zeroN",
+    "title": "基础符号：zeroN",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-oneN",
+    "title": "基础符号：oneN",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-leN",
+    "title": "基础符号：leN",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-realN",
+    "title": "基础符号：realN",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-sum",
+    "title": "基础符号：sum",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-absC",
+    "title": "基础符号：absC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-mulC",
+    "title": "基础符号：mulC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-sumC",
+    "title": "基础符号：sumC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-summable",
+    "title": "基础符号：summable",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-series",
+    "title": "基础符号：series",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-summableZ",
+    "title": "基础符号：summableZ",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-seriesZ",
+    "title": "基础符号：seriesZ",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-measurable",
+    "title": "基础符号：measurable",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-integrable",
+    "title": "基础符号：integrable",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-integral",
+    "title": "基础符号：integral",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-integrableC",
+    "title": "基础符号：integrableC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-measurableC",
+    "title": "基础符号：measurableC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-integralC",
+    "title": "基础符号：integralC",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-zeroK",
+    "title": "基础符号：zeroK",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-addK",
+    "title": "基础符号：addK",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-mulK",
+    "title": "基础符号：mulK",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-negK",
+    "title": "基础符号：negK",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "base-positiveK",
+    "title": "基础符号：positiveK",
+    "scale": "atom",
+    "sourceLocation": "第 I 章基础背景登记（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "def-sq",
+    "title": "透明定义：sq",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，p.1",
+    "status": "DEF"
+  },
+  {
+    "id": "def-vscale",
+    "title": "透明定义：vscale",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，pp.3–4",
+    "status": "DEF"
+  },
+  {
+    "id": "def-nn",
+    "title": "透明定义：nn",
+    "scale": "molecule",
+    "sourceLocation": "§1.3，pp.2–3",
+    "status": "DEF"
+  },
+  {
+    "id": "def-nul",
+    "title": "透明定义：nul",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.3",
+    "status": "DEF"
+  },
+  {
+    "id": "def-dot",
+    "title": "透明定义：dot",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，p.1",
+    "status": "DEF"
+  },
+  {
+    "id": "def-powerSum",
+    "title": "透明定义：powerSum",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.4",
+    "status": "DEF"
+  },
+  {
+    "id": "def-pnorm",
+    "title": "透明定义：pnorm",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，式(1.4.1)，p.4",
+    "status": "DEF"
+  },
+  {
+    "id": "def-mean",
+    "title": "透明定义：mean",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.4；补查§2.1，pp.12–13",
+    "status": "DEF"
+  },
+  {
+    "id": "def-homogeneous",
+    "title": "透明定义：homogeneous",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，pp.3–4",
+    "status": "DEF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "def-either",
+    "title": "透明定义：either",
+    "scale": "molecule",
+    "sourceLocation": "经典逻辑背景（编辑补充）",
+    "status": "DEF"
+  },
+  {
+    "id": "def-below",
+    "title": "透明定义：below",
+    "scale": "molecule",
+    "sourceLocation": "§1.6，pp.5–6",
+    "status": "DEF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "def-comparable",
+    "title": "透明定义：comparable",
+    "scale": "molecule",
+    "sourceLocation": "§1.6，pp.5–6",
+    "status": "DEF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "def-lessK",
+    "title": "透明定义：lessK",
+    "scale": "molecule",
+    "sourceLocation": "§1.5，p.5",
+    "status": "DEF"
+  },
+  {
+    "id": "finite-cauchy",
+    "title": "有限 Cauchy 不等式",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，式(1.1.1)–(1.1.2)，p.1",
+    "status": "PROOF"
+  },
+  {
+    "id": "series-cauchy",
+    "title": "绝对平方可和序列的 Cauchy 不等式",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，式(1.1.5)，pp.1–2",
+    "status": "REF"
+  },
+  {
+    "id": "bilateral-cauchy",
+    "title": "双边绝对平方可和族的 Cauchy 不等式",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，式(1.1.3)及p.2首段",
+    "status": "REF"
+  },
+  {
+    "id": "integral-cauchy",
+    "title": "平方可积函数的 Cauchy 不等式",
+    "scale": "molecule",
+    "sourceLocation": "§1.1，式(1.1.6)，p.2",
+    "status": "REF"
+  },
+  {
+    "id": "complex-triangle",
+    "title": "有限复数和的三角不等式",
+    "scale": "molecule",
+    "sourceLocation": "§1.3，式(1.3.1)，p.3",
+    "status": "REF"
+  },
+  {
+    "id": "complex-cauchy",
+    "title": "复数 Cauchy 的两步放缩",
+    "scale": "molecule",
+    "sourceLocation": "§1.3，式(1.3.2)，p.3",
+    "status": "PROOF"
+  },
+  {
+    "id": "complex-integral",
+    "title": "复数积分 Cauchy 的有限值版本",
+    "scale": "molecule",
+    "sourceLocation": "§1.3，式(1.3.3)，p.3",
+    "status": "REF"
+  },
+  {
+    "id": "nul-equality",
+    "title": "Cauchy 的零向量等号情形",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.3",
+    "status": "PROOF"
+  },
+  {
+    "id": "diagonal-equality",
+    "title": "Cauchy 的对角等号情形",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.3",
+    "status": "PROOF"
+  },
+  {
+    "id": "homogeneous-zero",
+    "title": "正次数齐次函数在零向量处为零",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.3",
+    "status": "PROOF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "power-normalized",
+    "title": "幂和归一化后的比较",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，式(1.4.1)后的证明，p.4",
+    "status": "PROOF"
+  },
+  {
+    "id": "power-bound",
+    "title": "非负有限列的未平均幂和比较",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，式(1.4.1)–(1.4.2)，p.4",
+    "status": "PROOF"
+  },
+  {
+    "id": "mean-cauchy",
+    "title": "Cauchy 在总和改为平均后的形式",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.4",
+    "status": "PROOF"
+  },
+  {
+    "id": "weight-normalization",
+    "title": "正权重可归一化为总和一",
+    "scale": "molecule",
+    "sourceLocation": "§1.4，p.4；补查§2.2，p.13",
+    "status": "PROOF"
+  },
+  {
+    "id": "positive-trichotomy",
+    "title": "正锥公理 I：互斥且穷尽",
+    "scale": "molecule",
+    "sourceLocation": "§1.5，公理I，p.5",
+    "status": "DEF"
+  },
+  {
+    "id": "positive-add",
+    "title": "正锥公理 II：加法封闭",
+    "scale": "molecule",
+    "sourceLocation": "§1.5，公理II，p.5",
+    "status": "DEF"
+  },
+  {
+    "id": "positive-mul",
+    "title": "正锥公理 II：乘法封闭",
+    "scale": "molecule",
+    "sourceLocation": "§1.5，公理II，p.5",
+    "status": "DEF"
+  },
+  {
+    "id": "degree-obstruction",
+    "title": "正值齐次函数的比较强制次数一致",
+    "scale": "molecule",
+    "sourceLocation": "§1.6，p.6",
+    "status": "PROOF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "holder",
+    "title": "Hölder 的共轭指数有限值形式",
+    "scale": "molecule",
+    "sourceLocation": "§1.7，式(1.7.1)，p.7；原文指向定理13",
+    "status": "REF"
+  },
+  {
+    "id": "base-succ",
+    "title": "基础符号：succ",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-ifR",
+    "title": "基础符号：ifR",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-exp",
+    "title": "基础符号：exp",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-log",
+    "title": "基础符号：log",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-prod",
+    "title": "基础符号：prod",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-sumK",
+    "title": "基础符号：sumK",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-oneK",
+    "title": "基础符号：oneK",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-zeroC",
+    "title": "基础符号：zeroC",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-oneC",
+    "title": "基础符号：oneC",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-imagC",
+    "title": "基础符号：imagC",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-addC",
+    "title": "基础符号：addC",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "base-negC",
+    "title": "基础符号：negC",
+    "scale": "atom",
+    "sourceLocation": "编辑补充的标准基础背景",
+    "status": "DEF"
+  },
+  {
+    "id": "def-two",
+    "title": "透明定义：two",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-four",
+    "title": "透明定义：four",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-half",
+    "title": "透明定义：half",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-quarter",
+    "title": "透明定义：quarter",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-twoN",
+    "title": "透明定义：twoN",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-absR",
+    "title": "透明定义：absR",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-range",
+    "title": "透明定义：range",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-pair",
+    "title": "透明定义：pair",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-vadd",
+    "title": "透明定义：vadd",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-vprod",
+    "title": "透明定义：vprod",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-weightedAverage",
+    "title": "透明定义：weightedAverage",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-weightedMean",
+    "title": "透明定义：weightedMean",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-geometric",
+    "title": "透明定义：geometric",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-quasiMean",
+    "title": "透明定义：quasiMean",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-interval",
+    "title": "透明定义：interval",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-tends",
+    "title": "透明定义：tends",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-nonnegativeK",
+    "title": "透明定义：nonnegativeK",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-leK",
+    "title": "透明定义：leK",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "def-dotK",
+    "title": "透明定义：dotK",
+    "scale": "molecule",
+    "sourceLocation": "第 I 章表达及补充的透明缩写；具体使用见阅读节点",
+    "status": "DEF"
+  },
+  {
+    "id": "proof-square-nonnegative",
+    "title": "平方和非负",
+    "scale": "molecule",
+    "sourceLocation": "S-01：阅读01有限 Cauchy 证明",
+    "status": "PROOF"
+  },
+  {
+    "id": "proof-quadratic-identity",
+    "title": "平方和展开为二次式",
+    "scale": "molecule",
+    "sourceLocation": "S-01：有限分配律逐项展开",
+    "status": "PROOF"
+  },
+  {
+    "id": "proof-zero-square-sum",
+    "title": "平方和为零当且仅当全列为零",
+    "scale": "molecule",
+    "sourceLocation": "S-01：非负实数和为零逐项为零",
+    "status": "PROOF"
+  },
+  {
+    "id": "proof-optimal-t",
+    "title": "二次式所选辅助参数",
+    "scale": "molecule",
+    "sourceLocation": "S-01：在 B>0 分支选择 t=C/B",
+    "status": "DEF"
+  },
+  {
+    "id": "proof-residual",
+    "title": "选取辅助参数后的余量",
+    "scale": "molecule",
+    "sourceLocation": "S-01：平方和恒等式代入 t=C/B",
+    "status": "PROOF"
+  },
+  {
+    "id": "cauchy-equality",
+    "title": "非零第二列的完整等号条件",
+    "scale": "molecule",
+    "sourceLocation": "S-01：平方和为零与逐项相等；零列分支由 nul-equality 保存",
+    "status": "PROOF"
+  },
+  {
+    "id": "product-absolute-bound",
+    "title": "乘积绝对值由两平方控制",
+    "scale": "molecule",
+    "sourceLocation": "S-02：由 (|x|-|y|)²≥0 得到；标准绝对值背景",
+    "status": "PROOF"
+  },
+  {
+    "id": "example-notation",
+    "title": "配对和11与和的积21",
+    "scale": "molecule",
+    "sourceLocation": "S-03：有限有理算例复算",
+    "status": "FINITE"
+  },
+  {
+    "id": "normalized-vector",
+    "title": "非零列的归一化向量",
+    "scale": "molecule",
+    "sourceLocation": "S-05：A=(Σa^r)^(1/r)，c=a/A；用于 A>0 分支",
+    "status": "DEF"
+  },
+  {
+    "id": "normalized-positive",
+    "title": "非零非负列的尺度严格正",
+    "scale": "molecule",
+    "sourceLocation": "S-05：至少一个正项及正实数幂",
+    "status": "PROOF"
+  },
+  {
+    "id": "normalization-identity",
+    "title": "归一化后r次幂和为一",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4 与 S-05：实数幂律、有限和",
+    "status": "PROOF"
+  },
+  {
+    "id": "unit-power-bound",
+    "title": "单位区间提高正指数不增大",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4 所用标准实数幂的单调性",
+    "status": "REF"
+  },
+  {
+    "id": "normalized-each-term",
+    "title": "归一化幂和每项不超过一",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4：非负项不超过总和",
+    "status": "PROOF"
+  },
+  {
+    "id": "normalized-exponent",
+    "title": "归一化逐项幂比较",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4：逐项指数 s/r>1",
+    "status": "PROOF"
+  },
+  {
+    "id": "quotient-chain",
+    "title": "未归一化商式的准确重写",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4 未归一化商式；零列已排除",
+    "status": "PROOF"
+  },
+  {
+    "id": "quotient-chain-bound",
+    "title": "商式的非负单位和控制",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4 商式后两步",
+    "status": "PROOF"
+  },
+  {
+    "id": "weighted-homogeneity",
+    "title": "加权幂均值对权重零次齐次",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4；§2.2 p.13 定义与负阶含零约定；分子分母同乘t",
+    "status": "PROOF"
+  },
+  {
+    "id": "integral-constant",
+    "title": "区间上常函数一的积分",
+    "scale": "molecule",
+    "sourceLocation": "S-06：Lebesgue 积分对区间指示函数的标准背景",
+    "status": "REF"
+  },
+  {
+    "id": "integral-counterexample",
+    "title": "直接照搬未平均幂和的积分反例",
+    "scale": "molecule",
+    "sourceLocation": "S-06：区间长度1/4、r=1,s=2、常函数1",
+    "status": "PROOF"
+  },
+  {
+    "id": "positive-complex-impossible",
+    "title": "复数域不能有相容正锥",
+    "scale": "molecule",
+    "sourceLocation": "S-07：i²=-1 与正锥互斥；标准复数域背景",
+    "status": "PROOF"
+  },
+  {
+    "id": "imaginary-square",
+    "title": "虚数单位平方",
+    "scale": "molecule",
+    "sourceLocation": "S-07：标准复数构造背景",
+    "status": "REF"
+  },
+  {
+    "id": "scaling-ratio",
+    "title": "比较沿射线化为幂的统一上界",
+    "scale": "molecule",
+    "sourceLocation": "S-08：按正数 t^s F(a) 除法",
+    "status": "PROOF"
+  },
+  {
+    "id": "power-unbounded",
+    "title": "非零幂在正半轴上无统一上界",
+    "scale": "molecule",
+    "sourceLocation": "S-08：标准实数幂性质；d>0 取大t，d<0取小正t",
+    "status": "REF"
+  },
+  {
+    "id": "zero-function-comparable",
+    "title": "零函数的退化比较",
+    "scale": "molecule",
+    "sourceLocation": "S-08：不能把0≤F≤G不加非退化条件地用于次数障碍",
+    "status": "PROOF"
+  },
+  {
+    "id": "mean-product-above",
+    "title": "同序两项的算术均值乘积反例",
+    "scale": "molecule",
+    "sourceLocation": "S-09：A(ab)=5>4=A(a)A(b)",
+    "status": "FINITE"
+  },
+  {
+    "id": "mean-product-below",
+    "title": "反序两项的算术均值乘积反例",
+    "scale": "molecule",
+    "sourceLocation": "S-09：A(ab)=3<4=A(a)A(b)",
+    "status": "FINITE"
+  },
+  {
+    "id": "inverse-n-positive",
+    "title": "正整数倒数逐项严格正",
+    "scale": "molecule",
+    "sourceLocation": "S-10：自然数嵌入与正实数逆元",
+    "status": "PROOF"
+  },
+  {
+    "id": "inverse-n-limit",
+    "title": "正整数倒数趋于零",
+    "scale": "molecule",
+    "sourceLocation": "S-10：标准实数阿基米德性质；m=0 的总化值不影响极限",
+    "status": "REF"
+  },
+  {
+    "id": "strict-limit-loss",
+    "title": "严格序在极限处丢失的端点",
+    "scale": "molecule",
+    "sourceLocation": "S-10：实数序反自反及自反性质",
+    "status": "PROOF"
+  },
+  {
+    "id": "difference-gap",
+    "title": "不等式的差距表达",
+    "scale": "molecule",
+    "sourceLocation": "S-10：差距审计的Δ=右边−左边",
+    "status": "DEF"
+  },
+  {
+    "id": "real-power-definition",
+    "title": "正底数实指数与指数对数的对应",
+    "scale": "molecule",
+    "sourceLocation": "§1.7 pp.7–8；本包所选标准实数幂定义",
+    "status": "REF"
+  },
+  {
+    "id": "ordered-field-cauchy",
+    "title": "任意有序域上的有限 Cauchy",
+    "scale": "molecule",
+    "sourceLocation": "§1.5 p.5；S-01证明的有序域迁移；三项正锥假设显式保存",
+    "status": "PROOF"
+  },
+  {
+    "id": "homogeneous-zero-step",
+    "title": "零点齐次方程",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.3；S-05：t=2 的具体代入",
+    "status": "PROOF",
+    "representationNote": "有限列由序列承载；原文函数只读前n项，通用序列函数版本另标为补充推广，通用零点指处处为零的序列。"
+  },
+  {
+    "id": "nul-b-equality",
+    "title": "第二列为零的Cauchy等号",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.3；S-01 零分支",
+    "status": "PROOF"
+  },
+  {
+    "id": "quotient-stage-one",
+    "title": "幂和商式的第一步",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4 商式第一个等号",
+    "status": "PROOF"
+  },
+  {
+    "id": "normalized-root-bound",
+    "title": "归一化比较的开根步骤",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4；S-05 取s次根",
+    "status": "PROOF"
+  },
+  {
+    "id": "mean-scale-factor",
+    "title": "总和换成平均的统一因子",
+    "scale": "molecule",
+    "sourceLocation": "§1.4 p.4：1/n²，使用条件n≥1",
+    "status": "DEF"
+  },
+  {
+    "id": "example-positive-columns",
+    "title": "两组均值反例使用严格正列",
+    "scale": "molecule",
+    "sourceLocation": "S-09：验证其余前提",
+    "status": "PROOF"
+  }
+]

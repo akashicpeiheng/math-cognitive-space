@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 
 const steps = [
+  ['数学贡献：整组预检、投稿、审阅和发布核验', ['node','--test','tests/contributions.test.mjs']],
+  ['MCS：聚焦与构建的切换、位置恢复和旧链接', ['node', 'tests/mcs-view-switch-page.mjs']],
   ['MCS：数学地图层级、布局及相机', ['node', '--test', 'tests/mcs-atlas.test.mjs']],
   ['MCS：数学地图桌面、触控及对象网络入口', ['node', 'tests/mcs-atlas-page.mjs']],
   ['MCS：深缩放概念星座、核心选择与主要关系', ['node', '--test', 'tests/mcs-atlas-relations.test.mjs']],
@@ -104,6 +106,7 @@ const steps = [
   ['知识网络：移动端双指缩放（触屏手势与窄屏坐标系）', ['node', 'tests/network-pinch.mjs']],
   ['方法库（带简介的栏目与细致解析）', ['node', 'tests/method-library.mjs']],
   ['用户手册（入口、章节锚点、双语与响应式）', ['node', 'tests/manual-page.mjs']],
+  ['数学贡献：移动端投稿、导出与学习路线', ['node','tests/contribute-page.mjs']],
   ['重要节点的形式表达（LaTeX 与记号）', ['node', 'tests/formal-statements.mjs']],
   ['知识网络：新增节点的自动摆位', ['node', 'tests/network-placement.mjs']],
   /*

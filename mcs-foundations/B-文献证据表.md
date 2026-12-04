@@ -115,3 +115,17 @@ R04、R06、R08 的 OCR 可能把量词、负号、序贯符号漏掉；本稿�
 | L02 | 本项目 [工具链锁](lean/lean-toolchain)、[依赖锁](lean/lake-manifest.json)、[登记](lean/registrations.json)、[群报告](lean/reports/lean-group-injective.json)、[闭包报告](lean/reports/lean-closure-8-8.json) | 核对 Lean `4.34.1`、mathlib 修订 `d13f23b723b8a846827a245b89c10fc7d3f11612`、目标及版本绑定；重放结果见第 15.9 节 | 版本号来自本地锁与运行证据；报告只在其输入摘要对应当前源文件时适用，不代表全部导入库已独立审计 |
 
 这些来源未用于推出认知规律、真实学习收益或唯一最佳尺度划分。工具源码、原文对照、运行日志与采纳状态各自承担自己的证据义务。
+
+## 形式直觉的认知依据与限制
+
+以下沿用[《直觉》v1.1](../design/intuition-language/直觉-完整理论专稿-v1.1.md)于 2026-11-20 记录的阅读深度。表中“设计”均是作者对表示方法的选择。七项研究的观察来自摘要、原论文索引中的有关段落及 Huth 的部分图注，限制证据来自摘要或结果片段。
+
+| 研究材料 | 观察、任务边界与本稿采用方式 |
+|---|---|
+| [Jamali 等，2024](https://www.nature.com/articles/s41586-024-07643-2) 与 [Huth 等，2016](https://www.nature.com/articles/nature17637) | 前者在特定区域的语音任务中观察语境相关选择性，后者用叙事聆听的体素模型绘制分布式语义图。入口保存语境，并允许同一对象有多个入口。 |
+| [Moseley 与 Pulvermüller，2014](https://pubmed.ncbi.nlm.nih.gov/24727103/) 与 [Shapiro 等，2006](https://pmc.ncbi.nlm.nih.gov/articles/PMC1360518/) | 前者交叉考察具体性与词类，后者在产生词语时发现词类差异。第 17 章记录共同意义，也保留每个词的句法角色及适用情境。 |
+| [Ison 等，2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509714/) 与 [Schapiro 等，2013](https://www.nature.com/articles/nn.3331) | 前者考察人物与地点配对后单细胞响应的改变，后者考察序列中群落结构与事件组织。设计中联想有来源，共同模式能展开其成员。 |
+| [Horner 等，2015](https://www.nature.com/articles/ncomms8462) 与 [James 等，2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7540748/) | 情景回忆中可伴随相关元素再现，多元素整合也受实验条件限制。检索到关联项后仍须从原记录重建条件和证据。 |
+| [Schlichting 等，2015](https://www.nature.com/articles/ncomms9151) | 学习相关研究区分整合与分离的表征变化。共同模式可以被多个实例引用，每个实例分别保存身份、背景与证据。 |
+
+相关工作的用途沿用同一版的原始阅读记录。[MMT](https://uniformal.github.io/doc/language/)和 [sTeX](https://kwarc.info/systems/sTeX/)提供理论翻译与文档语义标记的比较对象，[Naproche](https://naproche.github.io/)提供受控数学文本与证明义务的比较对象。[HumanProof](https://edayers.com/thesis)讨论人类可读推理与 Lean 3 的接口。上述项目根据官方说明或论文页面比较。自然语言目标是否忠实，可对照 [Beyond Compilation](https://arxiv.org/abs/2606.31002v4) 的摘要；物理量种类与单位的区别可查 [NIST SP 330 第 2 节](https://www.nist.gov/pml/special-publication-330/sp-330-section-2)。这些材料的证据范围限于所述研究与设计参照。第 17 章的译法及保持定理由本稿给出纸面证明。

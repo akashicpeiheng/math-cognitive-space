@@ -1,0 +1,21 @@
+{
+  "schema": "mcs-community-route/1",
+  "id": "group-left-multiplication",
+  "version": "1",
+  "title": "从右单位处取值到恢复左乘参数",
+  "kind": "reading",
+  "steps": [
+    {
+      "node": "learn:group:injective-intuition",
+      "version": "1",
+      "optional": false,
+      "note": "先看在右单位处取值如何读出参数 g。"
+    },
+    {
+      "node": "learn:group:injective-proof",
+      "version": "1",
+      "optional": false,
+      "note": "再写出从函数相等到参数相等的推演，核对使用的假设。"
+    }
+  ]
+}

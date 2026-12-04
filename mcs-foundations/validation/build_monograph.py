@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--edition-dir", type=Path, default=ROOT / "edition")
 DEST = parser.parse_args().edition_dir.resolve() / "MCS-完整理论专稿.md"
 sources = [ROOT / "publication" / "导读.md", ROOT / "D-接口契约.md"]
-for number in range(1, 17):
+for number in range(1, 18):
     matches = list(ROOT.glob(f"{number:02d}-*.md"))
     if len(matches) != 1:
         raise ValueError((number, matches))
@@ -19,7 +19,7 @@ for number in range(1, 17):
     if number == 13:
         sources.extend(sorted((ROOT / "cases").glob("*.md")))
 sources += [ROOT / name for name in [
-    "E-核心公理与验证条件.md", "A-定义与定理索引.md",
+    "E-核心公理与验证条件.md", "F-直觉语言的形式规则与证明.md", "A-定义与定理索引.md",
     "B-文献证据表.md", "C-记号索引.md",
     "validation/REPORT.md", "validation/REPORT-scale-model.md",
 ]]
@@ -42,11 +42,11 @@ parts = [
     "",
     "可认证的数学知识本体与个性化学习路线",
     "",
-    "**刘沛恒 · 2026 年 11 月 21 日 · 学习者模型分层修订版**",
+    "**刘沛恒 · 2026 年 11 月 29 日 · 形式直觉入稿版**",
     "",
     "两位读者都要理解群。一位已会复合置换，另一位熟悉三角形的对称，"
     "他们可以从不同的运算走向同一组公理。如果读者刚来，还没有说自己会什么，"
-    "我们仍能列出这些入口，逐条指出要用到的背景。这是本版规划理论的起点。",
+    "我们仍能列出这些入口，逐条指出要用到的背景。这是基础规划的起点。",
     "",
     "数学本体 M 固定对象、条件和证明，公共阅读 L 组织对这些内容的讲解。"
     "学习者记录分别保存阅读、作答和本人确认的背景。给出目标后，基础规划沿公共行动寻找路线，"
@@ -56,6 +56,10 @@ parts = [
     "每个扩展说明自己读了哪些资料、采用什么判据，再把筛选、排序或诊断连同依据交回规划器。"
     "这使不同模型的判断可以回到同一份数学和学习记录上比较。预测是否符合真实学习过程，需要另行测量。",
     "",
+    "新增第 17 章从两个基向量给出相同观察的例子进入，证明指定核心到 HOL 的翻译何时保持含义。"
+    "从群例可查左乘三种判断的条件，再到附录 F 复核每种视角的规则与证据。",
+    "",
+
     "首次通读可从下一篇群的导读进入。关注学习者模型，可连读第 07 章、"
     "第 12 章和第 13 章的案例；关注数学保证，可从接口契约进入第 01–06 章，"
     "再用第 15 章查相应证据。书末索引的行号指向分章修订源。"
@@ -66,6 +70,11 @@ parts = [
 manifest = []
 for source in sources:
     data = source.read_text(encoding="utf-8").strip()
+    if source.name == "04-群概念的多来源.md":
+        # Edition navigation lives outside the version-bound Lean source.
+        data += ("\n\n整稿延伸阅读：在[第 17 章](../17-同一数学对象的多种理解.md)"
+                 "第 17.6 节对照左乘的三种断言，再在[第 15 章](../15-验证与完成标准.md)"
+                 "查本次记录能够支持的证据状态。")
     rebased = rebase_links(data, source)
     shifted = re.sub(r"^(#{1,5}) ", r"#\1 ", rebased, flags=re.M)
     rel = os.path.relpath(source, DEST.parent).replace("\\", "/")

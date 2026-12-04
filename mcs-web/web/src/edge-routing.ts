@@ -224,15 +224,25 @@ function cardsPressed(
   edge: RouteEdge, bow: number, cards: Array<{ id: string; cx: number; cy: number; hx: number; hy: number }>, padding: number,
 ): number {
   const points = sampleCurve(edge, bow, 32);
+  const first = Math.ceil(.08 * (points.length - 1));
+  const last = Math.floor(.92 * (points.length - 1));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = first; i <= last; i++) {
+    const { x, y } = points[i];
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
   let pressed = 0;
   for (const card of cards) {
     if (card.id === edge.from || card.id === edge.to) continue;
-    const hit = points.some((point, index) => {
-      const t = index / (points.length - 1);
-      if (t < 0.08 || t > 0.92) return false;
-      return Math.abs(point.x - card.cx) < card.hx + padding && Math.abs(point.y - card.cy) < card.hy + padding;
-    });
-    if (hit) pressed += 1;
+    const hx = card.hx + padding, hy = card.hy + padding;
+    if (card.cx - maxX >= hx || minX - card.cx >= hx || card.cy - maxY >= hy || minY - card.cy >= hy) continue;
+    for (let i = first; i <= last; i++) {
+      if (Math.abs(points[i].x - card.cx) < hx && Math.abs(points[i].y - card.cy) < hy) {
+        pressed += 1;
+        break;
+      }
+    }
   }
   return pressed;
 }

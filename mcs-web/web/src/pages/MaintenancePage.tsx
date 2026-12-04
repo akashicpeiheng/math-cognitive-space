@@ -480,12 +480,13 @@ type TabId = (typeof TAB_IDS)[number];
 
 export function MaintenancePage() {
   const [tab, setTab] = useState<TabId>('sources');
-  const { pick } = useI18n();
+  const { pick, hrefFor } = useI18n();
   const text = pick(MAINT_TEXT);
   return (
     <div className="page">
       <div className="section-heading">
         <h1>{text.heading}</h1>
+        <Link className="button" to={hrefFor('/contribute/review')}>{pick({zh:'审阅数学稿件',en:'Review mathematics submissions'})}</Link>
         <p>
           {text.leadPrefix}<strong>{text.leadStrongA}</strong>{text.leadMid}<strong>{text.leadStrongB}</strong>{text.leadSuffix}
         </p>

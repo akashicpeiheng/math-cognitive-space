@@ -5,7 +5,9 @@ import 'katex/dist/katex.min.css';
 import './styles.css';
 import './master.css';
 import { App } from './App';
+import { restoreReloadedMcsView } from './components/McsViewSwitch';
 
+restoreReloadedMcsView();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

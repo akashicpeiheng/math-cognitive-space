@@ -12,6 +12,7 @@ import { useAtlasCameraMotion, useAtlasLayout, useAtlasReducedMotion } from '../
 import { MCS_RELATIONS, MCS_SCALES } from '../mcs-ui';
 import { McsFrameworkPanel } from './McsFrameworkPanel';
 import { McsModeSwitch } from './McsModeSwitch';
+import { useCaptureMcsView, type AtlasPanelState } from './McsViewSwitch';
 import { appliedForBranch } from '../../../shared/mcs-applied.mjs';
 import { relationEdgesForObjects, relationsForObject, MAIN_RELATION_KINDS } from '../../../shared/mcs-atlas-relations.mjs';
 import '../mcs-atlas.css';
@@ -60,6 +61,7 @@ function initialAtlasView(): AtlasView | null {
     const stored = (() => { try { return JSON.parse(localStorage.getItem(STORAGE) ?? 'null'); } catch { return null; } })();
     return readView(key && stored?.entryKey === key && stored?.hash === window.location.hash ? stored : null)
       ?? readView(historyView?.hash === window.location.hash ? historyView : null)
+      ?? readView(window.history.state?.usr?.mcsAtlas)
       ?? (window.location.hash.startsWith('#atlas=') ? readView(JSON.parse(decodeURIComponent(window.location.hash.slice(7)))) : null)
       ?? readView(stored);
   } catch { return null; }
@@ -94,16 +96,19 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     codes: initial?.codes ?? false,
     framework: initial?.framework ?? null,
   });
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [crossingId, setCrossingId] = useState<string | null>(null);
+  const [panel] = useState<AtlasPanelState | undefined>(() => window.history.state?.usr?.atlasPanel);
+  const [query, setQuery] = useState<string>(panel?.query ?? '');
+  const [selected, setSelected] = useState<string | null>(panel?.selected ?? null);
+  const [crossingId, setCrossingId] = useState<string | null>(panel?.crossing ?? null);
   const [dragging, setDragging] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [notice, setNotice] = useState('');
   const [showCodes, setShowCodes] = useState(initial?.codes ?? false);
   const [activeFrameworkCode, setActiveFrameworkCode] = useState<string | null>(initial?.framework ?? null);
-  const [frameworkOpen, setFrameworkOpen] = useState(false);
-  const [frameworkTab, setFrameworkTab] = useState<'classification' | 'formal'>('classification');
+  const [frameworkOpen, setFrameworkOpen] = useState<boolean>(panel?.frameworkOpen ?? false);
+  const [frameworkTab, setFrameworkTab] = useState<'classification' | 'formal'>(panel?.frameworkTab ?? 'classification');
+  const [frameworkQuery, setFrameworkQuery] = useState(panel?.frameworkQuery ?? '');
+  const [onlyCollected, setOnlyCollected] = useState(panel?.onlyCollected ?? false);
   const frameworkTrigger = useRef<HTMLButtonElement>(null);
   const activeFrameworkRow = useMemo(
     () => activeFrameworkCode ? findFrameworkRow(frameworkIndex.rows, activeFrameworkCode) : null,
@@ -140,6 +145,10 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     try { window.history.replaceState({ ...window.history.state, mcsAtlas: view }, ''); } catch { /* Storage can still retain the camera. */ }
     try { localStorage.setItem(STORAGE, JSON.stringify(view)); } catch { /* Browsing works without persistence. */ }
   }, []);
+  useCaptureMcsView(() => {
+    save();
+    return { mcsAtlas: { ...live.current }, atlasPanel: { selected, crossing: crossingId, query, frameworkOpen, frameworkTab, frameworkQuery, onlyCollected } };
+  });
   useEffect(() => {
     live.current.codes = showCodes;
     live.current.framework = activeFrameworkCode;
@@ -170,7 +179,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     flyTo(target);
   }, [atlas, flyTo]);
   // 从应用数学索引点进来的 `?branch=`：等画布有尺寸后一次性定位到叶子分支。
-  const openedBranch = useRef<string | null>(null);
+  const openedBranch = useRef<string | null>(window.history.state?.usr?.mcsAtlas ? initialBranch : null);
   useEffect(() => {
     if (!initialBranch || size.width < 20 || openedBranch.current === initialBranch) return;
     const node = atlas.byId[initialBranch];
@@ -693,6 +702,10 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
       <p className="mcs-atlas-help">{isOverview ? pick({ zh: '关联越强，外围区域越大 · 点击学科切换核心 · 滚轮深入', en: 'Closer connections occupy more area · Tap a field to recenter · Scroll to zoom' }) : pick({ zh: '滚轮 / 双指缩放 · 拖动平移 · 点击分支深入', en: 'Scroll / pinch to zoom · Drag to pan · Tap to explore' })}</p>
       <McsFrameworkPanel
         open={frameworkOpen}
+        query={frameworkQuery}
+        onQuery={setFrameworkQuery}
+        onlyCollected={onlyCollected}
+        onOnlyCollected={setOnlyCollected}
         atlas={atlas}
         data={data}
         tab={frameworkTab}

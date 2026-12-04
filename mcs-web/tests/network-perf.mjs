@@ -46,7 +46,7 @@ try {
   const viewIds = ids.slice(0, ids.length - VIEW_SIZE_MARGIN);
   console.log(`  · 视图规模：${viewIds.length} 个节点（全库 ${ids.length}，留 ${VIEW_SIZE_MARGIN} 个用于增量加入）`);
 
-  const startObserver = () => page.evaluate(() => {
+  await page.addInitScript(() => {
     window.__perf = { longTasks: [], total: 0 };
     if (typeof PerformanceObserver !== 'undefined') {
       const observer = new PerformanceObserver((list) => {
@@ -61,7 +61,7 @@ try {
     return { count: data.longTasks.length, max: data.longTasks.length ? Math.max(...data.longTasks) : 0, totalMs: Math.round(data.total) };
   });
   const timed = async (label, action) => {
-    await startObserver();
+    await readObserver();
     const started = Date.now();
     await action();
     const elapsed = Date.now() - started;

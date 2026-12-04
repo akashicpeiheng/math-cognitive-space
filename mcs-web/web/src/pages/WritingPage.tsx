@@ -69,6 +69,7 @@ function DraftWorkspace({ draftId }: { draftId: string }) {
   const [roleChoices, setRoleChoices] = useState<string[]>([]), [depthChoice, setDepthChoice] = useState<WritingDepth>('core');
   const [typeChoice, setTypeChoice] = useState('generic'), [proposal, setProposal] = useState<{ base: string; markdown: string; type: string; roles: string[]; depth: WritingDepth } | null>(null), [prompt, setPrompt] = useState(''), [materials, setMaterials] = useState('');
   const [drawer, setDrawer] = useState<'contents' | 'guidance' | null>(null);
+  const [shareExcerpt,setShareExcerpt]=useState<string|null>(null);
   const current = useRef<NoteDraft | null>(null), queue = useRef<Promise<unknown>>(Promise.resolve()), epoch = useRef(0), mounted = useRef(true);
   const writingBlocked = useRef(false), userGeneration = useRef(vaults.identityKey), uploadRequest = useRef<{ controller: AbortController; identity: number } | null>(null);
   userGeneration.current = vaults.identityKey;
@@ -182,9 +183,12 @@ function DraftWorkspace({ draftId }: { draftId: string }) {
     <header className="writing-header"><div><h1>{pick(C.title)}</h1><p>{draft.title}</p></div><div className="card-actions">
       <button className="button primary" disabled={busy || writingBlocked.current} onClick={() => void save()}>{pick(busy ? C.saving : C.save)}</button>
       <button className="button" onClick={() => download(markdown, draft.title)}>{pick(C.download)}</button>
+      <button className="button" onClick={()=>setShareExcerpt(window.getSelection()?.toString()??'')}>{pick({zh:'选取文字用于投稿',en:'Select text for a contribution'})}</button>
       <button className="button" disabled={busy || !vaults.cloudAllowed} title={!vaults.cloudAllowed ? pick(C.uploadLogin) : undefined} onClick={() => void upload()}>{pick(C.upload)}</button>
       <Link className="button ghost" to={hrefFor(`/library?vault=${draft.vaultId}&note=${draft.fileId}&storage=browser`)}>{pick(C.back)}</Link>
     </div></header>
+    {shareExcerpt!==null&&<section className="card"><label>{pick({zh:'将要带入投稿台的公开摘录（可粘贴或删改）',en:'Public excerpt to take to the contribution desk (paste or edit)'})}<textarea value={shareExcerpt} onChange={e=>setShareExcerpt(e.target.value)}/></label><div className="card-actions">
+      <button onClick={()=>setShareExcerpt(null)}>{pick({zh:'取消',en:'Cancel'})}</button><button disabled={!shareExcerpt.trim()} onClick={()=>navigate(hrefFor('/contribute'),{state:{privateDraft:true,excerpt:shareExcerpt}})}>{pick({zh:'仅带入这段文字',en:'Use this excerpt'})}</button></div></section>}
     <p className="writing-autosave" role="status">{pick(autoState === 'saving' ? C.autoSaving : autoState === 'saved' ? C.autoSaved : C.localFailure)}{draft.updatedAt && autoState === 'saved' ? ' · ' + new Date(draft.updatedAt).toLocaleTimeString(locale === 'en' ? 'en-US' : 'zh-CN') : ''}</p>
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <div className="error" role="alert"><p>{error}</p><div className="card-actions">

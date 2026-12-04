@@ -1,11 +1,11 @@
 [
   {
     "source": "publication/导读.md",
-    "sha256": "0c12efe761f331fb471b99a35abb91df8593dc088e2b631ac8b30c304f920a4a"
+    "sha256": "e5d2ea01ccc6750ea77c750f6421c9bd3a01eabdd68c9612efd556e5dc9a277d"
   },
   {
     "source": "D-接口契约.md",
-    "sha256": "6dffd9ae2ab6a366e47c42070fdac41cf5f755a41c3ae695a7d03a7fba03c5d4"
+    "sha256": "97d141a31ec1dac2787dfadd8d11dd49ecd90f515d59ca0672b40ca2fefabba4"
   },
   {
     "source": "01-元理论与可构造宇宙.md",
@@ -33,7 +33,7 @@
   },
   {
     "source": "07-软关系与认知状态.md",
-    "sha256": "92b5830a1b89b17b1f0ad11e0a470e8b9db9e905b69c2aeb2b5ad93c5a78fcba"
+    "sha256": "9cfb3f624df2d01f600e0c3a49a263a392ec49590ac2c63080e5cf00848e5896"
   },
   {
     "source": "08-关系代数与结构.md",
@@ -45,7 +45,7 @@
   },
   {
     "source": "10-节点模板.md",
-    "sha256": "d90d9a18ba9a93249552cc19b77ec8e09c8fa27d3fd237678968c5830d6cb9b9"
+    "sha256": "946bef9128ad84a43d90f2be4101d91e8f6d8b0094a66da60fb0e525e4d3c60f"
   },
   {
     "source": "11-局部化36方案.md",
@@ -57,7 +57,7 @@
   },
   {
     "source": "13-贯通案例.md",
-    "sha256": "c443388aae9ec224e02c2a669da9896c1d7600de5ed49e29ff8dc7a8ff6fe09b"
+    "sha256": "7ff6c138e99f1dc3891cf4a5c9a304573b651259fa1bb38986b234372cfa2207"
   },
   {
     "source": "cases/01-极限与连续.md",
@@ -81,31 +81,39 @@
   },
   {
     "source": "15-验证与完成标准.md",
-    "sha256": "ce768bbbe908579dfbdcbbb435c69299e00aa09b6378aa292232c8a58a4f9f9d"
+    "sha256": "7814c83ac67998e9f3222ef91c36023678af07b15cae4a38a9dad80f5a8bfb27"
   },
   {
     "source": "16-开放问题.md",
     "sha256": "93f88c881028e50c7e3165ec4f2790d6184ca62b9d34ac28ec569a3c0cb3b13c"
   },
   {
+    "source": "17-同一数学对象的多种理解.md",
+    "sha256": "71730b0815275b4ac1606676c5976f867a8f26d65b1b4c3732e3570ac2c59d87"
+  },
+  {
     "source": "E-核心公理与验证条件.md",
     "sha256": "8865a630adbf1c5c493c7e1228bf92ce92ae489d0eec7b4e7cd44a3125a20282"
   },
   {
+    "source": "F-直觉语言的形式规则与证明.md",
+    "sha256": "1b6dc496598e863719304baa12831e61028a455642793bb02b84b86a095f644a"
+  },
+  {
     "source": "A-定义与定理索引.md",
-    "sha256": "10528c518448c69a682540f41d33b0ee3f9cfff37d2efa2df9c2c128fc31331e"
+    "sha256": "1b4790762692cf26459c46e63a1a99c3f8c5a0e0e0d7fcbceed4c2d1717a1b90"
   },
   {
     "source": "B-文献证据表.md",
-    "sha256": "0fd1b97ff13c4750adcebe652598ca69c2f6c5e5a0840d9f5949b6510d104087"
+    "sha256": "d7ddb942fed1acfad69139a386e733138df799c1fbea5fb8d70b5d1eee4bad35"
   },
   {
     "source": "C-记号索引.md",
-    "sha256": "e8191d9345692407b854bf47590a1aa3507f46cbf4d94f24b6c084b2c0352c3b"
+    "sha256": "d94dae4b90f36e7a6e91e2a4952beb8510bf988663f1e6915632b88b1ef6eb8b"
   },
   {
     "source": "validation/REPORT.md",
-    "sha256": "2efae742478af2a20e2948936a13241fd8f6586dc088512b8056d7d347cecde8"
+    "sha256": "2334eae6d8d87a4c2cb836b90a5347716ae42429aeb8cc3bd014a794f090eba5"
   },
   {
     "source": "validation/REPORT-scale-model.md",

@@ -1,0 +1,49 @@
+{
+  "schema": "hlp-candidate-validation/1",
+  "date": "2026-11-03",
+  "structuralChecks": "passed",
+  "mcsCompletion": "complete-in-declared-scope",
+  "objects": 3826,
+  "nodes": 8,
+  "relations": 15,
+  "scales": {
+    "atom": 1161,
+    "molecule": 2662,
+    "unit": 3
+  },
+  "objectVersion": "sha256:97609b34124cf119dfa68357b09cf785e4ed68326af6c06096b149ccc35cd822",
+  "learningVersion": "sha256:728503636dcbf1296ec545cae23a092e61023a106de6db77e18c541928d692d4",
+  "mathExpressionsRendered": 191,
+  "roots": 133,
+  "contextualRecords": 3690,
+  "admittedContextualRecords": 3690,
+  "occurrences": 8650,
+  "recordsWithInheritedContext": 3394,
+  "reconstruction": "exact de Bruijn syntax equality; no beta/eta reduction",
+  "coverage": {
+    "items": 43,
+    "sections": [
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5",
+      "1.6",
+      "1.7",
+      "1.8"
+    ],
+    "statuses": {
+      "formalized": 23,
+      "reading-covered": 14,
+      "background-reference": 6
+    }
+  },
+  "activeLibraryUnchanged": true,
+  "sourceCorrespondence": "Checked by Codex against chapter images/text with conditions, quantifiers, types and scope recorded in coverage.json; independent human review pending separately.",
+  "proofs": "Paper arguments and references only; no new Lean or ND certificates; independent human correspondence pending.",
+  "boundaryChecks": [
+    "missing binder rejected by existing type checker",
+    "context.bound rejected by v1 (supported explicitly by v2)",
+    "argument reversal changes reconstructed syntax"
+  ]
+}

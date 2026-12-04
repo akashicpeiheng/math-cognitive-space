@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "records": 3690,
+  "roots": 133,
+  "checker": "existing mcs-nd-subset/1 Python kernel infer",
+  "scope": "types and exact construction reconstruction only",
+  "checkerFormallyVerified": false
+}

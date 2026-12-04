@@ -111,6 +111,9 @@ export class AuthoringDatabase {
   async migrate() {
     (await this.driver.exec(
       'CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);' +
+      'CREATE TABLE IF NOT EXISTS contributions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, revision INTEGER NOT NULL, status TEXT NOT NULL, title TEXT NOT NULL, updated_at TEXT NOT NULL, payload TEXT NOT NULL);' +
+      'CREATE INDEX IF NOT EXISTS idx_contributions_owner ON contributions(owner_id, updated_at);' +
+      'CREATE TABLE IF NOT EXISTS contribution_history (submission TEXT NOT NULL, revision INTEGER NOT NULL, entry TEXT NOT NULL, PRIMARY KEY(submission, revision));' +
       'CREATE TABLE IF NOT EXISTS drafts (' +
       '  id TEXT PRIMARY KEY, revision INTEGER NOT NULL, name TEXT NOT NULL, construct TEXT,' +
       '  case_id TEXT, summary TEXT, reading TEXT, background TEXT, ontology_version TEXT,' +
@@ -158,6 +161,7 @@ export class AuthoringDatabase {
      * （升版本号会把已有数据库整个判成不兼容）。
      */
     (await this.ensureColumn('drafts', 'node_json', 'TEXT'));
+    await this.ensureColumn('contributions','submitted_revision','INTEGER');
   }
 
   async ensureColumn(table, column, type) {

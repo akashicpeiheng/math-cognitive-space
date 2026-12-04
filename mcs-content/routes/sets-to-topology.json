@@ -1,0 +1,20 @@
+{
+  "schema": "mcs-community-route/1",
+  "kind": "planning",
+  "id": "sets-to-topology",
+  "title": "从集合与映射到拓扑空间",
+  "version": "1",
+  "steps": [
+    {
+      "entries": [
+        "bg:set:function",
+        "bg:linear:vector"
+      ],
+      "goals": [
+        "top:space"
+      ],
+      "horizon": 8,
+      "note": "取梁上册第一程的示范背景，只把拓扑空间作为本程目标，检查规划器能从哪一步引入它。"
+    }
+  ]
+}

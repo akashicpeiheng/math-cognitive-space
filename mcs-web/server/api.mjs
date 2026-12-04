@@ -62,6 +62,7 @@ import {
 import { applyProfileTemplate } from './profile-templates.mjs';
 import { registerVaultApi } from './vault-api.mjs';
 import { registerContentApi, legacyContentProjection } from './content-api.mjs';
+import { registerContributions } from './contributions.mjs';
 import { legacyMaster } from './master-view.mjs';
 import { registerNetworkApi, checkNetworkRefs } from './network-api.mjs';
 import { buildScalePlan } from '../core/scale.mjs';
@@ -368,6 +369,9 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
    * 顺序即优先级：先匹配到的规则生效，所以具体路径写在通配路径前面。
    */
   const POLICY = [
+    { method: 'GET', pattern: /^\/api\/v2\/contribution-resources(\/[^/]+)?$/, access: 'public' },
+    { method: 'GET', pattern: /^\/api\/v2\/community-routes(\/[^/]+)?$/, access: 'public' },
+    { method: '*', pattern: /^\/api\/v2\/me\/contributions(\/[^/]+)?$/, access: 'user' },
     { method: 'GET', pattern: /^\/api\/v2\/(ontology\/(objects(\/[^/]+)?|object-scale|object-network|mcs-view)|learning\/(nodes(\/[^/]+)?|network)|content-cases|content-relations\/[^/]+)$/, access: 'public' },
     { method: 'GET', pattern: /^\/api\/v2\/lean\/(capabilities|registrations\/[^/]+)$/, access: 'public' },
     { method: 'POST', pattern: /^\/api\/v2\/lean\/jobs$/, access: 'user' },
@@ -1589,6 +1593,7 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
 
   registerVaultApi({ route, db, config });
   registerContentApi({ route, config });
+  registerContributions({ route, config, authoring });
   registerNetworkApi({ route, db, jobs, config, authoring, getOntology: resolveOntology });
   const handle = async function handle(req, res) {
     const url = new URL(req.url, `http://${req.headers.host ?? '127.0.0.1'}`);

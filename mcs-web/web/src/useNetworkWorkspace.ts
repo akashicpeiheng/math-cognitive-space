@@ -147,5 +147,9 @@ export function useNetworkWorkspace(base: NetworkGraph | undefined) {
     const saved = (await api<{ relation: PrivateRelation }>(`/me/network-relations${mapped ? '/' + mapped.id : ''}`, { method: mapped ? 'PUT' : 'POST', body: { ...normalizePrivateRelation(relation), from, to, baseRevision: mapped?.revision }, signal })).relation;
     await putLocalValue('pending', key, { id: saved.id, revision: saved.revision }); await refresh();
   };
-  return { ...projection, available, selected, sources, setSources, filters, setFilters, relations, saveRelation, addCheck, removeRelation, importRelations, accountRefs, syncRelation, refresh, error, indexing, snapshot, restore, cloudAllowed: libraries.cloudAllowed, identityKey: libraries.identityKey, ownerKey: libraries.ownerKey, auth };
+  // The projection appends private nodes (including missing-note placeholders)
+  // and replaces displayEdges. Keep the public graph identity when both match.
+  const graph = base && projection && projection.graph.nodes.length === base.nodes.length
+    && !projection.graph.displayEdges.length && !base.displayEdges?.length ? base : projection?.graph;
+  return { ...projection, graph, available, selected, sources, setSources, filters, setFilters, relations, saveRelation, addCheck, removeRelation, importRelations, accountRefs, syncRelation, refresh, error, indexing, snapshot, restore, cloudAllowed: libraries.cloudAllowed, identityKey: libraries.identityKey, ownerKey: libraries.ownerKey, auth };
 }
