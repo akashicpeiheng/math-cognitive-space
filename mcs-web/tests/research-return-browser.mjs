@@ -15,20 +15,15 @@ const { chromium } = await import(PLAYWRIGHT_SPECIFIER);
 const root = fileURLToPath(new URL('../tmp/research-build/', import.meta.url));
 await mkdir(root, { recursive: true });
 const scratch = await mkdtemp(join(root, 'return-'));
-const tmpVars = ['TMPDIR', 'TEMP', 'TMP'].map(key => [key, process.env[key]]);
 let host, browser;
 test.before(async () => {
-  for (const [key] of tmpVars) process.env[key] = scratch;
   host = await startTestServer();
+  // Chromium needs the system temporary directory for its Unix sockets.
   browser = await chromium.launch({ executablePath: CHROME_PATH ?? undefined, headless: true, downloadsPath: scratch });
 });
 test.after(async () => {
   await browser?.close();
   await host?.cleanup();
-  for (const [key, value] of tmpVars) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
   await rm(scratch, { recursive: true, force: true });
 });
 
