@@ -3925,7 +3925,7 @@ select, input, textarea { max-width: 100%; }
   position: absolute;
   top: clamp(1rem, 3svh, 2.6rem);
   left: clamp(1rem, 4%, 4rem);
-  width: min(20%, 13rem, max(4.5rem, calc(24svh - 4rem)));
+  width: min(20%, 13rem, max(4.5rem, calc(24svh - 5.25rem)));
   height: auto;
   filter: drop-shadow(0 12px 22px color-mix(in srgb, var(--stage-surface) 70%, transparent));
 }

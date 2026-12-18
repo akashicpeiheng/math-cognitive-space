@@ -1558,6 +1558,11 @@ try {
   await page.waitForTimeout(500);
   check('点节点打开详情悬浮框', (await page.locator('.floating-panel[aria-label="节点详情"]').count()) === 1);
   check('详情列出连接', (await page.locator('.detail-edges li').count()) >= 1);
+  const networkReader = page.getByRole('complementary', { name: '节点阅读', exact: true });
+  if (await networkReader.count()) {
+    await networkReader.getByRole('button', { name: '关闭阅读', exact: true }).click();
+    await networkReader.waitFor({ state: 'hidden' });
+  }
   await page.locator('input[aria-label="显示全部节点面板"]').check();
   await page.locator('input[aria-label="显示推荐加入面板"]').check();
   await page.waitForTimeout(300);
