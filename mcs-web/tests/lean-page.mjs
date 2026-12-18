@@ -41,7 +41,7 @@ try {
     await page.locator('[data-lean-registration="lean-closure-8-8"]').waitFor();
     assert.equal(await page.locator('[data-lean-registration]').count(), (await readLeanRegistry(REPO_ROOT)).registrations.length);
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Lean cards overflow on mobile');
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth + 1, null, { timeout: 5000 }).catch(() => assert.fail('Lean cards overflow on mobile'));
     await page.setViewportSize({ width: 1280, height: 960 });
   }
   const after = await server.db.dumpAll();

@@ -58,7 +58,7 @@ export function defaultMcsState(data: McsSpaceData): McsState;
 export function createMcsLayout(data: McsSpaceData, rootCenters?: Record<string, { x: number; y: number }>): McsLayout;
 /** Always pass the original layout. The returned enclosure is unsuitable as an LOD baseline. */
 export function positionedMcsLayout(layout: McsLayout, positions: McsState['positions']): McsLayout;
-export function filterMcsObjects(data: McsSpaceData, filters: McsFilters): McsFilterResult;
+export function filterMcsObjects(data: McsSpaceData, filters: McsFilters, allowedIds?: Set<string>): McsFilterResult;
 export function visibleMcsBoxes(data: McsSpaceData, layout: McsLayout, state: McsState, filterResult?: McsFilterResult): Box[];
 /** focus is in world coordinates; camera and original layout are unchanged. */
 export function updateMcsLod(data: McsSpaceData, layout: McsLayout, state: McsState, focus: { x: number; y: number }): McsState;

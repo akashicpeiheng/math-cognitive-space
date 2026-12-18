@@ -70,10 +70,14 @@ try {
     collapsed: document.querySelector('.app-shell')?.classList.contains('sidebar-collapsed') ?? false,
     expanded: document.querySelector('.sidebar-toggle')?.getAttribute('aria-expanded'),
     saved: localStorage.getItem('mcs-sidebar-collapsed-v1'),
+    labelledLinks: [...document.querySelectorAll('.sidebar .nav-item')].filter((item) => item.getAttribute('aria-label')).length,
     titledLinks: [...document.querySelectorAll('.sidebar .nav-item')].filter((item) => item.getAttribute('title')).length,
   }));
   check('侧栏可收成图标栏', sidebarCompact.collapsed && sidebarCompact.width < sidebarBefore * 0.5, JSON.stringify({ sidebarBefore, ...sidebarCompact }));
-  check('收缩状态可访问且会记住', sidebarCompact.expanded === 'false' && sidebarCompact.saved === 'true' && sidebarCompact.titledLinks >= 9, JSON.stringify(sidebarCompact));
+  check('收缩状态可访问且会记住',
+    sidebarCompact.expanded === 'false' && sidebarCompact.saved === 'true'
+    && sidebarCompact.labelledLinks >= 9 && sidebarCompact.titledLinks === 0,
+    JSON.stringify(sidebarCompact));
   await page.locator('.sidebar-toggle').click();
   await page.waitForTimeout(280);
   check('侧栏可以恢复展开', !(await page.locator('.app-shell').evaluate((element) => element.classList.contains('sidebar-collapsed'))));
@@ -140,8 +144,9 @@ try {
     JSON.stringify({ resting: restingStyle, hover: hoverStyle }));
 
   /*
-   * 键盘用户：**重新加载一次页面**，再按一次 Tab——品牌位应当是刚打开页面时的第一个 Tab 停留点，
-   * 且此时有可见描边。
+   * 键盘用户：**重新加载一次页面**，再按 Tab——第一个停留点是「跳到正文」，
+   * 第二个才是品牌位；两处都应当有可见描边。跳转链接在 2026-12-15 的侧栏交互改造中加入，
+   * 因此第一个 Tab 不再直接落到品牌位。
    *
    * 三个坑都踩过（每一个都会把真事测成假失败）：
    * 1. 不能 `element.focus()`——程序化聚焦不满足 `:focus-visible`，量出来永远是 none；
@@ -150,6 +155,19 @@ try {
    */
   await page.goto(server.origin + '/nodes', { waitUntil: 'networkidle' });
   await page.mouse.move(1100, 700);
+  await page.keyboard.press('Tab');
+  const skipFocus = await page.evaluate(() => {
+    const element = document.activeElement;
+    const style = element ? getComputedStyle(element) : null;
+    return {
+      active: (element?.className || element?.tagName || '?').toString().slice(0, 60),
+      width: style ? Number.parseFloat(style.outlineWidth) : 0,
+      style: style?.outlineStyle ?? 'none',
+    };
+  });
+  check('刚打开页面时第一个 Tab 到「跳到正文」且有可见描边',
+    skipFocus.active === 'skip-link' && skipFocus.width >= 2 && skipFocus.style !== 'none',
+    JSON.stringify(skipFocus));
   await page.keyboard.press('Tab');
   const focusRing = await page.locator('.brand').evaluate((element) => {
     const style = getComputedStyle(element);
@@ -160,7 +178,7 @@ try {
       style: style.outlineStyle,
     };
   });
-  check('刚打开页面时 Tab 一下就到品牌位，且有可见描边',
+  check('第二个 Tab 到品牌位，且有可见描边',
     focusRing.focused && focusRing.width >= 2 && focusRing.style !== 'none',
     JSON.stringify(focusRing));
 
@@ -539,11 +557,11 @@ try {
    * 计算值里的 `background-attachment` 是**按图层逐个**给的（这里两层底图，
    * 于是是 `"scroll, scroll"`），所以按前缀判而不是等值判。
    */
-  check('触屏撤掉三处滚动重绘开销（固定底图 / 吸顶模糊 / 白占的合成层），桌面端保持原样',
+  check('触屏撤掉固定底图与吸顶模糊，两种首页版式的正文都省去常驻合成层',
     scrollCost.phone.bodyAttachment.startsWith('scroll') && scrollCost.phone.topbarBlur === 'none'
     && scrollCost.phone.actWillChange === 'auto'
     && scrollCost.desktop.bodyAttachment.startsWith('fixed') && scrollCost.desktop.topbarBlur !== 'none'
-    && scrollCost.desktop.actWillChange.includes('opacity'),
+    && scrollCost.desktop.actWillChange === 'auto',
     JSON.stringify(scrollCost));
 
   await phoneContext.close();
@@ -1114,7 +1132,9 @@ try {
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   });
   if (resetIndex && resetIndex.x) {
+    await page.keyboard.down('Alt');
     await page.mouse.dblclick(resetIndex.x, resetIndex.y);
+    await page.keyboard.up('Alt');
     await page.waitForTimeout(500);
   }
   check('双击把节点放回算法位置', (await page.locator('.network-node.placed').count()) === 0);
@@ -1919,11 +1939,15 @@ try {
   check('窄屏规划表单不撑宽页面', planOverflow.overflow <= 2 && planOverflow.widestControl <= planOverflow.formWidth,
     JSON.stringify(planOverflow));
   check('窄屏规划页目标在首屏附近', (await page.evaluate(() => document.querySelector('.plan-form').getBoundingClientRect().top + scrollY)) < 1200);
+  await page.locator('.sidebar-menu-button').click();
+  await page.locator('#sidebar-drawer[open]').waitFor();
   check('窄屏主导航从 MCS 进入双视图', await page.locator('.nav-primary a[href="/mcs"]').count() === 1);
   const navOrder = await page.locator('.nav-item:not(.secondary) .nav-label').allInnerTexts();
   check('主导航以 MCS 作为两种视图的共同入口',
-    JSON.stringify(navOrder.map((label) => label.trim())) === JSON.stringify(['开始学习', '数学对象', 'MCS', '学习路线', '我的笔记库', '我的学习']),
+    JSON.stringify(navOrder.map((label) => label.trim())) === JSON.stringify(['开始学习', 'MCS', '学习路线', '我的学习']),
     JSON.stringify(navOrder));
+  await page.keyboard.press('Escape');
+  await page.locator('#sidebar-drawer').waitFor({ state: 'hidden' });
 
   // ---- 学习闭环 ----
   // 档案已在上面创建并选中（存在 localStorage 里，整页跳转后仍然有效）。

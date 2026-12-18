@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { ResearchDesk } from '../research/ResearchDesk';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatError, useApi } from '../api';
 import { useI18n, useLabels } from '../i18n';
@@ -20,41 +21,12 @@ interface ResearchRelation {
 }
 import type { EvidenceRecord, NodeSummary } from '../types';
 
-/**
- * 研究台：**做前沿数学研究的地方**。
- *
- * 用户的要求：「研究台里面要是给用户进行前沿的数学研究的场所，集中公开问题和作为启发的已有工具；
- * 把现在的研究台里面的内容迁移到一个新的页面『网站维护』。」
- *
- * 因此这一页只放两类东西，都从本体现场派生（不写死清单）：
- *
- * 1. **公开问题**——本体里登记的 `Problem` 节点、没有证明义务被关掉的证据、以及覆盖清单里
- *    明说「还没声称」的边界。每条都链回节点或证据，让人能自己核。
- * 2. **作为启发的已有工具**——分四类：
- *    - 方法论节点（21 条 Method）：别人怎么讲、怎么构造、怎么找反例；
- *    - 形式语言装备（带 `formalStatement` 的节点）：概念已经被写成什么式子，可以直接拿来推；
- *    - 结构工具：桥接 / 对偶 / 跨域关系——把两个领域接起来的既有手段；
- *    - 理论工具：36 个局部化算子（在「网站维护」里有完整定义，这里只给入口与用途）。
- *
- * 三条纪律：**不编研究问题**（只列本体里登记过的）；**不把工具说成结论**（工具是启发，不是定理）；
- * **不在这一页做学习记录**（研究与学习是两件事，这一页不写档案 E）。
- *
- * 中英双语（2026-10）：界面文案走下面的成对表；**本体与覆盖清单下发的文字仍是中文**
- * （节点摘要、覆盖边界、证据标题），英文语境用 `isPending()` 标注「尚未翻译」。
- */
-
+/** 公共材料与私人研究分开加载，断网后保留本机研究。 */
 interface ToolGroupText { id: 'method' | 'formal' | 'structure' | 'theory'; label: string; hint: string }
 
 interface ResearchText {
   toolGroups: ToolGroupText[];
   loading: string;
-  heading: string;
-  leadPrefix: string;
-  leadStrongA: string;
-  leadMid: string;
-  leadStrongB: string;
-  leadSuffix: string;
-  boundary: string;
   openTitle: string;
   countLabel: (count: number) => string;
   openNote: string;
@@ -90,18 +62,11 @@ const RESEARCH_TEXT: { zh: ResearchText; en: ResearchText } = {
       { id: 'theory', label: '理论工具', hint: '专稿里的局部化算子与合法本体条件' },
     ],
     loading: '加载本体…',
-    heading: '研究台',
-    leadPrefix: '这里放的是',
-    leadStrongA: '可以往下做的数学',
-    leadMid: '：本体里登记过、但还没有被推进到底的公开问题，以及一批',
-    leadStrongB: '作为启发的已有工具',
-    leadSuffix: '——方法论、形式语言装备、结构工具与理论工具。每条都能点回它在本体里的位置自己核。',
-    boundary: '本站不声称这些问题是新的，也不声称工具有效：工具是启发，不是定理；这一页不写学习者档案（E），研究笔记不在这里产生。',
-    openTitle: '公开问题与未声称的边界',
+    openTitle: '练习与库内缺口',
     countLabel: (count) => `${count} 条`,
-    openNote: '三类来源分开列：本体里登记的练习型问题、明说未声称的证据、覆盖清单里状态还没通过的模块边界。「公开」在这里只意味着**本站没有把它做完**，不意味着数学界没有答案。',
-    blockProblems: '登记的问题节点',
-    blockGaps: '覆盖清单里的边界',
+    openNote: '下列记录描述 MCS 的收录范围。个人待解问题在研究资产中，文献中曾列为开放的问题可在「文献与 AI」中逐篇核对。',
+    blockProblems: '练习问题',
+    blockGaps: '尚未完整实现的模块',
     chapter: (chapter) => `　专稿 ${chapter}　`,
     evidenceSummary: (count) => `未声称或仅作引用的证据（${count} 条）`,
     toolsTitle: '作为启发的已有工具',
@@ -136,18 +101,11 @@ const RESEARCH_TEXT: { zh: ResearchText; en: ResearchText } = {
       { id: 'theory', label: 'Theoretical tools', hint: 'The localization operators and legal-ontology conditions of the monograph' },
     ],
     loading: 'Loading the ontology…',
-    heading: 'Research workbench',
-    leadPrefix: 'What lives here is ',
-    leadStrongA: 'mathematics you can carry further',
-    leadMid: ': open problems registered in the ontology that have not been pushed all the way, and a set of ',
-    leadStrongB: 'existing tools that serve as inspiration',
-    leadSuffix: ' — methodology, formal-language equipment, structural tools and theoretical tools. Each one links back to its place in the ontology so you can check it yourself.',
-    boundary: 'This site does not claim these problems are new, and does not claim the tools work: a tool is inspiration, not a theorem. No learner profile (E) is written on this page, and research notes are not produced here.',
-    openTitle: 'Open problems and boundaries not claimed',
+    openTitle: 'Exercises and library gaps',
     countLabel: (count) => `${count} items`,
-    openNote: 'Three sources are listed separately: exercise-type problems registered in the ontology, evidence explicitly marked as not claimed, and module boundaries whose coverage status has not passed. “Open” here only means **this site has not finished it**, not that mathematics has no answer.',
-    blockProblems: 'Registered problem nodes',
-    blockGaps: 'Boundaries from the coverage list',
+    openNote: 'These entries describe MCS coverage. View your open questions in Assets. Use Literature & AI to check the status of a problem against dated sources.',
+    blockProblems: 'Exercises',
+    blockGaps: 'Incomplete modules',
     chapter: (chapter) => ` · monograph ${chapter} · `,
     evidenceSummary: (count) => `Evidence not claimed, or cited only (${count} items)`,
     toolsTitle: 'Existing tools, as inspiration',
@@ -179,6 +137,10 @@ const RESEARCH_TEXT: { zh: ResearchText; en: ResearchText } = {
 type ToolGroup = ToolGroupText['id'];
 
 export function ResearchPage() {
+  return <div className="page research-page"><ResearchDesk/><ReferenceShelf/></div>;
+}
+
+function ReferenceShelf() {
   const [group, setGroup] = useState<ToolGroup>('method');
   const nodes = useApi<{ nodes: NodeSummary[] }>('/ontology/nodes?limit=500');
   const graph = useApi<{ relations: ResearchRelation[] }>('/ontology/graph');
@@ -199,8 +161,8 @@ export function ResearchPage() {
     const openEvidence = (evidence.data?.evidence ?? []).filter((record) => (
       record.status === 'NOT-CLAIMED' || record.status === 'REF' || record.status === 'ILLUSTRATION'
     ));
-    // 覆盖清单里状态不是 passed 的模块：它们各自的「当前边界」就是待推进的地方。
-    const gaps = (coverage.data?.coverage ?? []).filter((entry) => entry.status !== 'passed' && entry.boundary);
+    // 只按本库实际覆盖状态筛选工程缺口。
+    const gaps = (coverage.data?.coverage ?? []).filter((entry) => entry.status !== 'implemented' && entry.boundary);
     return { problems, openEvidence, gaps };
   }, [nodes.data, evidence.data, coverage.data]);
 
@@ -216,6 +178,11 @@ export function ResearchPage() {
     };
   }, [nodes.data, graph.data]);
 
+  useEffect(()=>{
+    if(nodes.loading||graph.loading) return;
+    const anchor=location.hash.slice(1);
+    if(['lean-verification','tools','open'].includes(anchor)) document.getElementById(anchor)?.scrollIntoView();
+  },[nodes.loading,graph.loading]);
   if (nodes.loading || graph.loading) return <div className="page"><p>{text.loading}</p></div>;
   if (nodes.error) return <div className="page"><p className="error">{formatError(nodes.error)}</p></div>;
 
@@ -223,25 +190,15 @@ export function ResearchPage() {
   const groupInfo = text.toolGroups.find((item) => item.id === group)!;
 
   return (
-    <div className="page research-page">
-      <div className="section-heading">
-        <h1>{text.heading}</h1>
-        <p>
-          {text.leadPrefix}<strong>{text.leadStrongA}</strong>{text.leadMid}<strong>{text.leadStrongB}</strong>{text.leadSuffix}
-        </p>
-        <p className="muted">
-          {text.boundary}
-        </p>
-      </div>
-
+    <div className="page rr-reference">
       <section className="card" id="lean-verification">
         <h2>{pick({ zh: 'Lean 形式验证', en: 'Lean formal verification' })}</h2>
         <LeanEvidenceCards evidence={evidence.data?.evidence ?? []} />
       </section>
-      {/* ---------- 公开问题 ---------- */}
+
       <section className="card research-open" id="open">
         <div className="research-open-head">
-          <h2>{text.openTitle}<span className="family-count">{text.countLabel(openProblems.problems.length + openProblems.gaps.length)}</span></h2>
+          <h2>{text.openTitle}</h2>
           <p className="muted">
             {text.openNote}
           </p>
@@ -249,7 +206,7 @@ export function ResearchPage() {
 
         {openProblems.problems.length > 0 && (
           <div className="research-block">
-            <h3>{text.blockProblems}</h3>
+            <h3>{text.blockProblems} · {text.countLabel(openProblems.problems.length)}</h3>
             <ul className="research-list">
               {openProblems.problems.map((node) => (
                 <li key={node.id}>
@@ -264,7 +221,7 @@ export function ResearchPage() {
 
         {openProblems.gaps.length > 0 && (
           <div className="research-block">
-            <h3>{text.blockGaps}</h3>
+            <h3>{text.blockGaps} · {text.countLabel(openProblems.gaps.length)}</h3>
             <ul className="research-list">
               {openProblems.gaps.map((entry) => (
                 <li key={entry.module}>

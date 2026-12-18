@@ -139,7 +139,7 @@ const SECTIONS_ZH: ManualSection[] = [
         link: { to: '/plan?goal=group%3Asubgroup', label: '带着目标打开学习路线' },
       },
       {
-        text: '想保存进度、写笔记、留待回看时，到「我的学习」新建一份档案（可以先选「空白档案」模板）。',
+        text: '想保存进度、添加批注或留待回看时，到「我的学习」新建一份档案（可以先选「空白档案」模板）。',
         link: { to: '/profile', label: '打开我的学习' },
       },
     ],
@@ -174,7 +174,7 @@ const SECTIONS_ZH: ManualSection[] = [
     id: 'nodes',
     title: '数学对象：按对象系统读',
     problem: '想按名字、领域或条件找到某个数学对象，并系统地读它，而不是只搜一段文字。',
-    entry: '主导航「数学对象」。',
+    entry: '通过下方链接打开数学对象列表。',
     entryLinks: [{ to: '/nodes', label: '打开数学对象列表' }],
     steps: [
       { text: '用搜索框找关键词；结果按命中字段、完整度与位置排序。' },
@@ -245,8 +245,8 @@ const SECTIONS_ZH: ManualSection[] = [
     id: 'library',
     title: '我的笔记库：创作新笔记与带入 Obsidian 笔记',
     problem: '已经写了笔记，想在学习时随手查阅，并把笔记挂到相关的数学对象上。',
-    entry: '主导航「我的笔记库」。选择本地目录需要浏览器支持目录访问接口；不支持时页面会改用文件夹选择。',
-    entryLinks: [{ to: '/library', label: '打开我的笔记库' }],
+    entry: '主导航「我的学习」中的「我的笔记库」标签；游客也可使用浏览器本地笔记库。浏览器不支持目录访问接口时，页面会改用文件夹选择。',
+    entryLinks: [{ to: '/profile?tab=library', label: '打开我的笔记库' }],
     steps: [
       { text: '点「新建笔记」，选择标题、对象类型和读者基础；从节点页点「围绕此节点写笔记」可预填关联。' },
       { text: '创作台左侧选章节，中间写作，右侧查看本节问题、示例和自检要求；可切换完整 Markdown 与阅读预览。历史动机与可操作的直觉各有独立章节。' },
@@ -257,7 +257,7 @@ const SECTIONS_ZH: ManualSection[] = [
       { text: '导入后可以全文搜索、按目录树阅读；Markdown、公式、内链与反向链接都能用（插件与脚本不执行）。' },
       { text: '在笔记页「关联数学节点」把笔记挂到对象上；节点页会显示「我的相关笔记」。关联只是私人参考资料。' },
       { text: '源文件改过以后点「重新扫描」：页面按相对路径与内容哈希比较，列出新增、修改、缺失与改名。' },
-      { text: '「上传到我的账号」把本地副本传到账号（需要登录）；「导出笔记库」单独导出笔记库数据。' },
+      { text: '「上传到我的账号」把本地副本传到账号（公网模式下需要登录）；「导出笔记库」单独导出笔记库数据。' },
     ],
     result: '两层副本：当前浏览器里的本地副本，以及（主动上传后的）账号私有副本；两者都保留历史版本。',
     misreads: [
@@ -271,9 +271,10 @@ const SECTIONS_ZH: ManualSection[] = [
     id: 'profile',
     title: '我的学习：档案与学习记录',
     problem: '记录「我读到哪、什么还不懂、什么已确认」，让下次打开时能接着走。',
-    entry: '主导航「我的学习」。公网模式下需要登录；本机模式只有这一台机器上的身份。',
+    entry: '主导航「我的学习」。游客可使用「我的笔记库」中的本地库；公网模式下使用学习档案和批注需要登录，本机模式使用本机身份。',
     entryLinks: [{ to: '/profile', label: '打开我的学习' }],
     steps: [
+      { text: '「批注」查看档案中的节点批注；「我的笔记库」用于创作、导入和阅读私人笔记。' },
       { text: '「新建档案」建一份记录；模板可选「空白档案」「高一」「大一新生」，模板只声明背景接口节点。' },
       { text: '在节点页用这些动作记录状态：「标记已读」「我还不懂」「确认已掌握」「记一次复习」。' },
       { text: '「待回看」收集已读与尚未理解的节点；回看完成后记录次数，次数累加但不会自动改成已掌握。' },
@@ -325,7 +326,7 @@ const SECTIONS_EN: ManualSection[] = [
         link: { to: '/plan?goal=group%3Asubgroup', label: 'Open the route page with that goal' },
       },
       {
-        text: 'When you want to save progress, write notes or keep a review queue, create a profile in “My learning” (the “Blank profile” template is a fine start).',
+        text: 'When you want to save progress, add annotations or keep a review queue, create a profile in “My learning” (the “Blank profile” template is a fine start).',
         link: { to: '/profile', label: 'Open My learning' },
       },
     ],
@@ -362,7 +363,7 @@ const SECTIONS_EN: ManualSection[] = [
     title: 'Mathematical objects: read one object at a time',
     problem:
       'Find an object by name, field or condition, and read it in a structured way instead of searching a loose paragraph.',
-    entry: 'The “Objects” item in the main navigation.',
+    entry: 'Open the object list using the link below.',
     entryLinks: [{ to: '/nodes', label: 'Open the object list' }],
     steps: [
       { text: 'Search by keyword; results are ranked by which field matched, completeness and position.' },
@@ -436,19 +437,19 @@ const SECTIONS_EN: ManualSection[] = [
     title: 'My note libraries: write new notes and bring in Obsidian notes',
     problem: 'You already keep notes and want to read them while studying, attached to the relevant mathematical objects.',
     entry:
-      'The “My note libraries” item in the main navigation. Choosing a local folder needs a browser with the directory-access API; when unavailable the page falls back to folder selection.',
-    entryLinks: [{ to: '/library', label: 'Open My note libraries' }],
+      'Open “My learning” in the main navigation and select the “My note libraries” tab. Guests can use a library in their browser. If the directory-access API is unavailable, the page falls back to folder selection.',
+    entryLinks: [{ to: '/profile?tab=library', label: 'Open My note libraries' }],
     steps: [
       { text: 'Choose “New note”, enter a title, object type and reader background. “Write a note about this node” preselects a node link.' },
       { text: 'Choose a chapter on the left, write in the middle and consult questions, examples and checks on the right. Switch to full Markdown or reading preview. Historical motivation and operational intuition have dedicated chapters.' },
       { text: 'Typing keeps a draft in this browser. “Save note revision” adds history; upload explicitly or download Markdown. Copying a prompt does not call a model or upload content.' },
       { text: '“Copy as a writing draft” retains the original and referenced attachments. Fetch an account working library to continue locally. Preview type changes and template upgrades before adding missing chapters.' },
-      { text: 'Click “Choose Obsidian library” and pick the vault root; the page scans first and lists directories, files, attachment counts and sizes, and what it skipped.' },
+      { text: 'Click “Choose Obsidian vault” and pick the vault root; the page scans first and lists directories, files, attachment counts and sizes, and what it skipped.' },
       { text: 'In the import preview, tick the notes to bring in — only the attachments those notes actually reference — then click “Import into this browser”.' },
       { text: 'After importing you can search full text and read by the folder tree; Markdown, formulas, wikilinks and backlinks work (plugins and scripts are not executed).' },
-      { text: 'On a note, “relate mathematics nodes” attaches it to objects; node pages then show “my related notes”. A link is private reference material only.' },
-      { text: 'After editing the source files, press “Rescan”: the page compares relative paths and content hashes and lists additions, edits, missing files and renames.' },
-      { text: '“Upload to my account” sends the local copy to your account (sign-in required); “export the note library” exports the library data on its own.' },
+      { text: 'On a note, “Linked mathematical nodes” attaches it to objects; node pages then show “My related notes”. A link is private reference material only.' },
+      { text: 'After editing the source files, press “Scan again”: the page compares relative paths and content hashes and lists additions, edits, missing files and renames.' },
+      { text: '“Upload to my account” sends the local copy to your account (sign-in required in public mode); “Export library” exports the library data on its own.' },
     ],
     result:
       'Two layers of copies: a local copy in this browser, and after you upload, a private account copy; both keep revision history.',
@@ -464,9 +465,10 @@ const SECTIONS_EN: ManualSection[] = [
     title: 'My learning: profiles and records',
     problem: 'Record where you stopped, what you do not understand yet and what you have confirmed, so the next visit continues rather than restarts.',
     entry:
-      'The “My learning” item in the main navigation. In public mode you sign in first; in local mode there is only the identity of this machine.',
+      'Open “My learning” in the main navigation. Guests can use a browser library under “My note libraries”; in public mode, profiles and annotations require sign-in. Local mode uses this machine’s identity.',
     entryLinks: [{ to: '/profile', label: 'Open My learning' }],
     steps: [
+      { text: '“Annotations” shows the current profile’s node annotations; “My note libraries” is for writing, importing and reading private notes.' },
       { text: '“Create profile” starts a record; templates offer “blank profile”, “Grade 10” and “first-year undergraduate”, and templates only declare background interface nodes.' },
       { text: 'On a node page these actions record state: “Mark as read”, “I don’t get it yet”, “Confirm usable” and “Record a review”.' },
       { text: '“To review” collects nodes you read or did not understand; completing a review adds to a counter, and the counter never flips a node to “mastered” on its own.' },
@@ -545,14 +547,14 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
     advanced: [
       { title: '学习方法论', what: '每条原则的细致解析，以及本站笔记模板的设计依据。', condition: '无需账号。', to: '/method', label: '打开学习方法论' },
       { title: '辅导', what: '把当前上下文交给辅导会话，追问一个节点上的问题。', condition: '需本机运行 DeepTutor（外部服务）；未连接时页面如实说明，不生成回复。', to: '/tutor', label: '打开辅导' },
-      { title: '前沿研究', what: '专稿覆盖清单、局部化算子与证据重放等复核材料。', condition: '公开只读；不需要登录。', to: '/lab', label: '打开研究台' },
+      { title: '前沿研究', what: '从形式对象新建私人研究，修改定义，追踪证明依赖，检验猜想并打包带走。', condition: '研究保存在当前浏览器。本机可复核证书。换设备前请导出研究包或私人备份。', to: '/lab', label: '打开研究台' },
       { title: '网站维护', what: '专稿与 arXiv 清单、覆盖对照、合法本体条件等站点自身的维护材料。', condition: '公网模式下仅管理员；本机模式直接可用。', to: '/maintenance', label: '打开网站维护' },
       { title: '自动关联', what: '把对象写成受形式语言约束的表达，自动发现关系、审阅后入库。', condition: '维护动作；只有走到最后一步「确认入库」才会改动公共内容。', to: '/authoring', label: '打开自动关联' },
     ],
     faq: [
       {
         q: '未登录能做什么？',
-        a: '游客可以浏览对象、组建网络、使用学习路线（目标与背景作为浏览器草稿保留），也可以选择本地 Obsidian 库在浏览器里阅读。登录后才有账号私有笔记库、跨设备的档案保存与辅导会话。本机模式没有登录墙，只有一个本机身份。',
+        a: '游客可以浏览对象、组建网络、使用学习路线（目标与背景作为浏览器草稿保留），也可以在「我的学习 → 我的笔记库」创作、导入和阅读本地笔记。登录后才有账号私有笔记库、跨设备的档案保存与辅导会话。本机模式没有登录墙，只有一个本机身份。',
       },
       {
         q: '换设备以后，记录在哪里？',
@@ -636,14 +638,14 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
     advanced: [
       { title: 'Methodology', what: 'A detailed treatment of each principle, and the design basis of this site’s note template.', condition: 'No account needed.', to: '/method', label: 'Open the methodology' },
       { title: 'Tutoring', what: 'Hands the current context to a tutoring session for follow-up questions on one node.', condition: 'Needs DeepTutor running locally (an external service); while it is disconnected the page says so and produces no replies.', to: '/tutor', label: 'Open tutoring' },
-      { title: 'Research', what: 'Review material: the monograph coverage list, the localization operators and evidence replay.', condition: 'Public and read-only; no sign-in.', to: '/lab', label: 'Open the research bench' },
+      { title: 'Research', what: 'Start a private study from a formal object, change a definition, trace dependencies, test conjectures and export your work.', condition: 'Studies live in this browser. Replay certificates locally and export a study or backup before switching devices.', to: '/lab', label: 'Open the research bench' },
       { title: 'Maintenance', what: 'The site’s own maintenance material: monograph and arXiv lists, coverage comparisons, legal-ontology conditions.', condition: 'Admins only in public mode; available directly in local mode.', to: '/maintenance', label: 'Open maintenance' },
       { title: 'Relation discovery', what: 'Writes objects as expressions in a restricted formal language, finds relations and reviews them before anything is filed.', condition: 'A maintenance action; the public content changes only at the final “confirm and file” step.', to: '/authoring', label: 'Open relation discovery' },
     ],
     faq: [
       {
         q: 'What can I do without signing in?',
-        a: 'Guests can browse objects, build networks, use learning routes (goals and background stay as a browser draft) and read a local Obsidian library in the browser. Signing in adds the private account library, profiles that follow the account across devices, and tutoring sessions. Local mode has no sign-in wall at all — just the identity of this machine.',
+        a: 'Guests can browse objects, build networks, use learning routes (goals and background stay as a browser draft), and write, import and read local notes under “My learning → My note libraries”. Signing in adds the private account library, profiles that follow the account across devices, and tutoring sessions. Local mode has no sign-in wall at all — just the identity of this machine.',
       },
       {
         q: 'Where do my records live after I switch machines?',
@@ -663,7 +665,7 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
       },
       {
         q: 'I edited the source notes in Obsidian but the site still shows the old text. Why?',
-        a: 'The local copy never follows source files automatically: go back to “My note libraries”, press “Rescan”, review the change preview and import. A rename matched by unique hash keeps its links; when the source is missing or a match is ambiguous the old copy is kept and flagged, and nothing is merged automatically.',
+        a: 'The local copy never follows source files automatically: go back to “My note libraries”, press “Scan again”, review the change preview and import. A rename matched by unique hash keeps its links; when the source is missing or a match is ambiguous the old copy is kept and flagged, and nothing is merged automatically.',
       },
       {
         q: 'The tutoring page says it is not connected.',

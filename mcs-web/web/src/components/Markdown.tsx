@@ -30,13 +30,17 @@ function localizeHref(href: string | undefined, hrefFor: (to: string) => string)
  * 除了排版（GFM + KaTeX），它还负责一件与语种有关的事：把**正文里的站内链接**套上
  * 当前语种前缀。正文本身是本体文本，按 `?locale=` 由服务端下发，这一层不做翻译。
  */
-export function Markdown({ children, className = '' }: { children: string; className?: string }) {
+export function Markdown({ children, className = '', lines }: { children: string; className?: string; lines?: number[] }) {
   const { hrefFor } = useI18n();
   const components = useMemo<Components>(() => ({
+    ...(lines ? {
+      p: ({node, ...props}) => <p {...props} data-passage={lines.find(line => line >= (node?.position?.start.line ?? Infinity) && line <= (node?.position?.end.line ?? -1))}/>,
+      li: ({node, ...props}) => <li {...props} data-passage={lines.find(line => line === node?.position?.start.line)}/>,
+    } as Components : {}),
     a: ({ node: _node, href, children: linkChildren, ...rest }) => (
       <a {...rest} href={localizeHref(href, hrefFor)}>{linkChildren}</a>
     ),
-  }), [hrefFor]);
+  }), [hrefFor,lines]);
 
   if (!children?.trim()) return null;
   return (

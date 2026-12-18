@@ -70,7 +70,7 @@ export function indexNote(files: VaultFile[], file: VaultFile, text: string): In
 }
 export function noteRef(vault: Vault, file: VaultFile): NetworkNodeRef { return { source: 'vault', storage: vault.storage, vaultId: vault.id, fileId: file.id, revision: vault.revision, sha256: file.sha256 }; }
 export function projectMixedGraph(base: NetworkGraph, vaults: Vault[], indexes: Map<string, IndexedNote>, relations: PrivateRelation[], filters: Required<NetworkExtras>['filters'], requested: string[] = []) {
-  const nodes = [...base.nodes], metadata = new Map<string, NoteMeta>(), displayEdges: RelationEdge[] = [];
+  const nodes = [...base.nodes], metadata = new Map<string, NoteMeta>(), displayEdges: RelationEdge[] = [...base.displayEdges??[]];
   const refs = new Map<string, NetworkNodeRef>(base.nodes.map(n => [n.id, n.contentRefData??{ source: 'ontology', id: n.id, version: n.version }]));
   for (const vault of vaults) for (const file of vault.files.filter(f => f.kind === 'note')) {
     const ref = noteRef(vault, file), id = nodeRefKey(ref), indexed = indexes.get(id);

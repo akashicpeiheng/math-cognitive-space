@@ -4,26 +4,33 @@
 #   pwsh -File scripts/open.ps1            打开 MCS Web 工作台（http://127.0.0.1:3784）
 #   pwsh -File scripts/open.ps1 -NoBrowser 只确保服务就绪，不开浏览器（脚本与自动化用）
 #   pwsh -File scripts/open.ps1 -Legacy    打开旧单文件站点，不启动本机服务
-# 仓库根目录的「打开MCS网站.cmd」与桌面快捷方式都调用本脚本。
+# 仓库根目录的「打开MCS网站.cmd」默认打开正式站；传入 local 才调用本脚本打开本机站点。
 [CmdletBinding()]
 param(
     # 服务端口：默认取 MCS_WEB_PORT，否则 3784（与 server/config.mjs 的默认值一致）
     [int]$Port = $(if ($env:MCS_WEB_PORT) { [int]$env:MCS_WEB_PORT } else { 3784 }),
     # 只做启动与就绪检查，不打开浏览器
     [switch]$NoBrowser,
-    # 打开仓库根目录的旧站单文件「数学认知空间.html」（若存在）
-    [switch]$Legacy
+    [switch]$Legacy,
+    [ValidateSet('local', 'cloud', 'legacy')]
+    [string]$Mode = 'local'
 )
 
 $ErrorActionPreference = 'Stop'
 $webRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $repoRoot = Split-Path -Parent $webRoot
 
-if ($Legacy) {
-    $legacyFile = Join-Path $repoRoot '数学认知空间.html'
+if ($Legacy -or $Mode -eq 'legacy') {
+    $legacyFile = Join-Path $repoRoot 'mcs-site/archive/数学认知空间.html'
     if (-not (Test-Path -LiteralPath $legacyFile)) { throw "找不到旧站单文件：$legacyFile" }
     if (-not $NoBrowser) { Start-Process $legacyFile }
-    Write-Output "已打开旧站单文件：$legacyFile"
+    Write-Output "历史单文件位置：$legacyFile"
+    exit 0
+}
+if ($Mode -eq 'cloud') {
+    $url = 'https://mathcognitivespace.com'
+    if (-not $NoBrowser) { Start-Process $url }
+    Write-Output "MCS 公网地址：$url"
     exit 0
 }
 
@@ -33,7 +40,7 @@ $healthUrl = "$origin/api/v2/health"
 function Test-McsWebReady {
     try {
         $health = Invoke-RestMethod -Uri $healthUrl -TimeoutSec 2
-        return [bool]$health.ok
+        return ($health.ok -and $health.data.service -eq 'mcs-web')
     }
     catch {
         return $false

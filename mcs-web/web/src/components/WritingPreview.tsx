@@ -29,7 +29,8 @@ export function WritingPreview({ draft, markdown }: { draft: NoteDraft; markdown
     return asset ? asset.blob : readVaultFile(source, file, signal);
   }, [draft.assets]);
   const onOpen = useCallback((file: VaultFile, fragment?: string) => {
-    window.open(hrefFor(`/library?vault=${encodeURIComponent(draft.vaultId)}&storage=browser&note=${encodeURIComponent(file.id)}${fragment ? '#' + encodeURIComponent(vaultAnchor(fragment)) : ''}`), '_blank', 'noopener');
+    const params = new URLSearchParams({ tab: 'library', vault: draft.vaultId, storage: 'browser', note: file.id });
+    window.open(hrefFor(`/profile?${params}${fragment ? '#' + encodeURIComponent(vaultAnchor(fragment)) : ''}`), '_blank', 'noopener');
   }, [draft.vaultId, hrefFor]);
   return <>{error && <p className="error" role="alert">{pick({ zh: '预览附件读取失败：', en: 'Preview attachment read failed: ' })}{error}</p>}<VaultDocument vault={vault} file={note} markdown={markdown} readFile={reader} onOpen={onOpen} /></>;
 }

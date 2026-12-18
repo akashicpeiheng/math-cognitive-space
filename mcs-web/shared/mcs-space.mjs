@@ -250,7 +250,7 @@ function contextFor(tree, matched) {
 }
 
 /** Relation kinds filter lines only. Evidence matches declarations or registered M relations. */
-export function filterMcsObjects(data, filters) {
+export function filterMcsObjects(data, filters, allowedIds) {
   const tree = hierarchy(data), matched = new Set(), counts = {};
   const groups = filters.groups ?? [], scales = filters.scales ?? [], evidence = filters.evidence ?? [];
   const allGroups = !groups.length || groups.includes('all');
@@ -266,7 +266,7 @@ export function filterMcsObjects(data, filters) {
   for (const id of tree.ids) {
     const object = tree.objects.get(id);
     const text = [id, object.title, ...Object.values(data.presentation?.titles?.[id] ?? {}), ...(data.presentation?.aliases?.[id] ?? []), ...object.declarations.map(d => d.source)].join('\n').toLowerCase();
-    if ((allGroups || groupObjects.has(id)) && (!scales.length || scales.includes(object.scale)) &&
+    if ((!allowedIds || allowedIds.has(id)) && (allGroups || groupObjects.has(id)) && (!scales.length || scales.includes(object.scale)) &&
         (!evidence.length || evidenceObjects.has(id) || object.declarations.some(d => evidence.includes(d.status))) &&
         (!query || text.includes(query))) matched.add(id);
   }

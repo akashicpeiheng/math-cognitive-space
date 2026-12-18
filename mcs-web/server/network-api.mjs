@@ -1,3 +1,4 @@
+import {nodeDigest} from '../core/mcs-explore.mjs';
 import { McsError, CODES } from '../shared/errors.mjs';
 import { normalizePrivateRelation, relationSignature } from '../shared/network-workspace.mjs';
 import { relationInputHash } from '../core/network-check.mjs';
@@ -5,7 +6,7 @@ import * as registry from '../data/formal/registry.mjs';
 import {loadContentLibrary} from '../core/content-library.mjs';
 export async function checkNetworkRefs(refs, owner, ontology, db, allowBrowser = false) {
   for (const ref of refs) {
-    if (ref.source === 'ontology') { const node = ontology.node(ref.id); if (String(node.version) !== ref.version) throw new McsError(CODES.CONFLICT, '公共节点版本已变化，请重新载入', 409); continue; }
+    if (ref.source === 'ontology') { const node = ontology.node(ref.id); if (String(node.version) !== ref.version || (ref.contentHash && ref.contentHash !== nodeDigest(node))) throw new McsError(CODES.CONFLICT, '公共节点版本已变化，请重新载入', 409); continue; }
     if(['math-object','learning-node'].includes(ref.source)){const l=loadContentLibrary(),key=ref.source==='math-object'?'formalHash':'nodeHash',record=(ref.source==='math-object'?l.objects:l.nodes).find(n=>n.id===ref.id);if(!record||record.version!==ref.version||record[key]!==ref[key])throw new McsError(CODES.CONFLICT,'公共内容引用已变化，请重新载入',409);continue;}
     if (ref.storage === 'browser') { if (!allowBrowser) throw new McsError(CODES.BAD_REQUEST, '含本地笔记的视图请保存本机；同步前需主动上传笔记库', 400); continue; }
     const vault = await db.vaults.get(owner, ref.vaultId);

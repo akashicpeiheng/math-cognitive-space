@@ -14,7 +14,7 @@ const paths = [...new Set([
   'mcs-web/core/lean.mjs', 'mcs-web/shared/errors.mjs',
   'mcs-web/core/content-lean.mjs', 'mcs-web/core/content-library.mjs',
   'mcs-web/shared/content-documents.mjs', 'mcs-web/shared/content-relations.mjs',
-  ...['codec','language','terms'].map(name=>`mcs-web/core/formal/${name}.mjs`),
+  ...['codec','portable-codec','language','terms'].map(name=>`mcs-web/core/formal/${name}.mjs`),
   'mcs-web/package.json', 'mcs-web/package-lock.json',
   ...readContentSources(join(source,'mcs-content')).map(s=>`mcs-content/${s.path}`),
   ...[...LEAN_FILES, 'integrity.json'].map(file => `${LEAN_PROJECT}/${file}`),

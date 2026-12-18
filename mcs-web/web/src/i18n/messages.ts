@@ -43,16 +43,21 @@ export const MESSAGES = {
   'nav.plan': { zh: '学习路线', en: 'Learning route' },
   'nav.library': { zh: '我的笔记库', en: 'My note libraries' },
   'nav.profile': { zh: '我的学习', en: 'My learning' },
+  'nav.guide': { zh: '介绍与手册', en: 'About and manual' },
   'nav.intro': { zh: '网站介绍', en: 'About' },
   'nav.manual': { zh: '用户手册', en: 'User manual' },
   'nav.contribute': { zh: '贡献数学内容', en: 'Contribute mathematics' },
   'nav.method': { zh: '学习方法论', en: 'Methodology' },
+  'nav.prompts': { zh: '提示词与模板', en: 'Prompts and templates' },
   'nav.tutor': { zh: '辅导', en: 'Tutor' },
   'nav.lab': { zh: '前沿研究', en: 'Research' },
   'nav.formalObjects': { zh: '形式对象与阅读节点', en: 'Objects and readings' },
   'nav.maintenance': { zh: '网站维护', en: 'Maintenance' },
   'nav.authoring': { zh: '自动关联', en: 'Relation discovery' },
   'nav.secondaryTitle': { zh: '按需查阅', en: 'Look up as needed' },
+  'nav.groupGuide': { zh: '使用指南', en: 'Guide' },
+  'nav.groupTools': { zh: '内容与工具', en: 'Content and tools' },
+  'nav.groupSite': { zh: '站点', en: 'Site' },
   'nav.secondaryNote': {
     zh: '用户手册、介绍、方法论、辅导（已接入 DeepTutor）、前沿研究，以及站点自身的维护材料与「自动关联」（把对象写成形式表达并自动找关系）。',
     en: 'The user manual, about, methodology, tutoring (connected to DeepTutor), research, together with the site’s own maintenance material and “relation discovery” (writing objects as formal expressions and finding relations automatically).',
@@ -73,6 +78,11 @@ export const MESSAGES = {
   'topbar.collapseNav': { zh: '收起导航', en: 'Collapse navigation' },
   'topbar.expandSidebar': { zh: '展开侧栏', en: 'Expand sidebar' },
   'topbar.collapseSidebar': { zh: '收起侧栏', en: 'Collapse sidebar' },
+  'topbar.resizeSidebar': { zh: '调整侧栏宽度', en: 'Resize sidebar' },
+  'topbar.resizeHint': {
+    zh: '拖动调整侧栏宽度，双击恢复默认',
+    en: 'Drag to resize the sidebar; double-click to reset',
+  },
 
   /*
    * 外观三态（第一百零九轮）：文案描述的是**规则**，不是**结果**——

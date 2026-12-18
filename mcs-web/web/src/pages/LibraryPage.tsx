@@ -15,13 +15,32 @@ import type { Vault, VaultFile, VaultLimits, VaultRevision } from '../../../shar
 import type { NodeSummary } from '../types';
 
 const sizeLabel = (bytes: number) => bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MiB` : `${Math.ceil(bytes / 1024)} KiB`;
-export function LibraryPage() {
-  const { pick, hrefFor } = useI18n(), vaults = useVaults();
-  const [params, setParams] = useSearchParams(), navigate = useNavigate(), location = useLocation();
+export function LibraryWorkspace() {
+  const { pick, hrefFor, locale } = useI18n(), vaults = useVaults();
+  const [params] = useSearchParams(), navigate = useNavigate(), location = useLocation();
+  // Build every library URL here so replacing the selection cannot drop the tab or hash.
+  const libraryHref = useCallback((search: URLSearchParams, hash = location.hash) => {
+    const next = new URLSearchParams({ tab: 'library' });
+    for (const [name, value] of search) if (name !== 'tab') next.append(name, value);
+    return `${hrefFor('/profile')}?${next}${hash}`;
+  }, [hrefFor, location.hash]);
+  const setLibraryParams = useCallback((next: URLSearchParams, hash = location.hash) => {
+    navigate(libraryHref(next, hash));
+  }, [libraryHref, location.hash, navigate]);
+  function selectLibrary(values: Record<string, string> = {}, preserveNoteContext = false) {
+    const next = new URLSearchParams(params);
+    for (const name of ['vault', 'storage', 'note', 'revision']) next.delete(name);
+    for (const [name, value] of Object.entries(values)) next.set(name, value);
+    if (!preserveNoteContext) next.delete('from');
+    setLibraryParams(next, preserveNoteContext ? location.hash : '');
+  }
   const id = params.get('vault'), storage = params.get('storage') === 'account' ? 'account' : 'browser';
   const noteId = params.get('note'), revisionParam = params.get('revision');
   const noteNetworkKey = id && noteId ? nodeRefKey({ source: 'vault', storage, vaultId: id, fileId: noteId, revision: 1, sha256: '0'.repeat(64) }) : '';
-  const backToNetwork = params.get('from') === 'network' ? networkReturnHref(noteNetworkKey, 'en' === (location.pathname.startsWith('/en/') ? 'en' : 'zh') ? 'en' : 'zh') ?? hrefFor(openInNetworkHref(noteNetworkKey)) : null;
+  const networkHref = params.get('from') === 'network' && noteNetworkKey ? networkReturnHref(noteNetworkKey, locale) : null;
+  const backToNetwork = params.get('from') === 'network' && noteNetworkKey ? networkHref ?? hrefFor(openInNetworkHref(noteNetworkKey)) : null;
+  // Login's safeNext rejects literal colons, including those in otherwise valid anchors.
+  const loginNext = libraryHref(params, location.hash.replace(/:/g, '%3A'));
   const identityRef = useRef(vaults.identityKey); identityRef.current = vaults.identityKey;
   const [loaded, setLoaded] = useState<{ key: string; vault: Vault } | null>(null);
   const [history, setHistory] = useState<VaultRevision[]>([]);
@@ -39,7 +58,7 @@ export function LibraryPage() {
   const listed = (storage === 'account' ? vaults.cloud : vaults.local).find(v => v.id === id);
   const key = `${storage}:${id}:${revisionParam ?? listed?.revision ?? ''}:${storage === 'account' ? vaults.identityKey : 'browser'}`;
   const vault = loaded?.key === key && (storage === 'browser' || vaults.cloudAllowed) ? loaded.vault : null;
-  const file = vault?.files.find(f => f.id === noteId) ?? vault?.files.find(f => f.kind === 'note');
+  const file = noteId ? vault?.files.find(f => f.id === noteId) : vault?.files.find(f => f.kind === 'note');
   const historical = Boolean(revisionParam);
   useEffect(() => {
     request.current?.abort(); refreshTarget.current = undefined; setError(null); setNotice(null); setBusy(false); setProgress('');
@@ -67,8 +86,9 @@ export function LibraryPage() {
   }, [key, reload, vaults.cloudAllowed]);
   const openFile = useCallback((f: VaultFile, fragment = '') => {
     const next = new URLSearchParams(params); next.set('note', f.id);
-    navigate(`${hrefFor('/library')}?${next}${fragment ? '#' + encodeURIComponent(vaultAnchor(fragment)) : ''}`);
-  }, [params, navigate, hrefFor]);
+    const hash = fragment ? '#' + encodeURIComponent(vaultAnchor(fragment)) : f.id === file?.id ? location.hash : '';
+    navigate(libraryHref(next, hash));
+  }, [params, navigate, libraryHref, location.hash, file?.id]);
   useEffect(() => {
     let active = true; const controller = new AbortController(); setMatches(null); setSearching(false);
     if (!vault || !query.trim()) return;
@@ -145,7 +165,8 @@ export function LibraryPage() {
       signal.throwIfAborted();
       if (previous?.storage === 'account') await putLocalValue('pending', [vaults.ownerKey, next.id], { cloudId: previous.id, revision: previous.revision });
       await vaults.refresh(); signal.throwIfAborted(); setScan(null); setPrepared(null); refreshTarget.current = undefined;
-      setParams({ vault: next.id, storage: 'browser', ...(file && next.files.some(f => f.id === file.id) ? { note: file.id } : {}) }); setNotice(pick({ zh: '已保存到当前浏览器。需要跨设备使用时，可主动上传到账号。', en: 'Saved in this browser. Upload to your account to use it on other devices.' }));
+      const sameNote = Boolean(storage === 'browser' && id === next.id && file && next.files.some(f => f.id === file.id));
+      selectLibrary({ vault: next.id, storage: 'browser', ...(file && next.files.some(f => f.id === file.id) ? { note: file.id } : {}) }, sameNote); setNotice(pick({ zh: '已保存到当前浏览器。需要跨设备使用时，可主动上传到账号。', en: 'Saved in this browser. Upload to your account to use it on other devices.' }));
     });
   }
   async function changeLinks(nodeIds: string[]) {
@@ -169,9 +190,9 @@ export function LibraryPage() {
   const notes = vault?.files.filter(f => f.kind === 'note' && (!query.trim() || !matches || matches.has(f.id))) ?? [];
   const groups = new Map<string, VaultFile[]>();
   for (const f of scan?.files.filter(f => f.kind === 'note') ?? []) { const group = f.path.split('/').slice(0, -1).join('/') || '/'; groups.set(group, [...(groups.get(group) ?? []), f]); }
-  return <div className="page library-page">
-    {backToNetwork && <Link className="button" to={backToNetwork} onClick={() => restoreNetworkReturn(noteNetworkKey)}>{pick({ zh: '回到网络视图', en: 'Back to the network' })}</Link>}
-    <div className="section-heading"><h1>{pick({ zh: '我的笔记库', en: 'My note libraries' })}</h1><p>{pick({ zh: '把已有的 Obsidian 笔记带到学习现场：先在浏览器阅读，再把相关笔记放到对应的数学节点旁。', en: 'Bring your Obsidian notes into your study: read them in this browser and link relevant notes to mathematical nodes.' })}</p></div>
+  return <div className="library-page">
+    {backToNetwork && <Link className="button" to={backToNetwork} onClick={() => restoreNetworkReturn(noteNetworkKey)}>{pick(networkHref ? { zh: '回到网络视图', en: 'Back to the network' } : { zh: '在网络视图中打开这篇笔记', en: 'Open this note in the network' })}</Link>}
+    <div className="section-heading"><h2>{pick({ zh: '我的笔记库', en: 'My note libraries' })}</h2><p>{pick({ zh: '把已有的 Obsidian 笔记带到学习现场：先在浏览器阅读，再把相关笔记放到对应的数学节点旁。', en: 'Bring your Obsidian notes into your study: read them in this browser and link relevant notes to mathematical nodes.' })}</p></div>
     <section className="card library-toolbar"><Link className="button primary" to={hrefFor('/library/write/new')}>{pick({ zh: '新建笔记', en: 'New note' })}</Link>
       <button className="button" disabled={busy} onClick={() => void chooseFolder()}>{pick({ zh: '选择 Obsidian 库', en: 'Choose Obsidian vault' })}</button>
       <button className="button" disabled={busy} onClick={() => void vaults.refresh()}>{pick({ zh: '重新载入', en: 'Reload' })}</button>
@@ -199,10 +220,10 @@ export function LibraryPage() {
     </section>}
     <div className="library-workspace"><aside className="card library-index">
       <h2>{pick({ zh: '当前浏览器', en: 'This browser' })}</h2>
-      {vaults.local.map(v => <button className={`library-vault-button ${id === v.id && storage === 'browser' ? 'selected' : ''}`} key={v.id} onClick={() => setParams({ vault: v.id, storage: 'browser' })}>{v.name}<small>{v.files.filter(f => f.kind === 'note').length} · r{v.revision}</small></button>)}
+      {vaults.local.map(v => <button className={`library-vault-button ${id === v.id && storage === 'browser' ? 'selected' : ''}`} key={v.id} onClick={() => selectLibrary({ vault: v.id, storage: 'browser' })}>{v.name}<small>{v.files.filter(f => f.kind === 'note').length} · r{v.revision}</small></button>)}
       {!vaults.local.length && <p className="muted">{pick({ zh: '选择一个笔记目录开始。', en: 'Choose a note folder to start.' })}</p>}
       <h2>{pick({ zh: '我的账号', en: 'My account' })}</h2>
-      {vaults.cloudAllowed ? vaults.cloud.map(v => <button className={`library-vault-button ${id === v.id && storage === 'account' ? 'selected' : ''}`} key={v.id} onClick={() => setParams({ vault: v.id, storage: 'account' })}>{v.name}<small>r{v.revision}</small></button>) : <Link to={hrefFor('/login?next=' + encodeURIComponent(location.pathname + location.search))}>{pick({ zh: '登录后可上传与读取账号笔记库', en: 'Sign in to upload and read account libraries' })}</Link>}
+      {vaults.cloudAllowed ? vaults.cloud.map(v => <button className={`library-vault-button ${id === v.id && storage === 'account' ? 'selected' : ''}`} key={v.id} onClick={() => selectLibrary({ vault: v.id, storage: 'account' })}>{v.name}<small>r{v.revision}</small></button>) : <Link to={hrefFor('/login?next=' + encodeURIComponent(loginNext))}>{pick({ zh: '登录后可上传与读取账号笔记库', en: 'Sign in to upload and read account libraries' })}</Link>}
       {vault && <><label className="library-search">{pick({ zh: '搜索笔记与正文', en: 'Search notes and text' })}<input value={query} onChange={e => setQuery(e.target.value)} /></label>{searching && <p role="status">{pick({ zh: '检索正文…', en: 'Searching text…' })}</p>}
         <VaultNoteTree files={notes} selectedId={file?.id} onOpen={openFile} /></>}
     </aside><section className="card library-reader" aria-label={pick({ zh: '笔记阅读', en: 'Note reader' })}>
@@ -211,8 +232,8 @@ export function LibraryPage() {
           {vault.storage === 'browser' && <button className="button small primary" disabled={busy || !vaults.cloudAllowed || historical} onClick={() => void act(async signal => { const uploaded = await uploadVault(vault, vaults.ownerKey, signal, (done, total) => setProgress(`${pick({ zh: '上传', en: 'Uploading' })} ${done}/${total}`)); signal.throwIfAborted(); await vaults.refresh(); setNotice(pick({ zh: '已上传到账号；本地副本保留。', en: 'Uploaded to your account; browser copy retained.' }) + ' ' + uploaded.name); })}>{pick({ zh: '上传到我的账号', en: 'Upload to my account' })}</button>}
           {vault.storage === 'account' ? <a className="button small" href={`/api/v2/me/vaults/${vault.id}/export`}>{pick({ zh: '导出笔记库', en: 'Export library' })}</a> : <button className="button small" disabled={busy} onClick={() => void act(async signal => { const blob = await exportLocalVault(vault); signal.throwIfAborted(); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = vault.name + '.mcs-vault.jsonl'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); })}>{pick({ zh: '导出笔记库', en: 'Export library' })}</button>}
           <button className="button small ghost" disabled={busy} onClick={() => setRemoveConfirm(true)}>{pick({ zh: '移除副本', en: 'Remove copy' })}</button></div>
-        {removeConfirm && <div className="library-removal"><p>{pick({ zh: '移除此处的笔记库及历史版本？Obsidian 原文件保持原样。', en: 'Remove this copy and its history? Original Obsidian files stay intact.' })}</p><button className="button" disabled={busy} onClick={() => void act(async signal => { if (vault.storage === 'browser') await removeLocalVault(vault.id); else await api(`/me/vaults/${vault.id}`, { method: 'DELETE', signal }); signal.throwIfAborted(); await vaults.refresh(); setParams({}); setRemoveConfirm(false); })}>{pick({ zh: '确认移除此副本', en: 'Remove this copy' })}</button><button className="button ghost" onClick={() => setRemoveConfirm(false)}>{pick({ zh: '保留', en: 'Keep' })}</button></div>}
-        <label>{pick({ zh: '历史版本', en: 'Revision history' })}<select aria-label={pick({ zh: '历史版本', en: 'Revision history' })} value={revisionParam ?? ''} onChange={e => { const p = new URLSearchParams(params); if (e.target.value) p.set('revision', e.target.value); else p.delete('revision'); setParams(p); }}><option value="">{pick({ zh: '当前版本', en: 'Current revision' })}</option>{history.map(r => <option key={r.revision} value={r.revision}>r{r.revision} · {r.createdAt}</option>)}</select></label>
+        {removeConfirm && <div className="library-removal"><p>{pick({ zh: '移除此处的笔记库及历史版本？Obsidian 原文件保持原样。', en: 'Remove this copy and its history? Original Obsidian files stay intact.' })}</p><button className="button" disabled={busy} onClick={() => void act(async signal => { if (vault.storage === 'browser') await removeLocalVault(vault.id); else await api(`/me/vaults/${vault.id}`, { method: 'DELETE', signal }); signal.throwIfAborted(); await vaults.refresh(); selectLibrary(); setRemoveConfirm(false); })}>{pick({ zh: '确认移除此副本', en: 'Remove this copy' })}</button><button className="button ghost" onClick={() => setRemoveConfirm(false)}>{pick({ zh: '保留', en: 'Keep' })}</button></div>}
+        <label>{pick({ zh: '历史版本', en: 'Revision history' })}<select aria-label={pick({ zh: '历史版本', en: 'Revision history' })} value={revisionParam ?? ''} onChange={e => { const p = new URLSearchParams(params); if (e.target.value) p.set('revision', e.target.value); else p.delete('revision'); setLibraryParams(p); }}><option value="">{pick({ zh: '当前版本', en: 'Current revision' })}</option>{history.map(r => <option key={r.revision} value={r.revision}>r{r.revision} · {r.createdAt}</option>)}</select></label>
       </header>{file && <article><h2>{file.title ?? file.path}</h2><p className="muted">{file.path}</p>
         {file.kind === 'note' && <div className="card-actions"><button className="button small" disabled={busy} onClick={() => void writeFromNote(true)}>{pick({ zh: '复制为创作稿', en: 'Copy as a writing draft' })}</button>
           {!historical && (vault.storage === 'account' || vault.id === 'browser-mcs-writing' || vault.id.startsWith('browser-account-')) && <button className="button small primary" disabled={busy} onClick={() => void writeFromNote(false)}>{pick(vault.storage === 'account' ? { zh: '取回本机继续写', en: 'Fetch to this device and continue writing' } : { zh: '继续创作', en: 'Continue writing' })}</button>}</div>}
@@ -221,7 +242,7 @@ export function LibraryPage() {
           <ul>{file.nodeIds.map(nodeId => <li key={nodeId}><Link to={hrefFor('/nodes/' + encodeURIComponent(nodeId))}>{graph.data?.nodes.find(n => n.id === nodeId)?.title ?? nodeId}</Link>{!historical && <button className="link-button" disabled={busy} onClick={() => void changeLinks(file.nodeIds.filter(n => n !== nodeId))}>{pick({ zh: '取消关联', en: 'Unlink' })}</button>}</li>)}</ul>
           {!historical && <><label>{pick({ zh: '查找要关联的节点', en: 'Find a node to link' })}<input value={nodeQuery} onChange={e => setNodeQuery(e.target.value)} /></label>{nodeQuery.trim() && <ul>{graph.data?.nodes.filter(n => !file.nodeIds.includes(n.id) && (n.title + ' ' + n.id).toLowerCase().includes(nodeQuery.toLowerCase())).slice(0, 20).map(n => <li key={n.id}><button className="link-button" disabled={busy} onClick={() => void changeLinks([...file.nodeIds, n.id])}>{n.title}</button></li>)}</ul>}</>}
         </section><section><h3>{pick({ zh: '反向链接', en: 'Backlinks' })}</h3>{backlinks.length ? <ul>{backlinks.map(f => <li key={f.id}><button className="link-button" onClick={() => openFile(f)}>{f.path}</button></li>)}</ul> : <p className="muted">{pick({ zh: '没有已解析的反向链接。', en: 'No resolved backlinks.' })}</p>}</section></>}
-      </article>}</> : <p className="muted">{id ? pick({ zh: '正在读取笔记库…', en: 'Loading library…' }) : pick({ zh: '选择左侧的笔记库，或导入已有的 Obsidian 目录。', en: 'Choose a library on the left, or import your Obsidian folder.' })}</p>}
+      </article>}{!file && noteId && <p className="muted" role="status">{pick({ zh: '此版本中没有这篇笔记，请从左侧选择其他笔记。', en: 'This note is not in this revision. Choose another note from the list.' })}</p>}</> : <p className="muted">{id ? pick({ zh: '正在读取笔记库…', en: 'Loading library…' }) : pick({ zh: '选择左侧的笔记库，或导入已有的 Obsidian 目录。', en: 'Choose a library on the left, or import your Obsidian folder.' })}</p>}
     </section></div>
   </div>;
 }

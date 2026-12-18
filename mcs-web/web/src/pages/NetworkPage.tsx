@@ -1,3 +1,7 @@
+import { Controls } from '../explore/Controls'
+import { useExplore } from '../explore/useExplore'
+import { mixedPublicGraph,shareNetwork,samePin } from '../explore/network'
+import { normalizeNetworkExtras, type NetworkNodeRef } from '../../../shared/network-workspace.mjs'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { networkNodeIds, networkParam, networkUrlParts } from '../network-url';
@@ -110,6 +114,7 @@ import { relatedCandidates, relatedBasisLabel, type RelatedCandidate } from '../
 import { placeNewNodes } from '../node-placement';
 import { routeEdges, ROUTE_DEFAULTS, taperedOutline } from '../edge-routing';
 import { useMediaQuery } from '../useMediaQuery';
+import { BREAKPOINT, mediaMax } from '../breakpoints';
 import { useProfileContext } from '../state';
 import {
   CONTRACT_MODE_LABELS, CONTRACT_MODE_WEIGHT, RELATION_WEIGHT, SEMANTIC_CONTRACT_MODES,
@@ -117,6 +122,9 @@ import {
   ARROW_PATH, TAPER_ARROW_PATH, contractModeLabel, edgeKindLabel, edgeVisual, scalingTaperArrowWidth, scalingTaperWidths, tierLabel, tierNote,
   type EdgeVisual, type RelationTier,
 } from '../relation-visual';
+
+/** 窄屏（≤860px）时浮窗是纵向堆叠的普通卡片，因此把面板当成同一组，只保留一个。 */
+const NARROW_PANEL_QUERY = mediaMax(BREAKPOINT.tablet);
 
 /**
  * 节点网络：整屏画布 + 可拖动悬浮框 + 全屏 + 平移缩放。
@@ -869,9 +877,25 @@ export function NetworkPage() {
   }, [txt]);
   const [caseParams]=useSearchParams();
   const contentCase=caseParams.get('contentCase')==='topology-dg';
+  const explore=useExplore('build')
+  const exploreIndex=explore.response.data
+  const [publicShare]=useState(()=>{
+    try{
+      const raw=new URLSearchParams(location.hash.slice(1)).get('public')
+      if(!raw)return null
+      const value=JSON.parse(raw),camera=value.camera
+      if(!camera||![camera.scale,camera.x,camera.y].every(Number.isFinite)||camera.scale<=0||camera.scale>100)return null
+      const extras=normalizeNetworkExtras({...value,schema:'mcs-network/3',sources:[]})
+      if(extras.refs?.some(ref=>ref.source==='vault'))return null
+      return {...extras,camera}
+    }catch{return null}
+  })
   const graphResponse = useApi<NetworkGraph>(contentCase?(caseParams.get('layer')==='L'?'/learning/network':'/ontology/object-network'):'/ontology/graph');
   const caseRelation=caseParams.get('relation')??'all';
-  const publicGraph={...graphResponse,data:useMemo(()=>{const g=graphResponse.data;if(!g||!contentCase||caseRelation==='all')return g;return {...g,actions:[],relations:g.relations.filter(r=>(r.kind==='scaling'?`scaling-${r.contentRelation?.strength}`:r.kind)===caseRelation)};},[graphResponse.data,contentCase,caseRelation])};
+  const publicGraph={...graphResponse,data:useMemo(()=>{const g=graphResponse.data;
+    if(!g)return g
+    if(!contentCase)return exploreIndex?mixedPublicGraph(g,exploreIndex):explore.response.loading?null:g
+    if(caseRelation==='all')return g;return {...g,actions:[],relations:g.relations.filter(r=>(r.kind==='scaling'?`scaling-${r.contentRelation?.strength}`:r.kind)===caseRelation)};},[graphResponse.data,contentCase,caseRelation,exploreIndex,explore.response.loading])};
   /*
    * 尺度登记（2026-10-17 加）：与 graph 分开取，因为它是**派生投影**，不进 contentHash。
    * 失败只影响尺度开关/面板，不影响节点网络。
@@ -906,12 +930,13 @@ export function NetworkPage() {
    * 详情面板与三处关联列表），逐个手写 `encodeURIComponent(...)` 一定会漏一个——
    * 漏掉的那个就是「从这里点进去回不来」。
    */
-  const nodeHref = useCallback((nodeId: string) => { const note = decodeNoteKey(nodeId); return note ? '/library?' + new URLSearchParams({ storage: note.storage, vault: note.vaultId, note: note.fileId, from: 'network' }).toString() : networkNodeHref(nodeId); }, []);
+  const nodeHref = networkNodeHref;
   const [query, setQuery] = useState(resumed?.query ?? '');
   const [caseFilter, setCaseFilter] = useState(resumed?.caseFilter ?? '全部');
   const [constructFilter, setConstructFilter] = useState(resumed?.constructFilter ?? '全部');
   const [open, setOpen] = useState<Record<PanelId, boolean>>(() => {
     // 首帧就要决定开哪些面板，否则会先渲染一帧引导状态再收起，视觉上跳动。
+    if (typeof window !== 'undefined' && window.matchMedia(mediaMax(BREAKPOINT.tablet)).matches) return RETURNING_PANELS;
     if (typeof localStorage === 'undefined') return FIRST_VISIT_PANELS;
     return localStorage.getItem(VISITED_KEY) ? RETURNING_PANELS : FIRST_VISIT_PANELS;
   });
@@ -1255,9 +1280,9 @@ export function NetworkPage() {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [isFullscreen, setIsFullscreen] = useState(false);
   /** 窄屏（≤860px）时浮窗是纵向堆叠的普通卡片，因此把面板当成同一组，只保留一个。 */
-  const [narrowPanelMode, setNarrowPanelMode] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
+  const [narrowPanelMode, setNarrowPanelMode] = useState(() => typeof window !== 'undefined' && window.matchMedia(NARROW_PANEL_QUERY).matches);
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 860px)');
+    const media = window.matchMedia(NARROW_PANEL_QUERY);
     const sync = (event: MediaQueryListEvent) => setNarrowPanelMode(event.matches);
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
@@ -1379,6 +1404,12 @@ export function NetworkPage() {
     [nodes],
   );
   const knownIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
+  const [undoBatch,undo]=useState<string[]>([])
+  const [transfer]=useState<string[]>(()=>location.state?.transferIds??[])
+  const sent=useRef(false)
+  function stalePins(payload:{refs?:NetworkNodeRef[]}){
+    return payload.refs?.some(r=>r.source!=='vault'&&!samePin(r,explore.db.byId.get(r.id)?.ref))
+  }
   const unresolved = useMemo(() => [...requested].filter((id) => !knownIds.has(id)).sort(), [requested, knownIds]);
   const added = useMemo(() => new Set([...requested].filter((id) => knownIds.has(id))), [requested, knownIds]);
 
@@ -1771,8 +1802,16 @@ export function NetworkPage() {
   useEffect(() => {
     if (returnedSnapshotRef.current || knownIds.size === 0) return;
     returnedSnapshotRef.current = true;
+    if(!resumed&&publicShare){
+      if(publicShare.explore)explore.restore(publicShare.explore)
+      if(stalePins(publicShare))explore.notify(explore.t('分享中的版本或引用已变化','Shared references changed'))
+      setPlacements(publicShare.placements??{});setOverrides({})
+      restoredCameraRef.current=publicShare.camera;skipAutoFitRef.current=true;restoredNodesRef.current=true
+      return
+    }
     const snapshot = resumed?.graph ?? consumeNetworkReturn([...requested]);
     if (!snapshot) return;
+    if (stalePins(snapshot)) explore.notify(explore.t("节点引用或版本已变化","Some references changed"))
     if (resumed) {
       restoredNodesRef.current = true;
       setOpen(resumed.panels);
@@ -1806,7 +1845,7 @@ export function NetworkPage() {
      */
     if (rawIds !== '' || routeSearch) return;
     const draft = readNetworkDraft();
-    if (draft) workspace.restore(draft);
+    if (draft) {workspace.restore(draft);if(stalePins(draft))explore.notify(explore.t("节点引用或版本已变化","Some references changed"))}
     if (!draft) return;
 
     const known = draft.added.filter((id) => knownIds.has(id) || decodeNoteKey(id));
@@ -3129,8 +3168,10 @@ export function NetworkPage() {
     added: [...added],
     families: [...families],
     positions: overrides,
+    explore:explore.snapshot(),
     camera: viewport,
     ...workspace.snapshot([...added]),
+    refs:[...added].flatMap(id=>{const ref=explore.db.byId.get(id)?.ref??workspace.refs?.get(id);return ref?[ref]:[]}),
     ...(contentCase?{contentCase:'topology-dg',contentLayer:caseParams.get('layer')==='L'?'L' as const:'M' as const}:{}),
     placements: Object.fromEntries((view?.layout.placed ?? []).map(n => [n.id, { x: n.x, y: n.y }])),
     layout: { mode: layoutMode, anchors: layoutAnchors },
@@ -3144,9 +3185,10 @@ export function NetworkPage() {
         version: scalePlan?.version ?? null,
       },
     } : {}),
-  }), [added, families, overrides, viewport, workspace.snapshot, workspace.selected.length, view, layoutMode, layoutAnchors, scaleView, scaleLevels, addedScale, expandedScale, autoMerge, scaleOverrides, scalePlan, contentCase, caseParams]);
+  }), [explore.s,explore.db,added, families, overrides, viewport, workspace.snapshot, workspace.selected.length, view, layoutMode, layoutAnchors, scaleView, scaleLevels, addedScale, expandedScale, autoMerge, scaleOverrides, scalePlan, contentCase, caseParams]);
 
   useCaptureMcsView(() => !knownIds.size ? { mcsBuild: resumed } : ({
+    explore:explore.snapshot(),
     mcsBuild: {
       graph: { ...currentViewPayload(), camera: viewportRef.current },
       panels: open, selected, selectedScale, query, caseFilter, constructFilter, replayStep, replaySpeed,
@@ -3218,6 +3260,8 @@ export function NetworkPage() {
     }
     const known = new Set(nodes.map((node) => node.id));
     workspace.restore(entry.payload);
+    if(stalePins(entry.payload))explore.notify(explore.t('快照中的引用或版本已变化，按当前可用内容展示','References changed. Showing available content.'))
+    if(entry.payload.explore)explore.restore(entry.payload.explore)
     const restored = (entry.payload.added ?? []).filter((id) => known.has(id) || decodeNoteKey(id));
     /*
      * 载入一张**命名**的视图时顺手清掉会话暂存（2026-10-13 加）：显式动作胜过隐式恢复。
@@ -3250,6 +3294,7 @@ export function NetworkPage() {
     }
     if (entry.payload.camera) {
       const camera = entry.payload.camera;
+      restoredCameraRef.current=camera;skipAutoFitRef.current=true;
       setViewport({ x: camera.x, y: camera.y, scale: Math.min(Math.max(camera.scale, ZOOM_MIN), ZOOM_MAX) });
     }
     const missing = (entry.payload.added ?? []).length - restored.length;
@@ -3259,7 +3304,7 @@ export function NetworkPage() {
       positions: Object.keys(entry.payload.positions ?? {}).length,
       missing: missing > 0 ? fill(txt.viewsLoadedMissing, { count: missing }) : '',
     }));
-  }, [nodes, persistOverrides, persistPlacements, persistScaleOverrides, navigateCanvas, setFamilies, setNotice, setOverrides, setViewport, txt, workspace.restore,contentCase,caseParams,navigate,hrefFor,locale]);
+  }, [explore.db,nodes, persistOverrides, persistPlacements, persistScaleOverrides, navigateCanvas, setFamilies, setNotice, setOverrides, setViewport, txt, workspace.restore,contentCase,caseParams,navigate,hrefFor,locale]);
   useEffect(()=>{if(!contentCase||!publicGraph.data)return;const expectedSource=caseParams.get('layer')==='L'?'learning-node':'math-object';if(!publicGraph.data.nodes.some(n=>n.contentRefData?.source===expectedSource))return;try{const raw=sessionStorage.getItem('mcs-content-network-view');if(!raw)return;const entry=JSON.parse(raw) as SavedNetworkView;if(entry.payload.contentLayer!==(caseParams.get('layer')??'M'))return;sessionStorage.removeItem('mcs-content-network-view');loadView(entry);}catch{/* retain the independently saved view */}},[contentCase,publicGraph.data?.version,loadView,caseParams]);
 
   const renameView = useCallback(async (entry: (typeof savedViews)[number]) => {
@@ -3734,6 +3779,7 @@ export function NetworkPage() {
 
   const nodeDragRef = useRef<{ id: string; pointerId: number; pointerType: string; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
+  const nodeOpenTimerRef = useRef(0);
 
   const onNodePointerDown = useCallback((event: React.PointerEvent, node: PlacedNode) => {
     // 只响应主键；右键走 <g> 的 onContextMenu（打开节点菜单，见 openNodeMenu）。
@@ -3741,6 +3787,7 @@ export function NetworkPage() {
     // 双指手势进行中：这一下属于缩放，不属于这个节点（见 onCanvasPointerDownCapture）。
     if (pinchRef.current) return;
     event.stopPropagation();
+    window.clearTimeout(nodeOpenTimerRef.current);nodeOpenTimerRef.current=0;
     nodeDragRef.current = {
       id: node.id,
       pointerId: event.pointerId,
@@ -3900,9 +3947,17 @@ export function NetworkPage() {
       setDragPosition(null);
       return;
     }
-    setSelected(node.id);
-    setOpen((current) => ({ ...current, detail: true }));
-  }, [persistOverrides, persistPlacements, layoutMode, overrides, viewport.scale, setPushed]);
+    const selectNode=()=>{
+      hideHover();
+      setSelected(node.id);
+      if(explore.db.byId.has(node.id))explore.open(node.id);
+      else explore.close();
+      setOpen((current) => ({ ...current, detail: true }));
+    };
+    if(!explore.db.byId.has(node.id)||event.ctrlKey||event.metaKey){if(explore.db.byId.has(node.id))explore.multi(node.id);else selectNode();return}
+    // Wait for a possible double click before opening the reader over the canvas.
+    nodeOpenTimerRef.current=window.setTimeout(()=>{nodeOpenTimerRef.current=0;selectNode()},260);
+  }, [explore,hideHover,persistOverrides, persistPlacements, layoutMode, overrides, viewport.scale, setPushed]);
 
   /**
    * 双指手势的起点：**第二根手指落下**就把它接管过来（2026-10-05）。
@@ -4679,6 +4734,31 @@ export function NetworkPage() {
     return [...seen.values()].sort((left, right) => left.id.localeCompare(right.id, 'en'));
   }, [view, visualOf, taperOf]);
 
+  function joinBatch(ids:string[]){
+    const fresh=ids.filter(id=>!added.has(id)&&explore.db.byId.has(id))
+    if(!fresh.length)return
+    if(contentCase){
+      const url=networkUrlParts(new URLSearchParams({nodes:[...added].join(',')}))
+      navigate({pathname:location.pathname,...url},{state:{transferIds:fresh,mcsBuild:{graph:currentViewPayload(),panels:open,selected,selectedScale,query,caseFilter,constructFilter,replayStep,replaySpeed}}})
+      return
+    }
+    if(added.size){
+      restoredCameraRef.current=viewportRef.current;skipAutoFitRef.current=true
+      setPlacements(prev=>({...prev,...currentViewPayload().placements}))
+    }
+    undo(fresh);setOpen(RETURNING_PANELS);setAdded(new Set([...added,...fresh]))
+  }
+  useEffect(()=>{
+    if(!transfer.length||sent.current||!exploreIndex||!knownIds.size||!view)return
+    if(!rawIds&&!resumed&&readNetworkDraft()?.added.some(id=>knownIds.has(id)))return
+    if(added.size&&view.layout.placed.length===0)return
+    sent.current=true
+    joinBatch(transfer)
+  },[transfer,knownIds,exploreIndex,view,added,rawIds])
+  const shareBuild=()=>{
+    const url=shareNetwork(explore.db,explore.snapshot(),added,currentViewPayload().placements,viewport)
+    explore.setLink(url);navigator.clipboard?.writeText(url).catch(()=>{})
+  }
   if (graph.loading) return <div className="page"><p>{txt.loading}</p></div>;
   if (graph.error) return <div className="page"><p className="error">{formatError(graph.error)}</p></div>;
   if (!graph.data || !view) return null;
@@ -4878,7 +4958,7 @@ export function NetworkPage() {
    */
   const edgeLabelTextOf = (edge: NetworkEdge, mergedCount: number): string => {
     const base = edge.source === 'relation'
-      ? labels.relationLabel(edge.kind)
+      ? ['methodUse','reading'].includes(edge.kind)?explore.label(edge.kind):labels.relationLabel(edge.kind)
       : edge.source === 'contract'
         ? edgeKindLabel('contract', null, edge.mode, locale) ?? ''
         : '';
@@ -4976,6 +5056,11 @@ export function NetworkPage() {
 
   return (
     <div ref={stageRef} className={`network-stage${isFullscreen ? ' is-fullscreen' : ''}${panning ? ' panning' : ''}${picker ? ' is-picking' : ''}`}>
+      <Controls x={explore} added={added} locate={id=>{if(added.has(id))centerOnNode(id)}} add={joinBatch} share={shareBuild}
+        views={()=>setOpen({...RETURNING_PANELS,views:true})} closePanel={()=>setOpen(RETURNING_PANELS)}/>
+      {undoBatch.length>0&&<div className="x-batch x-ui">{explore.t('已加入','Added')} {undoBatch.length}
+        <button onClick={()=>{const next=new Set([...added].filter(id=>!undoBatch.includes(id)));if(!next.size)clearBlockedRef.current=true;else{restoredCameraRef.current=viewportRef.current;skipAutoFitRef.current=true}setAdded(next);undo([])}}>{explore.t('撤销加入','Undo addition')}</button>
+        <button onClick={()=>undo([])}>×</button></div>}
       {contentCase&&graph.data&&<ContentCaseControls graph={graph.data}/>}
       <div
         ref={attachCanvas}
@@ -5132,7 +5217,10 @@ export function NetworkPage() {
                */
               const taper = taperOf(edge, visual);
               return (
-                <g key={edge.id} className={`network-edge-group tier-${visual.tier}`} data-weight={visual.weight.toFixed(3)}
+                <g key={edge.id} data-explore={explore.result.active&&(!explore.result.ids.has(edge.from)||!explore.result.ids.has(edge.to))?explore.s.mode==='only'?'hidden':'dim':undefined}
+                  data-incident={explore.selected.has(edge.from)||explore.selected.has(edge.to)||undefined}
+                  data-link-kind={edge.source==='relation'?edge.origin??edge.kind:edge.source}
+                  className={`network-edge-group tier-${visual.tier}`} data-weight={visual.weight.toFixed(3)}
                   onContextMenu={event => {
                     event.preventDefault(); event.stopPropagation(); setNodeMenu(null);
                     const bounds = stageRef.current?.getBoundingClientRect();
@@ -5220,7 +5308,7 @@ export function NetworkPage() {
                       fontSize={12}
                     >
                       {edge.source === 'relation'
-                        ? labels.relationLabel(edge.kind)
+                        ? ['methodUse','reading'].includes(edge.kind)?explore.label(edge.kind):labels.relationLabel(edge.kind)
                         : edge.source === 'contract' && edgeKindLabel('contract', null, edge.mode, locale)
                           ? fill(txt.edgeLabelContract, { label: edgeKindLabel('contract', null, edge.mode, locale) ?? '', title: edge.actionTitle })
                           : ''}
@@ -5333,7 +5421,7 @@ export function NetworkPage() {
              * 这里只读派生结果，判据在 `web/src/starting-nodes.ts`；依据文本也由那里生成，
              * 免得同一件事在组件里再写一遍、两处慢慢说岔。
              */
-            const startingEntry = startingReport?.byId.get(node.id) ?? null;
+            const startingEntry = nodeSummary?.contentRefData ? null : startingReport?.byId.get(node.id) ?? null;
             return (
               <g
                 key={node.id}
@@ -5342,7 +5430,9 @@ export function NetworkPage() {
                 data-node={node.id}
                 data-scale="node"
                 data-node-shape={nodeShape}
-                data-node-source={decodeNoteKey(node.id) ? 'vault' : 'ontology'}
+                data-node-source={decodeNoteKey(node.id) ? 'vault' : explore.db.byId.get(node.id)?.ref.source??'ontology'}
+                data-explore={explore.result.active?explore.result.ids.has(node.id)?'match':explore.s.mode==='only'?'hidden':'dim':undefined}
+                data-multi={explore.selected.has(node.id)||undefined}
                 aria-label={node.title}
                 onPointerEnter={event => { if (event.pointerType === 'touch' || draggingNode) return; const bounds = stageRef.current?.getBoundingClientRect(); hoverNode(node.id, event.clientX - (bounds?.left ?? 0) + 12, event.clientY - (bounds?.top ?? 0) + 12); }}
                 onPointerLeave={leaveHover}
@@ -5363,7 +5453,7 @@ export function NetworkPage() {
                   // 拖动结束时吞掉这一下 click。
                   if (suppressClickRef.current) { event.stopPropagation(); return; }
                 }}
-                onDoubleClick={() => releaseNode(node.id)}
+                onDoubleClick={e=>{window.clearTimeout(nodeOpenTimerRef.current);nodeOpenTimerRef.current=0;if(e.altKey||!explore.db.byId.has(node.id))releaseNode(node.id);else{setSelected(node.id);explore.open(node.id);explore.patch({sheet:'full'})}}}
                 onContextMenu={(event) => {
                   /*
                    * 右键：打开节点菜单（2026-10 从「点一下即移出视图」改成菜单）。
@@ -5385,7 +5475,7 @@ export function NetworkPage() {
                 tabIndex={0}
                 role="button"
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') { setSelected(node.id); setOpen((current) => ({ ...current, detail: true })); }
+                  if (event.key === 'Enter') { if(explore.db.byId.has(node.id))explore.open(node.id);setSelected(node.id); setOpen((current) => ({ ...current, detail: true })); }
                   /*
                    * 键盘等价物：Shift+F10 与「菜单键」是系统约定的「打开上下文菜单」。
                    * 只给 Delete/Backspace 留移除、不给键盘用户留菜单，等于这个功能只给鼠标用户。
@@ -5436,9 +5526,9 @@ export function NetworkPage() {
                   />
                 )}
                 <text className="network-node-label" x="10" y="24" fontSize="12.5">
-                  {node.title.length > 15 ? `${node.title.slice(0, 15)}…` : node.title}
+                  {node.title.length > 12 ? `${node.title.slice(0, 12)}…` : node.title}
                 </text>
-                <text className="network-node-id" x="10" y="43" fontSize="10.5">{node.id}</text>
+                <text className="network-node-id" x="10" y="43" fontSize={node.id.length > 32 ? 7.2 : node.id.length > 23 ? 8.5 : 10.5}>{node.id}</text>
                 {/* 连接数写在卡片右侧：让「这个点连了几条边」一眼可见。 */}
                 <text className="network-node-degree" x={NODE_W - 10} y="24" fontSize="11" textAnchor="end">{degree}</text>
                 {/* 方法类节点加一条左侧色带：一眼可分出「这是方法」而不是概念。 */}
@@ -5487,7 +5577,8 @@ export function NetworkPage() {
                 </title>
                 </g>
                 <g className="network-dot-body" style={{ opacity: nodeShape === 'dot' ? 1 : 0, pointerEvents: nodeShape === 'dot' ? 'auto' : 'none' }} transform={`translate(${NODE_W / 2} ${NODE_H / 2})`}>
-                  <circle className="network-dot-hit" r={22 / viewport.scale} fill="transparent" />
+                   {nodeSummary?.contentRefData&&<text className="x-network-source" x={11/viewport.scale} y={-9/viewport.scale} fontSize={11/viewport.scale}>{nodeSummary.contentRefData.source==='math-object'?'M':'L'}</text>}
+                  <circle className="network-dot-hit"  r={22 / viewport.scale} fill="transparent" />
                   <circle className={`network-dot${selected === node.id ? ' selected' : ''}`} r={DOT_RADIUS_PX / viewport.scale} fill={decodeNoteKey(node.id) ? 'var(--accent)' : dotFillOf(node.id)} stroke={decodeNoteKey(node.id) ? 'var(--accent-strong)' : palette.construct[nodeSummary?.construct ?? 'Concept']} strokeWidth={2 / viewport.scale} />
                   {startingEntry && <circle r={11 / viewport.scale} fill="none" stroke="var(--green-line)" strokeWidth={1.5 / viewport.scale} />}
                   {/*

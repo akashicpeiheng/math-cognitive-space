@@ -333,7 +333,7 @@ const TEXT = {
 
   /* —— 给研究者 / 系统状态 / 最近事件 —— */
   forResearchers: { zh: '给研究者', en: 'For researchers' },
-  forResearchersNote: { zh: '专稿覆盖清单、36 个局部化算子与证据重放不对应学习进度，放在研究台里。', en: 'The monograph coverage list, the 36 localization operators and evidence replay do not map to learning progress and live on the research bench.' },
+  forResearchersNote: { zh: '带着一个问题或定义进入研究台，增删条件，检查受影响的推导，保留反例和未决问题。', en: 'Start with a question or a definition. Change the assumptions, trace affected proofs and keep counterexamples and open questions.' },
   openLab: { zh: '打开研究台', en: 'Open the research bench' },
   systemStatus: { zh: '系统状态', en: 'System status' },
   ontologyVersion: { zh: '本体版本', en: 'Ontology version' },
@@ -930,10 +930,10 @@ const ENTRY_MODES: Array<{ id: string; to: string; copy: Pair<{ title: string; d
     id: 'evidence',
     to: '/lab',
     copy: {
-      zh: { title: '按证据与研究边界', detail: '覆盖清单、36 个局部化算子与证据重放，以及明确不声称的范围。', cta: '打开研究台' },
+      zh: { title: '从一个猜想出发', detail: '用运算表、梯度方程或形式推导检验想法，打包证据，接着研究。', cta: '打开研究台' },
       en: {
-        title: 'By evidence and research boundaries',
-        detail: 'The coverage list, the 36 localization operators, evidence replay, and the scope explicitly not claimed.',
+        title: 'Start with a conjecture',
+        detail: 'Try an operation table, gradient equation or formal derivation. Export the evidence and resume later.',
         cta: 'Open the research bench',
       },
     },

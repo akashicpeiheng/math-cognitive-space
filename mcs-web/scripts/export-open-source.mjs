@@ -31,6 +31,7 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { candidateRoot, selectCandidates } from './approved-candidates.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MCS_WEB_ROOT = resolve(HERE, '..');
@@ -71,7 +72,7 @@ const SKIP_DIRS = new Set([
   'release',
 ]);
 /** 复制时要跳过的文件名。 */
-const SKIP_FILES = new Set(['config.local.json', 'credentials.json', '.env', 'supabase密码database.txt']);
+const SKIP_FILES = new Set(['config.local.json', 'credentials.json', '.env', 'supabase密码database.txt', '.DS_Store', 'Thumbs.db']);
 /** 复制时要跳过的后缀。 */
 const SKIP_SUFFIXES = [
   '.sqlite3', '.sqlite3-shm', '.sqlite3-wal', '.log', '.pid', '.pyc', '.pyo',
@@ -188,6 +189,8 @@ function copyTree(source, target) {
   mkdirSync(target, { recursive: true });
   let count = 0;
   for (const name of readdirSync(source)) {
+    // 候选内容按包固定版本，不能让通用递归复制把新草稿混入成品。
+    if (join(source, name) === join(REPO_ROOT, candidateRoot)) continue;
     if (shouldSkip(name, join(source, name))) continue;
     count += copyTree(join(source, name), join(target, name));
   }
@@ -234,12 +237,25 @@ function main() {
   }
   mkdirSync(out, { recursive: true });
 
+  const candidates = selectCandidates(REPO_ROOT);
   let copied = 0;
   const missing = [];
   for (const [sourceRel, targetRel] of INCLUDE) {
     const source = join(REPO_ROOT, sourceRel);
     if (!existsSync(source)) { missing.push(sourceRel); continue; }
     copied += copyTree(source, join(out, targetRel));
+  }
+
+  for (const { path, data } of candidates.files) {
+    let source = REPO_ROOT;
+    for (const part of path.split('/')) {
+      source = join(source, part);
+      if (shouldSkip(part, source)) throw new Error('候选版本与导出排除规则冲突：' + path);
+    }
+    const target = join(out, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, data, { flag: 'wx' });
+    copied++;
   }
 
   // 发布包的根文件：许可证、声明、投稿指南与 README 从 `release/` 改名复制。
@@ -316,6 +332,7 @@ function main() {
     out,
     copiedFiles: copied,
     totalFiles: files.length,
+    candidates: candidates.report,
     scannedTextFiles: scanned,
     missing,
     forbiddenPaths: problems,

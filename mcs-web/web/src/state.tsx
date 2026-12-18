@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, formatError } from './api';
 import { useAuth } from './auth';
 import type { HealthView, ProfileView } from './types';
@@ -33,18 +33,35 @@ const ProfileContext = createContext<ProfileContextValue>({
 });
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const { ready: authReady, identityKey, mode: authMode, user: authUser } = useAuth();
-  const [profiles, setProfiles] = useState<ProfileView[]>([]);
-  const [profileId, setProfileIdState] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
+  const { ready: authReady, identityKey, mode: authMode, user: authUser, error: authError } = useAuth();
+  const scope = JSON.stringify([authReady, identityKey, authMode, authUser?.id ?? null, Boolean(authError)]);
+  const canLoadProfiles = authReady && !authError && (authMode === 'local' || (authMode === 'supabase' && !!authUser));
+  const [profileData, setProfileData] = useState<{ scope: string; profiles: ProfileView[]; error: string | null }>(
+    () => ({ scope, profiles: [], error: null }),
+  );
+  const [selectedId, setProfileIdState] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
+  const selectedIdRef = useRef(selectedId);
+  const currentScope = useRef(scope);
+  const requestGeneration = useRef(0);
   const [health, setHealth] = useState<HealthView | null>(null);
-  const [profilesError, setProfilesError] = useState<string | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
 
-  const refreshProfiles = async () => {
+  // 在提交身份变更时就使旧请求失效；不能等到被动 effect 执行。
+  useLayoutEffect(() => {
+    currentScope.current = scope;
+    requestGeneration.current += 1;
+    return () => { requestGeneration.current += 1; };
+  }, [scope]);
+
+  const refreshProfiles = useCallback(async () => {
+    // 旧闭包和身份未知的公网访客都不能发起新的档案请求。
+    if (!canLoadProfiles || currentScope.current !== scope) return;
+    const generation = ++requestGeneration.current;
+    const isCurrent = () => currentScope.current === scope && requestGeneration.current === generation;
     try {
       const result = await api<{ profiles: ProfileView[] }>('/profiles');
-      setProfiles(result.profiles);
-      setProfilesError(null);
+      if (!isCurrent()) return;
+      setProfileData({ scope, profiles: result.profiles, error: null });
       /*
        * 不再自动选中第一个档案。
        *
@@ -52,18 +69,22 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
        * 也让首页无法呈现「从问题进入」的冷启动形态。
        * 只有本地保存的档案已经不存在时才退回「未选择档案」，并清掉过期记录。
        */
-      setProfileIdState((current) => {
-        if (!current) return null;
-        if (result.profiles.some((profile) => profile.id === current)) return current;
+      const selected = selectedIdRef.current;
+      if (selected && !result.profiles.some((profile) => profile.id === selected)) {
+        selectedIdRef.current = null;
+        setProfileIdState(null);
         try { localStorage.removeItem(STORAGE_KEY); } catch { /* 隐私模式：忽略 */ }
-        return null;
-      });
+      }
     } catch (reason) {
       // 记下来给界面显示，同时继续抛出：调用方的失败分支保持原样。
-      setProfilesError(formatError(reason));
+      if (isCurrent()) setProfileData((current) => ({
+        scope,
+        profiles: current.scope === scope ? current.profiles : [],
+        error: formatError(reason),
+      }));
       throw reason;
     }
-  };
+  }, [canLoadProfiles, scope]);
 
   useEffect(() => {
     /*
@@ -84,22 +105,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
      * 只是从「挂载时」挪到「bootstrap 落地时」——相差一个本机请求之内的时间。
      */
     if (!authReady) return;
-    const guestInPublicMode = authMode === 'supabase' && !authUser;
-    if (guestInPublicMode) {
-      setProfiles([]);
-      setProfilesError(null);
-    } else {
-      refreshProfiles().catch(() => {});
-    }
+    refreshProfiles().catch(() => {});
     api<HealthView>('/health')
       .then((value) => { setHealth(value); setHealthError(null); })
       .catch((reason) => setHealthError(formatError(reason)));
-  }, [authReady, identityKey, authMode, authUser]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authReady, refreshProfiles]);
 
-  const setProfileId = (id: string | null) => {
+  const setProfileId = useCallback((id: string | null) => {
+    if (!canLoadProfiles || currentScope.current !== scope) return;
+    selectedIdRef.current = id;
     setProfileIdState(id);
     if (id) localStorage.setItem(STORAGE_KEY, id); else localStorage.removeItem(STORAGE_KEY);
-  };
+  }, [canLoadProfiles, scope]);
+
+  // 渲染时也核对身份，避免新身份提交后、effect 清理之前露出上一人的数据。
+  const profiles = canLoadProfiles && profileData.scope === scope ? profileData.profiles : [];
+  const profilesError = canLoadProfiles && profileData.scope === scope ? profileData.error : null;
+  const profileId = profiles.some((profile) => profile.id === selectedId) ? selectedId : null;
 
   const value = useMemo(() => ({
     profiles,
@@ -110,7 +132,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     health,
     profilesError,
     healthError,
-  }), [profiles, profileId, health, profilesError, healthError]);
+  }), [profiles, profileId, setProfileId, refreshProfiles, health, profilesError, healthError]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }

@@ -14,7 +14,8 @@ mkdirSync('runtime/mcs-qa',{recursive:true});
 try {
  const context=await browser.newContext({viewport:{width:1536,height:1050},reducedMotion:'reduce'});
  const page=await context.newPage();watch(page);await page.goto(app.origin+'/mcs?view=objects');await ready(page);
- await level(page,1);assert.equal(await page.locator('[data-mcs-kind="object"]').count(),9);
+ await level(page,1);await page.waitForFunction(()=>document.querySelectorAll('[data-mcs-kind="object"]').length>0);
+ assert.equal(await page.locator('[data-mcs-kind="object"]').count(),9);
  assert.equal(await page.locator('.mcs-filters').count(),0);assert.equal(await page.locator('[data-mcs-relation]').count(),0);
  await page.screenshot({path:'runtime/mcs-qa/overview-desktop.png',fullPage:true});
  checks.push('nine topic entrances, closed filters, selected links default');
@@ -23,6 +24,7 @@ try {
  assert(await page.locator('.mcs-member-list').innerText().then(t=>t.includes('Jacobi')));
  await page.locator('.mcs-inspector').getByRole('button',{name:'关闭详情'}).click();
  await page.getByRole('combobox',{name:'显示层级'}).selectOption('2');await level(page,2);
+ await page.waitForFunction(() => document.querySelectorAll('[data-mcs-kind="object"]').length === 59);
  assert.equal(await page.locator('[data-mcs-kind="object"]').count(),59);
  assert(await page.locator('[data-mcs-relation]').count()>0,'object tier shows the background network before selection');
  assert.equal(await page.locator('[data-mcs-box="obj:tdg:gradient"]').count(),1);
@@ -33,7 +35,7 @@ try {
  checks.push('global object level, unique objects, cross-membership references and edge modes');
  await page.getByRole('button',{name:'回到概览',exact:true}).click();
  const search=page.getByRole('searchbox',{name:'搜索对象与公式'});await search.fill('obj:tdg:jacobian');
- await level(page,1);assert.equal(await page.locator('[data-mcs-box="obj:tdg:jacobian"]').count(),0);
+ await level(page,1);await page.waitForFunction(() => !document.querySelector('[data-mcs-box="obj:tdg:jacobian"]'));assert.equal(await page.locator('[data-mcs-box="obj:tdg:jacobian"]').count(),0);
  await page.locator('.mcs-search-results button').click();await level(page,2);
  await page.locator('[data-mcs-box="obj:tdg:jacobian"]').waitFor();
  await search.fill('');await page.locator('.mcs-inspector').getByRole('button',{name:'聚焦对象',exact:true}).click();await level(page,3);

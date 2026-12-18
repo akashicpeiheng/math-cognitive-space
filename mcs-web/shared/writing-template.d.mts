@@ -5,7 +5,7 @@ export type Applicability = 'applicable' | 'na' | 'deferred' | 'unknown';
 export type WritingDepth = 'core' | 'deep';
 export interface LocalizedText { zh: string; en: string }
 export interface TemplateSection { id: string; title: LocalizedText; purpose: LocalizedText; questions: LocalizedText[]; starter: LocalizedText; example: LocalizedText; pitfall: LocalizedText; checks: LocalizedText[]; aliases?: string[] }
-export interface TemplateDefinition { id: string; version: string; sections: TemplateSection[]; variants: typeof WRITING_TYPES; rules: LocalizedText; coreSections: string[] }
+export interface TemplateDefinition { id: string; version: string; sections: TemplateSection[]; variants: typeof WRITING_TYPES; typeSections: Readonly<Record<WritingType, string[]>>; rules: LocalizedText; coreSections: string[] }
 export const TEMPLATE_ID: string;
 export const TEMPLATE_VERSION: string;
 export const LEGACY_TEMPLATE_IDS: readonly string[];
@@ -21,6 +21,9 @@ export const WRITING_TYPES: Array<{ id: WritingType; title: LocalizedText; focus
 export const WRITING_SECTIONS: TemplateSection[];
 export const WRITING_STATUSES: WritingStatus[];
 export const CORE_SECTIONS: string[];
+export const TYPE_SECTIONS: Readonly<Record<WritingType, string[]>>;
+export interface NodeTypePlan { type: WritingType; roles: string[]; depth: WritingDepth; extra: string[]; sections: TemplateSection[]; applicability: Record<string, Applicability> }
+export function nodeTypePlan(type?: string, depth?: WritingDepth): NodeTypePlan;
 export const APPLICABILITIES: Applicability[];
 export const APPLICABILITY_LABELS: Record<Applicability, LocalizedText>;
 export const DEPTH_LABELS: Record<WritingDepth, LocalizedText>;

@@ -156,44 +156,38 @@ export const DESIGN_VALUES = [
   },
   {
     id: 'home-veil',
-    label: '首页白雾半径 58%×52%、78% 归零；浮现 720ms / 错位 60ms',
-    display: '白雾 60% × 56%（中心 50% 46%）→ 78% 处不透明度归零；正文浮现 720ms；条目错位步长 60ms',
+    label: '首页正文柔光',
+    display: '白雾 60% × 56%（中心 50% 46%），78% 处不透明度归零',
     kind: 'design',
     source: '第四十九轮（2026-10 重测）',
-    where: 'web/src/styles.css 的 .home-story-act-copy 与 .home-story-point 的 animation-delay',
-    note: '原表写 58%×52%，实测样式是 60%×56%（A3 那一轮改过），2026-10 更正为实测值。'
-      + '2026-10-12：第二条检查从「定长窗口」改成 `css-block`（在规则的声明块里匹配）——'
-      + '原先往规则里加一段注释就会让它失败，实测选择器到声明之间长到 423 字、窗口只有 400。',
+    where: 'web/src/styles.css 的 .home-story-act-copy',
+    note: '柔光把正文与满幅背景隔开，正文保持静态可读。',
     docKeyword: '白雾 60% × 56%',
     docForbidden: ['58%×52%'],
     checks: [
-      { type: 'css', file: 'web/src/styles.css', pattern: 'radial-gradient\\((\\d+)% (\\d+)% at 50% 46%', equals: '60x56' },
-      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story-act-copy', pattern: 'animation: home-copy-emerge (\\d+)ms', equals: '720' },
-      { type: 'source', file: 'web/src/pages/NetworkPage.tsx', pattern: 'PICK_HOLD_MS' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story-act-copy', pattern: 'radial-gradient\\((\\d+)% (\\d+)% at 50% 46%', equals: '60x56' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story-act-copy', pattern: 'rgba\\(255, 255, 255, 0\\) (\\d+)%', equals: '78' },
     ],
   },
   {
     id: 'home-layout',
-    label: '首页版心 46rem、形状让位 ±12%、文字 ±4%、标签 22 单位',
-    display: '版心 46rem · 形状让位 ±12%（漂移 ±7%）· 文字层让位 ±2%（漂移 ±1%）· 标签字号 22px（文字层）',
+    label: '首页正文版心、图文边带与关键词字号',
+    display: '正文 46rem · 单侧最小边带 11rem · 关键词字号至少 14px',
     kind: 'design',
-    source: '第五十、五十一轮；文字让位与带宽见 A3-17（第五十六轮）',
-    where: 'web/src/styles.css 的 .home-story-copy-stage / .home-story-visual-layer / .home-story-label-layer',
-    note: '原表写「文字 ±4%」，A3-17 把文字层的场景收到 108% 并把位移压到 ±2%（1440 下 2% ≈ 23px），'
-      + '2026-10 更正为实测值。版心 46rem、形状 ±12%、标签 22px 三项未变。',
-    docKeyword: '文字让位 ±2%',
-    docForbidden: ['文字 ±4%'],
+    source: '第五十、五十一轮（正文版心），2026-12-04 首页六幕优化（边带和关键词）',
+    where: 'web/src/styles.css 的 .home-story 与 .home-story-annotation-label',
+    note: '边带宽计入两侧留白和图文组位移。主栏不足以容纳正文和两侧边带时，切到紧凑版。',
+    docKeyword: '单侧最小边带 11rem',
     checks: [
-      { type: 'css', file: 'web/src/styles.css', pattern: '\\.home-story-copy-stage \\{[\\s\\S]{0,200}?width: min\\(100%, (46)rem\\)', equals: '46' },
-      { type: 'source', file: 'web/src/styles.css', pattern: "\\.home-story-visual-layer\\[data-scene-side='left'\\] \\.home-story-scene \\{\\s*transform: translate\\(-50%, -50%\\) translateX\\(-12%\\)" },
-      { type: 'css', file: 'web/src/styles.css', pattern: "\\.home-story-label-layer\\[data-scene-side='left'\\] \\.home-story-scene \\{[\\s\\S]{0,120}?translateX\\(-(\\d+)%\\)", equals: '2' },
-      { type: 'css', file: 'web/src/styles.css', pattern: '\\.home-story-label-layer \\.home-story-scene text \\{ opacity: 0\\.95; font-size: (\\d+)px', equals: '22' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story', pattern: '--home-story-copy-width: (\\d+)rem', equals: '46' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story', pattern: '--home-story-side-min: (\\d+)rem', equals: '11' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.home-story-annotation-label', pattern: 'font-size: clamp\\(max\\((\\d+)px', equals: '14' },
     ],
   },
   {
     id: 'ambient-motion',
     label: '漂移周期 26s、呼吸 1.5s / 2.8s、徽标点 2.4s',
-    display: '图形 / 文字漂移 26s · 拾取呼吸 1.5s · 导览呼吸 2.8s · 徽标脉冲 2.4s',
+    display: '背景几何漂移 26s · 拾取呼吸 1.5s · 导览呼吸 2.8s · 徽标脉冲 2.4s',
     kind: 'design',
     source: '第四十四、四十五轮',
     where: 'web/src/styles.css 的 @keyframes 使用处',
@@ -344,6 +338,70 @@ export const DESIGN_VALUES = [
       { type: 'module', file: 'web/src/scale-network.ts', export: 'SCALE_CARD_PX', path: ['molecule', 'w'], equals: 160 },
       { type: 'module', file: 'web/src/scale-network.ts', export: 'SCALE_CARD_PX', path: ['unit', 'w'], equals: 196 },
       { type: 'module', file: 'web/src/scale-network.ts', export: 'SCALE_CARD_PX', path: ['topic', 'w'], equals: 224 },
+    ],
+  },
+  {
+    id: 'layout-breakpoints',
+    label: '断点阶梯 480 / 640 / 700 / 860 / 1120 / 1200',
+    display: '480 小屏 · 640 手机（地图竖排 / 写作抽屉 / 顶栏一行）· 700 列表筛选收起 · '
+      + '860 **主断点**（外壳换版）· 1120 两栏阅读收起 · 1200 首页舞台换自然滚动',
+    kind: 'design',
+    source: '第一百一十二轮（2026-12-04，屏幕适配）',
+    where: 'web/src/breakpoints.ts 的 BREAKPOINT；样式表的媒体查询字面量清单在 tests/responsive.test.mjs',
+    note: '取值不是新定的，全部照现状登记：860 是「侧栏变抽屉（顶栏菜单打开）、画布变 46vh 卡片」那条主断点；'
+      + '640 管 MCS 地图竖排、写作页抽屉与顶栏一行；700 是列表页筛选栏；1200 是首页固定舞台换成自然滚动。'
+      + '组件侧原先五处各写一遍（Layout / PlanPage / NetworkPage / McsApplied / McsAtlas），改一处就会有一处不跟，'
+      + '本轮收进一个模块；CSS 的 `@media` 不能吃变量，字面量清单由 `tests/responsive.test.mjs` 守成闭集，'
+      + '新增档位必须同时改那份清单与 `docs/屏幕适配.md`。',
+    docKeyword: '断点阶梯 480 / 640 / 700 / 860 / 1120 / 1200',
+    checks: [
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['phoneSmall'], equals: 480 },
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['phone'], equals: 640 },
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['compact'], equals: 700 },
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['tablet'], equals: 860 },
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['laptop'], equals: 1120 },
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'BREAKPOINT', path: ['stage'], equals: 1200 },
+      { type: 'source', file: 'web/src/components/Layout.tsx', pattern: 'mediaMax\\(BREAKPOINT\\.tablet\\)' },
+      { type: 'source', file: 'web/src/components/Layout.tsx', pattern: 'useMediaQuery\\(NARROW_QUERY\\)' },
+    ],
+  },
+  {
+    id: 'content-max-width',
+    label: '正文版心 1500px 居中',
+    display: '正文与页脚 1500px · 视口 >1500px 时在主列内居中 · 画布页（`/network`、`/mcs`）与首页叙事舞台铺满主列',
+    kind: 'design',
+    source: '第一百一十二轮（2026-12-04，屏幕适配）；首页例外见第一百一十三轮',
+    where: 'web/src/breakpoints.ts 的 CONTENT_MAX_WIDTH_PX；web/src/styles.css 的 `.workspace:not(.is-network)`、`.workspace.is-network`、`.workspace.is-home` 与 `.site-footer`',
+    note: '1500px 是本来就有的版心，本轮补三件事：① 正文页**居中**——`.workspace` 是 `width:100%` + `max-width:1500px` 的块，'
+      + '原先左贴侧栏，3440px 上右缘之后空出 1682px（实测）；② 画布页**铺满**——`/mcs` 早在 `mcs-space.css` 写了 `max-width:none`，'
+      + '`/network` 没写，2560px 下画布只有 1500 宽、右侧空 802px（实测），现在两页同一条规则；'
+      + '③ 首页**铺满**——索引页不是阅读页，2420px 下版心让舞台只剩 1468px、两边各 331px 黑带（用户截图指出），'
+      + '改由 `.workspace.is-home` 去掉版心，正文列仍 46rem。悬浮框仍夹在画布内，首页四周带由 `measureBand()` 按真实舞台宽重算。',
+    docKeyword: '正文版心 1500px 居中',
+    checks: [
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'CONTENT_MAX_WIDTH_PX', equals: 1500 },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.workspace:not(.is-network)', pattern: 'margin-inline: (auto)', equals: 'auto' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.workspace.is-network', pattern: 'max-width: (none)', equals: 'none' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.workspace.is-home', pattern: 'max-width: (none)', equals: 'none' },
+    ],
+  },
+  {
+    id: 'touch-target',
+    label: '窄屏外壳控件 44px',
+    display: '语言切换 / 视图切换 / 顶栏下拉 / 导航项 / 折叠键 ≥44px（画布内部工具条不在此列）',
+    kind: 'design',
+    source: '第一百一十二轮（2026-12-04，屏幕适配）',
+    where: 'web/src/breakpoints.ts 的 TOUCH_TARGET_PX；web/src/styles.css 的 `@media (max-width: 860px), (pointer: coarse)` 块',
+    note: 'README 早就写着「窄屏主要控件 44px」，但当时只有 `button, .button` 那条通例：'
+      + '`.locale-option`（34px）与 `.mcs-view-switch button`（30px）是类选择器，优先级压过元素选择器；'
+      + '顶栏下拉（30–33px）、导航项（40px）、折叠键（32px）则根本没被覆盖。'
+      + '本轮按类选择器补齐，并用 `tests/responsive-page.mjs` 在 390px 触屏上下文里逐项量。'
+      + '画布内部工具条是刻意的密集档（地图界面），不纳入 44px，已在 `docs/屏幕适配.md` 写明。',
+    docKeyword: '窄屏外壳控件 44px',
+    checks: [
+      { type: 'module', file: 'web/src/breakpoints.ts', export: 'TOUCH_TARGET_PX', equals: 44 },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.locale-option', pattern: 'min-height: (44)px', equals: '44' },
+      { type: 'css-block', file: 'web/src/styles.css', selector: '.sidebar-toggle', pattern: 'min-height: (44)px', equals: '44' },
     ],
   },
 ];

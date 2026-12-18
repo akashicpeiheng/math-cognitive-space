@@ -162,7 +162,7 @@ export const INTRO_ENTRIES = [
   { to: '/nodes', label: '按对象读：数学对象', note: '可按案例、学科、构造类型筛（节点数见下方规模栏）' },
   { to: '/network', label: '按结构读：组建网络', note: '力导向图，关系按硬度加权；右键可移出节点' },
   { to: '/plan', label: '按路线读：学习路线', note: '给出候选路线与它用的假设' },
-  { to: '/lab', label: '按证据读：研究台', note: '覆盖清单、局部化算子与证据重放；给复核用' },
+  { to: '/lab', label: '前沿研究', note: '从一个定义出发，沿依赖追查改动，检验猜想与反例' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -439,7 +439,7 @@ export const INTRO_ENTRIES_EN = [
   { to: '/nodes', label: 'Read by object: mathematical objects', note: '112 nodes, filterable by case, discipline and construct type' },
   { to: '/network', label: 'Read by structure: build a network', note: 'force-directed graph, relations weighted by hardness; right-click removes a node' },
   { to: '/plan', label: 'Read by route: learning routes', note: 'gives candidate routes together with the assumptions they use' },
-  { to: '/lab', label: 'Read by evidence: research workbench', note: 'coverage list, localization operators and evidence replay; meant for checking' },
+  { to: '/lab', label: 'Research lab', note: 'Vary a definition, trace its effects and test conjectures against examples' },
 ];
 
 /** 数学学习方法论（英文）：条目顺序与 `METHOD_CORE` 一一对应。 */

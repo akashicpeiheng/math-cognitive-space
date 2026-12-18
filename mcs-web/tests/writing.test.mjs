@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WRITING_SECTIONS, WRITING_TYPES, TEMPLATE_VERSION, buildWritingPrompt, validateWritingTemplate } from '../shared/writing-template.mjs';
+import { WRITING_SECTIONS, WRITING_TYPES, TEMPLATE_VERSION, buildWritingPrompt, validateWritingTemplate, nodeTypePlan, TYPE_SECTIONS, CORE_SECTIONS } from '../shared/writing-template.mjs';
 import { createWritingDocument, documentMetadata, updateDocumentMetadata, locateWritingSections, replaceWritingSection, supplementWritingDocument, writingChecks, writingCoverage, invalidateChangedReviews } from '../shared/writing-document.mjs';
 import { checkWritingArtifacts } from '../scripts/writing-templates.mjs';
 import { WRITING_SAMPLES } from '../data/writing-samples.mjs';
@@ -163,4 +163,34 @@ test('independent finite checks reproduce error estimates and substitution scale
     if (x === 0.25) assert.ok(Math.abs(derivative - Math.cos(x * x)) > 0.1);
   }
   // These are finite numerical checks, not epsilon proofs or a historical audit.
+});
+
+test('node type plans: core obligations always in, type-specific sections on demand', () => {
+  const ids = new Set(WRITING_SECTIONS.map(s => s.id));
+  for (const kind of WRITING_TYPES) {
+    const plan = nodeTypePlan(kind.id);
+    assert.equal(plan.type, kind.id);
+    for (const core of CORE_SECTIONS) assert.equal(plan.applicability[core], 'applicable', `${kind.id} must keep core ${core}`);
+    for (const extra of TYPE_SECTIONS[kind.id]) {
+      assert.ok(ids.has(extra), `${kind.id} lists unknown section ${extra}`);
+      assert.equal(plan.applicability[extra], 'applicable');
+    }
+    for (const section of WRITING_SECTIONS) assert.equal(plan.applicability[section.id] === 'applicable', plan.sections.some(s => s.id === section.id));
+    // Deep mode keeps every section; type mode never claims a section twice.
+    assert.equal(nodeTypePlan(kind.id, 'deep').sections.length, WRITING_SECTIONS.length);
+    for (const core of CORE_SECTIONS) assert.ok(!TYPE_SECTIONS[kind.id].includes(core));
+  }
+  assert.deepEqual(TYPE_SECTIONS.definition, ['intuition', 'connections']);
+  assert.deepEqual(TYPE_SECTIONS.theorem, ['argument', 'applications']);
+  // The prompt itself must change with the type: obligations, chosen sections and the omission notice.
+  const theorem = buildWritingPrompt({ type: 'theorem', locale: 'zh', applicability: nodeTypePlan('theorem').applicability });
+  const definition = buildWritingPrompt({ type: 'definition', locale: 'zh', applicability: nodeTypePlan('definition').applicability });
+  assert.match(theorem, /写清量词、背景、联合假设与结论/); assert.match(theorem, /论证、证明或解题/);
+  assert.match(definition, /分析每个条件的作用/); assert.match(definition, /直觉/);
+  assert.doesNotMatch(theorem, /分析每个条件的作用/); assert.doesNotMatch(definition, /写清量词、背景、联合假设与结论/);
+  assert.match(definition, /本篇省略/); assert.doesNotMatch(buildWritingPrompt({ type: 'definition', depth: 'deep', locale: 'zh' }), /本篇省略/);
+  // Unknown types degrade to the generic obligation instead of failing.
+  assert.equal(nodeTypePlan('nope').type, 'nope');
+  assert.deepEqual(nodeTypePlan('nope').sections.map(s => s.id), CORE_SECTIONS);
+  assert.match(buildWritingPrompt({ type: 'nope', locale: 'zh' }), /尚无完整的专用检查/);
 });

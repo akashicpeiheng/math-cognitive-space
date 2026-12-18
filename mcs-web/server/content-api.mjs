@@ -6,14 +6,26 @@ import { join } from 'node:path';
 import { correspondenceInput,correspondenceState } from '../shared/content-evidence.mjs';
 import { contentMaster } from './master-view.mjs';
 import {contentNetwork,contentVersions} from '../core/content-case.mjs';
+import { buildExplore } from '../core/mcs-explore.mjs';
 import { buildMcsView } from '../core/mcs-view.mjs';
 const versions=l=>({objectVersion:l.objectVersion,learningVersion:l.learningVersion,contentLocale:'zh'});
 const notFound=id=>new McsError(CODES.UNKNOWN_NODE,`文档不存在：${id}`,404);
 export function registerContentApi({route,config}) {
   const library=()=>loadContentLibrary(join(config.repoRoot,'mcs-content'));
+  // Only the compiled, active M layer crosses this boundary. Personal branches
+  // and incomplete drafts have no public read, write or sync endpoint.
+  route('GET',/^\/api\/v2\/research\/library$/,async()=>{
+    const {objectVersion, objects, relations}=library();
+    return {objectVersion,objects,relations:relations.filter(r=>r.layer==='M')};
+  });
   // MCS is a Chinese content projection. Use this request's canonical snapshot
   // for note labels as well, independent of the UI locale.
   route('GET',/^\/api\/v2\/ontology\/mcs-view$/,async({sourceOntology,ontology})=>buildMcsView(library(),JSON.parse(readFileSync(join(config.repoRoot,'mcs-content/cases/topology-dg.json'),'utf8')),sourceOntology??ontology));
+  route('GET',/^\/api\/v2\/ontology\/mcs-explore$/,async({sourceOntology,ontology})=>{
+    const l=library(),source=sourceOntology??ontology;
+    const view=buildMcsView(l,JSON.parse(readFileSync(join(config.repoRoot,'mcs-content/cases/topology-dg.json'),'utf8')),source);
+    return buildExplore(l,view,source,ontology);
+  });
   route('GET',/^\/api\/v2\/content-cases$/,async()=>({cases:[{id:'topology-dg',title:'拓扑—微分几何',contentLocale:'zh',...contentVersions(library())}]}));
   route('GET',/^\/api\/v2\/ontology\/object-network$/,async()=>contentNetwork(library(),'M'));
   route('GET',/^\/api\/v2\/learning\/network$/,async()=>contentNetwork(library(),'L'));

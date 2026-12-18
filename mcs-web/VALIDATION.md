@@ -1,5 +1,246 @@
 # MCS Web 验收记录
 
+## 第一百一十九轮　侧栏交互系统重建（2026-12-15，本机）
+
+侧栏从整块滚动的链接列改成有明确状态的导航系统：桌面固定品牌/开关与署名，导航区独立滚动，当前项自动进入视野并由滑动指示条标记；折叠为 84px 图标轨时所有链接有可访问名称，悬停或键盘聚焦显示说明气泡；右缘拖柄可调整展开宽度（默认 258px，范围 224–360px，且不超过视口 36%），支持指针拖动、方向键（`Shift` 步长 32）、`Home`/`End`、双击复位并记住；`Ctrl+\` / `⌘+\` 切换。窄屏改由顶栏菜单按钮打开原生 `<dialog>` 抽屉：焦点落当前项、Tab 约束在面板内、背景滚动锁定、关闭后焦点归还；点遮罩、关闭键、导航项、`Escape`、路由变化或跨回桌面均关闭。辅助导航按「使用指南 / 内容与工具 / 站点」分组，主导航六项与全部 href 不变；加入「跳到正文」入口。画布页桌面端保持原有默认收起的覆盖浮层且不提供宽度拖柄，`explore.css` 只作用于 `.app-shell > .sidebar`。偏好只写本机 localStorage（保留 `mcs-sidebar-collapsed-v1`，新增 `mcs-sidebar-width-v1`），不写 E、不调用接口。
+
+| 检查 | 结果 |
+| --- | --- |
+| 侧栏纯函数 | `node tests/sidebar.test.mjs`：4 项通过（常量与样式表一致、视口夹取、偏好解析与异常存储、快捷键判据） |
+| 侧栏浏览器 | `node tests/sidebar-page.mjs`：40 项通过。1440×600 / 1440×900 / 900×700：固定头尾与独立滚动、当前项滚入、折叠与恢复、图标轨可访问名且无原生 title、说明气泡与 Escape、拖柄键盘/指针/双击复位、折叠保宽、刷新持久化、快捷键与输入框放行、视口上限夹取；390×844 / 320×640：菜单按钮 ≥44px、顶栏 ≤120px、原生模态、焦点约束与归还、滚动锁、遮罩/关闭键/Esc/导航/跨回桌面关闭、触控目标与面板宽度、无横向溢出；另有深色与减少动态效果用例、`/network` 桌面端覆盖浮层用例 |
+| 既有回归 | `browser.mjs`（首个 Tab 改为先校验「跳到正文」再校验品牌）、`responsive-page.mjs`、`network-fullbleed.mjs`、`manual-page.mjs`、`tutor-page.mjs`、`research-maintenance.mjs`、`i18n-en.mjs`、`home-narrative.mjs`、`prompts-layout-qa.mjs`、`dark-mode-page.mjs`、`motion-coverage.mjs`、`responsive.test.mjs`、`theme-tokens.test.mjs` 全部通过 |
+| 构建与体检 | `npm run build`、`npm run check:i18n` 通过；`MCS_WEB_PYTHON=python3 npm run check` 通过。本机没有 `python` 命令时直接 `npm run check` 会在证书重放阶段报 `spawn python ENOENT`（环境缺少命令，不是代码失败；设变量后通过） |
+| 全站测试 | 因下述三处采样/环境问题使用 `MCS_WEB_TEST_FROM` 分阶段续跑，125 个阶段全部通过：先跑至「多尺度画布…」；修好该步后从「同话题宽箭头…」续跑到「发现引擎」；用临时 `python`→`python3` 的 PATH 别名补跑 `relation-engine` 后从「发现引擎」续跑到「领域内核」；把断点来源登记改到新的 `useMediaQuery(NARROW_QUERY)` / `mediaMax(BREAKPOINT.tablet)` 后从「领域内核」续跑到「移动端双指缩放」；补等待后从「方法库」续跑至末尾。最终两处小改（侧栏键盘从可见宽度继续缩、侧栏测试新增 2 项）另用 `npm run build`、`node tests/sidebar-page.mjs`（40 项）、`node tests/sidebar.test.mjs`、`tests/design-values.test.mjs`、`tests/theme-tokens.test.mjs` 复验 |
+| 采样/环境修正 | 未改画布与缩放实现，只补测试等待：`tests/mcs-page-modern.mjs` 在固定 350ms 后偶发数到 0 个对象节点，改为等节点出现再断言 9 个；`tests/network-pinch.mjs` 的最后一次 `touchMove` 可能晚于固定 35ms 采样，改为等相机缩到目标附近再断言（延迟 100ms 复测确认产品状态一致） |
+| 配套登记 | `data/design-values.mjs` 的 860 断点源码检查改为 `mediaMax(BREAKPOINT.tablet)` + `useMediaQuery(NARROW_QUERY)`；`tests/theme-tokens.test.mjs` 登记 `.sidebar-drawer::backdrop` 的黑色遮罩字面量（与既有对话框遮罩同口径）；`tests/run-all.mjs` 新增两侧栏测试阶段 |
+| 已知边界 | 浏览器验收仅本机 Chromium 自动化；iOS Safari、Firefox 与真机未验（尤其 iOS 的滚动锁与抽屉焦点）；抽屉未做滑动手势与跨标签页偏好同步；说明气泡是视觉镜像，链接的可访问名来自 `aria-label` 与可见标签；未部署到公网 |
+
+## 第一百一十八轮　数学笔记提示词与主问题（2026-12-12，本机）
+
+普通笔记工作台增加可选的「我想弄懂」。19 种类型分别处理讲解目标、精确表述与论证，15 章区分简写与深入讲解。单章、审校、证明与直觉任务有独立写作要求。「写作指南」可复制[具体对象类数学笔记独立提示词](web/src/prompts/具体对象类数学笔记提示词.md)。[李代数教学样稿](docs/writing/从交换次序到雅可比恒等式.md)演示了提出问题、修改表达、证明与反例的关系。未更改个人模板、公共内容库或共享协议。已于 2026-12-12 13:06 部署到正式站。
+
+| 检查 | 结果 |
+| --- | --- |
+| 同输入对照 | 定义、李代数、通用读者、材料和疑问留空。最小核心 775 字符，深度长文 2,515 字符，默认七段各 374 到 793 字符。深度版改为按章提供详细指导，上一轮 829 字符的结果只适用于旧版 |
+| 工作台与样稿 | 提示词页面、15 组浏览器布局和 49 项单元测试通过。另在 1225、390、320 像素宽度用具体疑问实测，核对中英文切换、整篇预览及七次逐段复制。独立稿的剪贴板文本与源文件一致，忽略文件末尾换行。未向外部模型发送输入，未做多模型效果对比 |
+| 数学示例 | KaTeX 解析 86 处公式。直接计算矩阵主例、三维反例，并核对二阶矩阵单位的 64 组有序三元组。一般结论见文内推导，有限核对不作一般证明 |
+| 工程检查 | `npm run build`、`npm run check`、`npm run templates:check`、`npm run check:i18n` 及贡献页专项通过。构建仍有大分块提示，Lean 重放仍待核对封存 |
+| 全站测试 | `npm test` 未通过。一次停在地图切换 `tests/mcs-view-switch-page.mjs:38`，复跑该项通过，仍停在 `tests/mcs-atlas-crossings-page.mjs:91` 的英文手机地图点击遮挡。后续阶段未完整执行。最后将疑问框改为多行后已重新构建、体检并复跑页面、布局及相关单测 |
+| 生产上线 | `_ops/releases/prompts-craft-20261212` 部署到 `/opt/mcs-releases/prompts-craft-20261212`；入口 `index-BLrYzMNj.js` / `index-C3wA8uaU.css`；`DEPLOY_OK`，服务 `active`，健康检查 `ok:true`，本体版本未变 |
+| 生产核对 | 磁盘、应用和 nginx 三处入口哈希与本地相同；`/`、`/prompts`、`/en/prompts` 均 200；线上提示词分块含「我想弄懂」「写下疑问」「具体对象类数学笔记」；17 个源码文件哈希一致 |
+
+本机输入快照、校验摘要、构建和浏览器日志、样稿检查脚本与截图位于 `runtime/prompts-craft-20261212/`。
+
+## 第一百一十七轮　提示词选章与分段写作（2026-12-12，本机）
+
+普通笔记任务改用外部 AI 能直接读懂的写作指令。多章任务支持「已选 / 未选」、恢复推荐与逐段复制。各段按讲解顺序分组，精确内容和论证分别成段。材料随第一段发送，后续需要同一对话的上下文。本轮未修改共享模板、正式内容或服务端，未部署。上一轮输出逐字对照结论只适用于上一版。
+
+| 检查 | 结果 |
+| --- | --- |
+| 同输入对照 | 「按节点类型起草」选定义、深度长文，数学对象为李代数，读者背景为通用，材料留空。15 章整篇提示词从 5,038 字符减至 829 字符。默认分 7 段，各段 257 到 337 字符。这是提示词长度，未测外部模型的输出质量 |
+| `node tests/prompts-page.mjs` | 通过。19 种类型 × 2 档篇幅 × 2 种语言 × 3 档分段上限，分段拼合后的章节与整篇同序且无遗漏。6 种多章任务可单独选用 15 章中的任一章。浏览器核对增删、全空保护、切换与恢复、首段材料、逐段复制、导入及手机操作 |
+| `node tests/prompts-layout-qa.mjs` | 通过。15 组布局，含 1225 × 1261 深色、320 窄屏、英文与 200% 文字，37 张截图。另在 3784 端口核对万字符材料、连续键盘换段、切换语言、章名高亮滚动及关闭后新开空白标签。使用 Chromium 模拟设备，未测实体手机和浏览器还原已关闭标签页 |
+| 构建与相邻功能 | `npm run build`、`npm run check`、`npm run templates:check`、`npm run check:i18n`、写作页和贡献页浏览器检查通过。写作、模板和响应式契约单测 49 项通过。构建仍提示大分块，体检仍提示 Lean 封存待核对 |
+| `npm test` | 未通过。英文数学地图手机触控测试 `tests/mcs-atlas-crossings-page.mjs:91` 中，Discrete mathematics 面包屑挡住 Graph algorithms & combinatorial computation。上一轮保留的旧版复现日志中也有同一遮挡。后续全站阶段没有执行 |
+
+本机原文件、截图、校验摘要与运行日志存放在 `runtime/prompts-rounds-20261212/`。
+
+## 第一百一十六轮　提示词工作台（2026-12-12，本机）
+
+中英文提示词页改用按需加载的任务选择器、分任务表单和只读全文。桌面双栏，窄屏用底栏切换配置和预览。保留 18 项任务，其中「资料的 MCS 化」待编写。页面直接调用共享生成器，未改动数学模板、个人笔记或服务端接口。材料只在本机处理，正常暂存范围为当前标签页、用户及档案。本轮未部署。
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm run build`、`npm run check`、`npm run templates:check`、`npm run check:i18n` | 通过。Vite 仍提示有大于 500 kB 的分块。体检提示 Lean 需重新核对封存，未据此认定重放成功。既有中英文内容覆盖缺口仍在 |
+| `node tests/prompts-page.mjs` | 通过。含检索与键盘、类型及篇幅、文件追加及错误、预览定位、复制及失败回退、刷新、账号和档案隔离、存储禁用及配额不足 |
+| 输出对照 | 对 2026-12-11 的 `prompts-types-20261211` 发布包读取空输入预览，逐一对比默认条目、19 种角色 × 2 档篇幅、15 个章节和两类形式任务 × 5 个尺度。中英文各 80 组字符串完全相同，部分组合与默认值重复 |
+| `node tests/prompts-layout-qa.mjs`、`node tests/responsive-page.mjs` | 通过。全站矩阵已含 `/prompts`，共 10 路由 × 7 档。中文默认复制按钮顶边在 1440×900 由 818px 移至 173px，在 390×844 由 1100px 移至 786px。中英文、深浅色、侧栏折叠、200% 文字与窄屏均做了浏览器检查 |
+| 邻接功能 | 写作、适配、模板、屏幕契约、设计取值与双语核心 83 项单元测试通过。写作页、贡献页和英文站浏览器检查通过 |
+| `npm test` | 未通过。最新构建在 `tests/mcs-atlas-crossings-page.mjs:91` 的英文手机地图触控操作超时。Discrete mathematics 面包屑挡住了 Graph algorithms & combinatorial computation。上一版发布包复现相同遮挡。后续阶段未在该次全量运行中执行，相关专项已单独检查 |
+
+截图、原文件副本、校验摘要及运行日志位于本机 `runtime/prompts-redesign-20261212/`。浏览器结果来自 Chromium 自动化，未实测实体手机键盘和浏览器关闭后恢复会话的差异。
+
+## 第一百一十五轮：提示词页按节点类型一键适配（2026-12-11）
+
+**要求**（用户原话）：「优化提示此页面，让用户在选择拿节点提示词的时候，选好节点类型之后（定义定理公理等）就可以一键适配出来一段提示词，适当情况下可以直接沿用以下路径的内容 `E:\MCS\MCS_vault\MCS\template`」。
+
+### 1. 做了什么
+
+| 子系统 | 内容 |
+| --- | --- |
+| 单一来源 | `shared/writing-template.mjs` 增 `TYPE_SECTIONS`（类型 → 核心四项之外的额外章节）与 `nodeTypePlan(type, depth)`（角色、深浅档、选中章节、可直接交给 `buildWritingPrompt` 的适用性表）；`validateWritingTemplate()` 增三条结构检查 |
+| 类型声明 | `shared/writing-template.d.mts` 同步新导出，`tsc --noEmit` 守住页面调用 |
+| 页面 | `/prompts` 新增「按节点类型起草」：先选**节点类型**（定义、定理、公理、性质、推论、例、反例、构造、问题……），再选**篇幅**（最小核心＋按需展开 / 深度长文），提示词按该类型的写作义务与要展开的章节现算，选择下方实时显示「这类怎么写 / 写完自检 / 一并选中的章节」，复制即用 |
+| 原本待编写 | 6 条占位条目改为真实生成（局部技巧、核心问题、定义的动机、证明思路、条件与反例、直觉）；只有「资料的 MCS 化」仍标待编写 |
+| 沿用 template 目录 | 写作分类下新增折叠项「节点 AI 写作提示词（含角色模块）」，内容由 `renderAiGuide()` 生成，与 `MCS_vault/MCS/template/MCS节点AI写作提示词.md` 同源；T0–T7 六张类型卡与两份旧模板已标 `mcs-legacy-entry`，按 AGENTS.md 仅供追溯，**未接进生成**（其中「逐条件强制反例」等旧规则与现行协议冲突） |
+| 样式与验收 | `prompts.css` 增类型信息块样式；`tests/writing.test.mjs` 增「node type plans」单元用例；`tests/prompts-page.mjs` 增类型切换/深浅档/复制一致断言；新增 `tests/prompts-layout-qa.mjs` 出截图与结构事实（不进 `run-all`）；`README.md` 补一段约定说明 |
+
+### 2. 结果
+
+| 检查 | 结果 | 日志/入口 |
+| --- | --- | --- |
+| 构建 | 通过；入口 `index-ByhcWWpq.js` / `index-QsHX2hia.css`，重建两次哈希一致 | `_ops/tmp/build-20261211.log` |
+| doctor / templates:check | 全部通过（未改渲染器，vault 文档未重生成） | `npm run check`、`npm run templates:check` |
+| 类型计划单元测试 | 逐类型核对：核心四项恒在、额外章节存在且不重复核心、深读档 = 全章节、定义与定理互不含对方义务句、省略声明只在按类型档出现 | `node --test tests/writing.test.mjs` |
+| 提示词页 | 通过（类型切换后全文不同、定理含「论证、证明或解题」而定义不含、复制等于当前全文、深读档无「本篇省略」、提示块随选择更新） | `node tests/prompts-page.mjs` |
+| 创作页 / 贡献页 / 中英 / 设计取值 / 屏幕适配 / 英文站 | 全部通过 | 对应套件，见部署记录 §3 |
+| 版式自查 | 1440 / 390 / 英文三档无横向溢出、无控制台错误；四种类型的「一并选中的章节」逐档核对 | `tests/prompts-layout-qa.mjs`、`runtime/prompts-qa/*.png` |
+| 生产上线 | `_ops/releases/prompts-types-20261211` → `/opt/mcs-releases/prompts-types-20261211`；`DEPLOY_OK`；磁盘/应用/nginx 三处哈希与本地相同；线上 JS 含「按节点类型起草」等特性字符串；`/api/v2/health` `ok:true`、本体版本未变 | `_ops/records/prompts-types-20261211-deploy-record.md` |
+
+### 3. 未验证 / 未声称
+
+- 生产浏览器实测仍受本机到目标机的 TLS 路径限制未做，页面证据来自「同一构建产物在本机 Chromium 的截图与六套验收」＋「服务端与 nginx 取回的入口哈希」；真机未测。
+- 类型 → 章节的映射是写作约定，不是数学结论，也没做教学效果评估；哪一类该多展开哪一章属于可争的取舍。
+- 上一轮遗留的 `/prompts` 未进 `tests/responsive-page.mjs` 九路由矩阵问题依旧存在（该页手机与英文由 `prompts-page.mjs` 与 `prompts-layout-qa.mjs` 覆盖）。
+- `browser.mjs` 首次跑红过一次，经「换回上一轮已上线 dist 复现同样失败」判定为环境性抖动（残留无头浏览器 + 负载），清掉后复跑全绿；该测试对时序敏感这件事未在本轮修。
+
+## 第一百一十四轮：提示词与模板页上线（2026-12-11）
+
+**要求**（用户原话）：「上线MCS网站的更新」。
+
+本轮把工作区里当日新做的「提示词与模板」页（`/prompts`、`/en/prompts`）连同它牵动的写作页、贡献页、导航与文案层一起发布到 `https://mathcognitivespace.com`。
+
+### 1. 做了什么
+
+| 子系统 | 内容 |
+| --- | --- |
+| 新页面 | `web/src/pages/PromptsPage.tsx`、`web/src/prompts.css`、`web/src/standalone-prompts.ts`：四类（节点写作 / 理解与证明 / 资料整理 / 形式对象）共 18 条任务，任务正文由 `shared/writing-template.mjs`、`shared/formal-template.mjs` 现算，不在页面里另抄一份；复制失败时退到可选中的全文预览；标注「待编写」的条目如实留白，不假装有内容 |
+| 文案与路由 | `web/src/i18n/messages.ts`（新）、`App.tsx` 注册 `prompts` 路由、`components/Layout.tsx` 加导航入口；中文 `/prompts`、英文 `/en/prompts` 由同一棵树按前缀渲染 |
+| 联动 | `WritingPage.tsx`、`ContributePage.tsx` 指向同一批提示词与模板，避免同一段话在两处漂开 |
+| 资产生成与验收 | `scripts/prompt-assets.mjs`（新）把提示词资产纳入 `templates:build` / `templates:check`；`tests/prompts-page.mjs`（新）覆盖分类、复制与剪贴板回退、尺度切换、手机与英文；接入 `tests/run-all.mjs` |
+| 一并上线 | 2026-12-04 22:06 打包但**从未上线**的首页叙事那轮（`HomeNarrative.tsx`、`HomeStoryAnnotations.tsx`、`home-narrative.ts`、`styles.css`、`breakpoints.ts` 及配套测试）随本次构建一并生效 |
+
+### 2. 结果
+
+| 检查 | 结果 | 日志/入口 |
+| --- | --- | --- |
+| 构建 | 通过，`dist` 97 文件；入口 `index-DjKAW04l.js` / `index-C2aXhhcP.css` | `_ops/tmp/build-20261211.log` |
+| 工程体检 | doctor 全部通过 | `npm run check` |
+| 模板与提示词资产 | 通过 | `npm run templates:check` |
+| 提示词页 | 通过（含手机、英文） | `node tests/prompts-page.mjs` |
+| 写作 / 创作 / 贡献 | 43/43；创作页与贡献页通过 | `tests/writing*.test.mjs`、`tests/writing-page.mjs`、`tests/contribute-page.mjs` |
+| 中英结构对等与正文块 | 通过（3 条已知翻译欠账为既有记录） | `scripts/i18n-parity.mjs`、`scripts/i18n-block-check.mjs` |
+| 设计取值 / 主题 / 动效 | 37/37 | `tests/design-values.test.mjs` 等 |
+| 浏览器交互 / 屏幕适配 / 首页六幕 / 暗色 / 英文站 / 手册 / 开始学习页 | 全部通过 | `tests/browser.mjs`、`tests/responsive-page.mjs` 等 |
+| 生产上线 | `_ops/releases/prompts-20261211` → `/opt/mcs-releases/prompts-20261211`；`DEPLOY_OK`；`/api/v2/health` `ok:true`、本体版本未变（`sha256:6cc1360d…`） | `_ops/records/prompts-20261211-deploy-record.md` |
+| 线上入口核对 | 磁盘、经应用、经 nginx 三条路径取回的 `index-DjKAW04l.js` / `index-C2aXhhcP.css` 哈希与本地逐字节相同；`/`、`/prompts`、`/en/prompts` 均 200 且引用新入口 | `_ops/records/prompts-20261211-verify.log` |
+
+### 3. 未验证 / 未声称
+
+- 生产浏览器实测本机做不了：到 `101.201.143.59:443` 的 TLS 被本机网络代理吞掉（域名在本机被解析成代理假地址 `198.18.0.154`），只能在服务端与 nginx 层核对；线上视觉效果以同一构建产物在本机 Chromium 的六套验收为准。真机（iOS Safari / Android / Firefox）未测。
+- `/prompts` 尚未进 `tests/responsive-page.mjs` 的 9 路由适配矩阵；该页手机与英文布局目前由 `tests/prompts-page.mjs` 单独覆盖。
+- 12-04 22:06 那轮首页改动本次一并生效，但未按那轮原定口径单独复核。
+- 公开源码仓库未同步本轮改动（`_ops/publish/math-cognitive-space` 仍落后 `origin/main`），生产已更新不等于 GitHub 已更新。
+
+## 第一百一十三轮：首页叙事舞台在大屏铺满（2026-12-04）
+
+**要求**（用户原话）：「优化大屏幕两边的空位」，附 2420px 宽截图。
+
+### 1. 做了什么
+
+| 子系统 | 内容 |
+| --- | --- |
+| 首页版式 | `.workspace.is-home { max-width: none }`：首页不吃 1500px 版心，叙事舞台从侧栏右缘铺到视口右缘。正文列仍 46rem（`.home-story-act` / `.home-story-copy-stage`），四周带、遮罩与大字词由 `measureBand()` 按真实舞台宽重算 |
+| 宽屏细节 | `@media (min-width: 2050px)` 下把 `.home-story-visual-layer .story-backdrop` 的 fill/stroke/filter 置空：舞台铺满后，图形层圆角背景板会在 2200px 以上露进舞台（实测 2200 时右缘 2126、2420 时 2237），像又一条竖边；2050px 以下它本来盖满舞台，不露边 |
+| 测试与登记 | `tests/responsive-page.mjs` 增「首页舞台铺满」「舞台左右贴边」「背景板不露竖边」三条；`data/design-values.mjs` 的 `content-max-width` 增 `.workspace.is-home` 检查；`docs/屏幕适配.md`、`TODO.md` B 节同步；`_ops/records/homewide-20261204-deploy-record.md` 记录两次发布 |
+
+### 2. 结果
+
+| 检查 | 结果 |
+| --- | --- |
+| 2420×1350 修前 | 主列 2162，版心 1500 居中，舞台 1468，两边各 331px 页面底色 |
+| 2420×1350 修后 | 舞台 258–2420（2162px）铺满主列，正文列 736px，`scrollWidth - innerWidth = 0` |
+| 屏幕适配矩阵 | 175/175（含新增 3 条首页断言） |
+| 设计取值登记 | 24/24 |
+| 首页六幕叙事 | 通过（1440 / 1220 / 1024 / 900 / 390、reduce 与手机端） |
+| 浏览器交互 | 通过 |
+| 生产上线 | `homewide-20261204` → `homewide-20261204b`；最终入口 `index-e2prJUxM.js` / `index-CryRA9C1.css`；`/api/v2/health` `ok:true`、本体版本未变；2420px 深色实拍无竖边、无 JS 报错 |
+
+### 3. 未验证 / 未声称
+
+- 真机（iOS Safari / Android / Firefox）未复测；2050px 的背景板阈值是按实测覆盖临界（约 2060px）取整，不是设计阶梯。
+- 公开源码仓库仍未同步本轮改动：本地发布副本落后 `origin/main` 两次提交，`git fetch` 经代理被断开；生产已更新不等于 GitHub 已更新。
+- 只改前端版式；DNS、nginx、环境变量、数据库、内容与后端均未动。
+
+## 第一百一十二轮：屏幕尺寸适配（2026-12-04）
+
+**要求**（用户原话）：「落实一下网站对各种屏幕尺寸的适配」。
+
+范围先实测再动手：用 `startTestServer` + Chromium 跑了一轮**不在版本库里**的探测（12 路由 × 9 档宽度 320–2560、横屏矮窗、200% 文字、触屏上下文），
+拿到的问题清单才写进本轮。结论是**大面已经成立**（108 组里只有两页在 320px 溢出），
+缺的是几处边界、宽屏策略与一条可重复的守门测试。
+
+### 1. 做了什么
+
+| 子系统 | 内容 |
+| --- | --- |
+| 断点单一来源 | 新增 `web/src/breakpoints.ts`：`BREAKPOINT`（480 / 640 / 700 / 860 / 1120 / 1200）、`mediaMax()`、`NARROW_STAGE_QUERY`、`TOUCH_TARGET_PX`、`CONTENT_MAX_WIDTH_PX`。替换 `Layout` / `PlanPage` / `NetworkPage` / `McsApplied` / `McsAtlas` / `useMediaQuery` / `HomeNarrative` 里的手写媒体查询；行为逐项不变 |
+| 宽屏 | `.workspace:not(.is-network)` 与 `.site-footer` 加 `margin-inline: auto`：>1500px 时在主列内居中（3440px 右侧原先空 1682px）。`.workspace.is-network` 加 `max-width: none`：`/network` 2560px 原先画布只有 1500 宽、右侧空 802px；`/mcs` 早有同一取值 |
+| 320px | `.case-grid` / `.two-column` / `.lc-grid` 的轨道下限改成 `minmax(min(100%, 320px), 1fr)`；`.example-book-wrap` 可收缩折行、学科列在 ≤640 单列；`.angle-chip-label` 允许折行 |
+| 中间档 | `.library-workspace` 在 ≤1100 收成单列（861/900/1024 的阅读区原为 223/262/386px） |
+| 窄屏外壳 | 顶栏 ≤640 收成一行横滑（390px 顶栏 145px → 103px）；节点页写笔记入口并入页头操作、返回条说明可与按钮同行（h1 675px → 574px）；节点页声明只收紧内边距，**仍排在正文之前** |
+| 触屏 | `@media (max-width: 860px), (pointer: coarse)` 把 `.locale-option`（34→44）、`.mcs-view-switch button`（30→44）、顶栏三个 `select`（30–33→44）、`.nav-item`（40→44）、`.sidebar-toggle`（32→44）补齐 |
+| 高度 | `.app-shell` / `.sidebar` / `.app-shell.is-network` 用 `100dvh`（`100vh` 回退）；窄屏网络画布 `min-height: 220px`（844×390 由 179→220px） |
+| 测试 | 新增 `tests/responsive-page.mjs`（9 路由 × 7 档 + 触屏/横屏/200% 文字，174 项）与 `tests/responsive.test.mjs`（断点闭集、样式规则、文档同步，5 项）；接入 `tests/run-all.mjs` 两步 |
+| 登记与文档 | `data/design-values.mjs` 新增 `layout-breakpoints` / `content-max-width` / `touch-target`；`TODO.md` B 节三行；新增 `docs/屏幕适配.md`；`README.md` 的「视觉与可读性」与 46vh 说明同步 |
+
+### 2. 结果
+
+| 检查 | 结果 | 日志/入口 |
+| --- | --- | --- |
+| 屏幕适配浏览器矩阵 | 174/174 通过 | `node tests/responsive-page.mjs` |
+| `/network` 2560px | 画布 1500 → 2302px（铺满主列） | 矩阵「画布铺满主列」一行 |
+| 屏幕适配静态契约 | 5/5 通过 | `node --test tests/responsive.test.mjs` |
+| 设计取值登记（含新增 3 条） | 24/24 通过 | `node --test tests/design-values.test.mjs` |
+| 320px：`/start`、`/plan` | 右缘 336 / 329 → 320 / 320（页面 `scrollWidth` = 视口） | 矩阵 `320×568` 两行 |
+| `/start`→`/plan`→ `/library` 320 | 无溢出 | 同上 |
+| 网络页满宽与 46vh | 既有断言仍绿（1440 下 docHeight = viewport；390 下画布 ≈46%） | `node tests/network-fullbleed.mjs` |
+| 现有页面的响应式回归 | 11 套逐套通过（见下节） | 各 `tests/*.mjs` |
+| `npm run build` | 通过（tsc + vite） | 本机 |
+
+### 3. 回归
+
+本轮改动碰到外壳、节点页、笔记库、规划页、MCS 地图与网络页，按各自验收脚本复跑，
+**11 套全部通过**（命令均为 `node tests/<name>.mjs`）：
+
+| 套件 | 这轮可能被碰到的点 | 结果 |
+| --- | --- | --- |
+| `network-fullbleed` | 画布满宽、46vh、四周无框 | 通过（含 390px 窄屏与「别的页面照旧」） |
+| `manual-page` | 目录折叠阈值、章节锚点 | 通过 |
+| `node-list` | `COMPACT_QUERY` 改成常量、手机筛选栏 | 通过 |
+| `writing-page` | 浏览器断点常量替换、窄屏写作 | 通过 |
+| `vault-page` | 笔记库 1100px 改单列 | 通过 |
+| `mcs-atlas-page` | `McsAtlas` 的 640 改成 `BREAKPOINT.phone` | 通过（含 390px 竖排与旋转） |
+| `mcs-applied-page` | `McsApplied` 的 860 改成 `BREAKPOINT.tablet` | 通过 |
+| `network-workspace-page` | `NetworkPage` 的窄屏面板模式 | 通过 |
+| `home-narrative` | `NARROW_STAGE_QUERY` 抽常量 | 通过（含手机六幕与无溢出） |
+| `authoring-page` | 节点页入口、窄屏六步 | 通过 |
+| `browser` | 顶栏控件、节点页结构、按下反馈 | 通过 |
+
+说明：跑的是**定向套件**，不是全量 `npm test`；全量仍受既有 Lean 步骤时长影响，见文末「未验证」。
+
+另外，全量 `npm test`（日志 `..\tmp\mcs-web-full-test-20261204.log`）在
+`tests/mcs-atlas-crossings-page.mjs` 处停止，**未跑到 Lean**：
+
+- 现象：390px 下「离散数学 → Graph algorithms & combinatorial computation」的交叉子项
+  （视口 323–391）被 `.mcs-atlas-breadcrumbs` 的按钮（315–359）遮住，Playwright 报
+  pointer-events 被拦截；
+- 与本轮的关系：把本轮新增的规则整体注入/撤销后，子项与面包屑的矩形**逐像素相同**，
+  侧栏高度同为 68px——不是这轮改出来的；试过给舞台留 52px 顶带，解了离散数学但又让
+  代数核心出现节点互压，故回退；
+- 处理：如实记为 `TODO.md` E12 与 `docs/屏幕适配.md` 的「已知缺陷」，本轮不声称全量绿。
+
+### 4. 未验证 / 未声称
+
+- 全部结论来自本机 Chromium 自动化，**不是真机验收**；iOS Safari、Android Chrome、
+  Firefox 与实体平板未逐档实测，390px 视口不能冒充真机。
+- `100dvh` 只按规范对齐并在 Chromium 下不影响取值；iOS 工具栏收起/展开时的 `resize`
+  行为未实测。
+- 200% 文字用注入 `html{font-size:200%}` 模拟，不等于系统级字体缩放（`px` 字号不跟着放大）。
+- 画布内部工具条的 8–10px 密集档（MCS 地图）是刻意设计，本轮不纳入 44px；真机可读性未验。
+- 宽屏画布策略（>1500px 是否继续铺满）仍按 `TODO.md` E10 未决，本轮只处理正文页版心。
+- 全量 `npm test` 仍受既有 Lean 步骤时长影响；本轮按上述定向套件验收，不宣称全量绿。
+
 ## 第一百一十一轮：MCS 多尺度数学对象页面（2026-10-26）
 
 新增 `/mcs` 与 `/en/mcs`，接入 65 个正式对象、92 条 M 层关系、五级成员展开、组合滤镜、稳定布局、局部放缩、拖动、恢复和分享；同时新增公开只读接口 `GET /api/v2/ontology/mcs-view`。主导航现为 7 个一级项，原有知识网络和学习路线保持独立。
@@ -3724,7 +3965,7 @@ B 节还必须继续写着「不是待办」。
    实测 `layout()` **1474 → 531 ms**，且压力场景的交叉数/边长/间隙**逐项相同**；
 2. **`Math.hypot` → `Math.sqrt(dx*dx + dy*dy)`**：hypot 为防溢出要做缩放与分支，在这个热循环里慢 3 倍多。
    坐标量级 1e2–1e4，平方不会溢出，因此等价——但**不是逐位相同**：力导向是混沌系统，
-   最后一位的差别会被放大到另一个同样合法的局部最优，因此留档数字跟着重测（见下面「压力场景实测（重测）」）。
+   最后一位的差别会被放大到另一个同样合法的局部最优，因此留档数字跟着重测（见下面「压力场景实测（重测）」）。 2026-12-14 当前基线：**liang 整案 65 节点、交叉 91、平均 145px**；全库 428 节点、交叉 3381、平均 461px（完整读数见文末本轮重测）。
    实测 `layout()` **531 → 162 ms**。
 
 **优化后**（同一套测试、同一台机器）：
@@ -7947,6 +8188,17 @@ doctor 的关键结果：
 2. 补上 `rel-top-pre-quantifier-compact` 英译里缺的 ∀/∃（中文源那一行有，译文没有，
    `check:i18n` 会红）。
 
+### 压力场景实测（2026-12-14 重测，公共内容接入后）
+
+| 场景 | 节点 | 登记边 → 画出 | 重叠数 | 最小间隙 | 交叉数 | 平均边长 | 中位边长 | 弯 / 残余压卡 |
+|---|---|---|---|---|---|---|---|---|
+| liang 整案（按登记归属取样本） | 65 | 156 → 121 | **0** | 10px | 91 | 145px | 124px | 31 / 64 |
+| 全库（默认边源） | 428 | 1251 → 863 | **0** | 1px | 3381 | 461px | 422px | 299 / 444 |
+
+基线数字写成一句便于引用的话：**liang 整案 65 节点、交叉 91、平均 145px**；
+全库 428 节点、交叉 3381、平均 461px。样本仍按**登记归属**取；公共内容库扩充后，
+节点与边数均发生变化，因此在本轮实测后保留新的基线。`tests/network-stress.test.mjs` 会核对这一节确实记着当前数字。
+
 ### 压力场景实测（2026-10-12 重测，讨论班笔记进站后）
 
 | 场景 | 节点 | 登记边 → 画出 | 重叠数 | 最小间隙 | 交叉数 | 平均边长 | 中位边长 | 弯 / 残余压卡 |
@@ -9394,4 +9646,3 @@ Obsidian 插件单独发布到 <https://github.com/akashicpeiheng/mcs-obsidian>�
   的触摸档里跑过，未单独截图。
 - 没有另跑整包 `npm test`：本轮只跑了受影响的纯函数与两条网络浏览器套件；其余套件未重跑，
   不能据此声称全站无回归。
-

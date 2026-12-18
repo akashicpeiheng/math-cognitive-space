@@ -138,9 +138,11 @@ try {
 
   /* ---- 3. 导航在英文下是相对链接（不会点回中文页） ---- */
   const navHrefs = await page.locator('.nav-primary .nav-item').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-  check('英文导航全部带 /en 前缀', navHrefs.length === 6 && navHrefs.every((href) => href && href.startsWith('/en')), JSON.stringify(navHrefs));
+  check('英文导航按顺序指向四个学习入口',
+    JSON.stringify(navHrefs) === JSON.stringify(['/en/start', '/en/mcs', '/en/plan', '/en/profile']), JSON.stringify(navHrefs));
   const navLabels = await page.locator('.nav-primary .nav-label').allInnerTexts();
-  check('英文导航包含统一的 MCS 入口', navLabels.includes('Start learning') && navLabels.includes('MCS') && !navHrefs.includes('/en/network'), JSON.stringify(navLabels));
+  check('英文导航标签按顺序呈现',
+    JSON.stringify(navLabels.map((label) => label.trim())) === JSON.stringify(['Start learning', 'MCS', 'Learning route', 'My learning']), JSON.stringify(navLabels));
   const crumb = await page.locator('.topbar-title').innerText();
   check('英文顶栏显示英文栏目名', crumb.trim() === 'Objects', crumb);
 

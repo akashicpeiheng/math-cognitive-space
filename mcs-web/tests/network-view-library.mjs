@@ -83,8 +83,10 @@ try {
       await page.locator('.saved-view-tools').screenshot({ path: 'tmp/site-update-20261008-mobile.png' });
       // A filter from one learner must not silently hide another learner's views.
       await page.getByLabel('Search saved views', { exact: true }).fill('alpha');
-      await page.locator('#profile-select').selectOption('');
-      await page.locator('#profile-select').selectOption(profileId);
+      if (!await page.locator('#profile-select').isVisible()) await page.locator('.x-settings').click();
+    await page.locator('#profile-select').selectOption('');
+      if (!await page.locator('#profile-select').isVisible()) await page.locator('.x-settings').click();
+    await page.locator('#profile-select').selectOption(profileId);
       await page.waitForFunction(() => document.querySelectorAll('.saved-view-list li').length === 5);
       assert.equal(await page.getByLabel('Search saved views', { exact: true }).inputValue(), '');
       console.log('  ✓ English, 390px layout, long names and profile-switch filter reset');

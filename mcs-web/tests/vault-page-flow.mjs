@@ -23,7 +23,7 @@ export async function exerciseVaultPage(page, origin, directory, { upload = fals
   await page.locator('.library-diff').waitFor();
   await page.getByRole('button', { name: '导入到当前浏览器', exact: true }).click();
   await page.locator('.library-reader article').waitFor();
-  await page.getByRole('button', { name: /数学\/极限.md/ }).click();
+  await page.locator('button.library-note-button').filter({ hasText: '数学/极限.md' }).click();
   await page.locator('.vault-document .katex').first().waitFor();
   // Attachment blobs load after the Markdown/KaTeX frame has rendered.
   await page.locator('.vault-document img').first().waitFor();

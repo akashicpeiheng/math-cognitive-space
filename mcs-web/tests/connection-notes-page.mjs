@@ -69,6 +69,7 @@ try {
   await page.keyboard.press('Escape');
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForSelector(canvasNote);
   for (const profile of profiles) {
+    if (!await page.locator('#profile-select').isVisible()) await page.locator('.x-settings').click();
     await page.locator('#profile-select').selectOption(profile);
     await page.waitForSelector(canvasNote);
     assert.ok((await page.locator(canvasNote).innerText()).includes('第一行'), 'learner profiles share the user note');
@@ -77,6 +78,12 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByLabel('显示保存的视图面板').check();
   await page.locator('.saved-view-list li').filter({ hasText: '备注的另一视图' }).getByRole('button', { name: '载入', exact: true }).click();
+  // The note is already visible in the previous view. Wait for the saved
+  // two-node payload to replace it before checking its annotation.
+  await page.waitForFunction(() => {
+    const ids = [...document.querySelectorAll('.network-node')].map(n => n.getAttribute('data-node'));
+    return ids.length === 2 && ids.includes('dg:smooth-atlas') && ids.includes('manifold:ck-atlas');
+  });
   await page.waitForSelector(canvasNote);
   assert.equal(await page.locator('.network-node').count(), 2);
   assert.ok((await page.locator(canvasNote).innerText()).includes('第一行'), 'a different saved view retains the same specific note');

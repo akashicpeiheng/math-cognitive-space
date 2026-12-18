@@ -1,0 +1,220 @@
+.rr-geometry {
+  container: geometry-lab / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rr-geometry :is(label, .rr-field, .rg-answer, .rg-columns, .rg-overview, details) { min-width: 0; }
+.rr-geometry label { display: grid; gap: 5px; font-size: 13px; color: var(--ink-soft); }
+.rr-geometry select.rr-field {
+  width: 100%;
+  min-height: 37px;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.rr-geometry :is(input, select, summary, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rr-geometry .rr-muted { font-size: 13px; color: var(--ink-faint); }
+.rr-geometry .rg-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 72px;
+  gap: 10px;
+}
+.rr-geometry .rg-edit {
+  --rg-caption: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto clamp(64px, 22cqi, 102px);
+  margin-inline: auto;
+  align-items: start;
+  gap: 9px;
+  width: min(100%, calc(92px * var(--rg-order) + 158px));
+}
+.rr-geometry :is(.rg-math-label, .rg-equals, .rg-quotient b) {
+  font: italic 600 16px/1.3 var(--serif);
+  color: var(--ink-soft);
+}
+.rr-geometry .rg-math-label { display: flex; align-items: center; justify-content: center; gap: 6px; height: var(--rg-caption); }
+.rr-geometry .rg-equals { align-self: center; padding-top: var(--rg-caption); font-style: normal; white-space: nowrap; }
+.rr-geometry :is(.rg-matrix-scroll, .rg-product) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.rr-geometry .rg-bracket {
+  display: grid;
+  position: relative;
+  padding: 5px 9px;
+  text-align: center;
+}
+.rr-geometry .rg-bracket::before,
+.rr-geometry .rg-bracket::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 6px;
+  border-block: 1.5px solid var(--ink-soft);
+  pointer-events: none;
+}
+.rr-geometry .rg-bracket::before { left: 0; border-left: 1.5px solid var(--ink-soft); }
+.rr-geometry .rg-bracket::after { right: 0; border-right: 1.5px solid var(--ink-soft); }
+.rr-geometry .rg-edit-grid {
+  grid-template-columns: repeat(var(--rg-order), minmax(0, 1fr));
+  gap: 5px;
+  min-width: calc(49px * var(--rg-order) + 13px);
+}
+.rr-geometry .rg-df { --rg-order: 1; }
+.rr-geometry .rg-edit .rg-cell {
+  width: 100%;
+  min-height: 37px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--surface-2) 68%, var(--surface));
+  color: var(--ink);
+  text-align: center;
+  font: 14px/1.4 var(--mono);
+}
+.rr-geometry .rg-edit .rg-df .rg-cell { background: var(--accent-wash); color: var(--accent-strong); }
+.rr-geometry .rg-edit .rg-cell:hover { border-color: var(--line-strong); }
+.rr-geometry .rg-edit .rg-cell[data-mirror] { border-color: var(--accent-line); background: var(--accent-soft); }
+.rr-geometry .rg-edit .rg-cell:focus {
+  background: var(--surface);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.rr-geometry .rg-hint, .rr-geometry .rg-facts, .rr-geometry .rg-direction,
+.rr-geometry .rg-head, .rr-geometry .rg-quotient {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.rr-geometry .rg-hint { justify-content: center; }
+.rr-geometry .rg-number { font: 13px/1.5 var(--mono); }
+.rr-geometry .rg-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.rr-geometry .rg-answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.rr-geometry .rg-head strong { font-size: 17px; font-weight: 680; }
+.rr-geometry .rg-head span, .rr-geometry .rg-check-label { font-size: 13px; color: var(--ink-soft); }
+.rr-geometry .rg-formula {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font: 550 15px/1.55 var(--mono);
+}
+.rr-geometry .rg-formula span { min-width: 0; }
+.rr-geometry .rg-line { color: var(--accent-strong); }
+.rr-geometry.rr-alert, .rr-geometry .rr-alert {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--red);
+  background: var(--red-soft);
+}
+.rr-geometry .rg-direction { font-size: 14px; }
+.rr-geometry .rg-direction[data-sign="up"] { color: var(--green); }
+.rr-geometry .rg-direction[data-sign="down"],
+.rr-geometry .rg-direction[data-sign="blocked"] { color: var(--red); }
+.rr-geometry .rg-quotient { color: var(--ink-soft); }
+.rr-geometry .rg-quotient b { color: var(--accent-strong); }
+.rr-geometry .rg-substitution {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 3px;
+}
+.rr-geometry .rg-product { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 8px; padding-block: 2px; }
+.rr-geometry .rg-read-grid {
+  flex: none;
+  gap: 2px 13px;
+  font: 14px/1.35 var(--mono);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.rr-geometry .rg-plane { min-width: 0; width: min(100%, 310px); justify-self: center; }
+.rr-geometry .rg-plane svg {
+  width: 100%;
+  display: block;
+  background: var(--canvas);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rr-geometry .rg-axis, .rr-geometry .rg-point { font: italic 600 16px var(--serif); }
+.rr-geometry .rg-axis { fill: var(--ink-soft); }
+.rr-geometry .rg-point { paint-order: stroke; stroke: var(--canvas); stroke-width: 3px; }
+.rr-geometry .rg-plot-controls { display: grid; padding-top: 4px; }
+.rr-geometry .rg-plot-controls label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  cursor: pointer;
+  gap: 8px;
+}
+.rr-geometry .rg-slider span { min-width: 54px; }
+.rr-geometry .rg-slider input { flex: 1; min-width: 0; margin: 0; padding: 0; cursor: pointer; accent-color: var(--accent); }
+.rr-geometry .rg-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--teal); }
+.rr-geometry .rg-check span { color: var(--teal); }
+.rr-geometry .rg-details { border-top: 1px solid var(--line); padding-top: 5px; }
+.rr-geometry .rg-details summary { padding: 5px 0; color: var(--ink-soft); font-size: 13px; cursor: pointer; }
+.rr-geometry .rg-details summary:hover { color: var(--accent-strong); }
+.rr-geometry .rg-evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px; color: var(--ink-soft); padding: 6px 0; }
+.rr-geometry .rg-next { display: flex; flex-wrap: nowrap; align-items: end; gap: 8px; }
+.rr-geometry .rg-next label { flex: 1; }
+.rr-geometry .rg-next select.rr-field { min-height: 40px; }
+.rr-geometry .rg-next .rr-button { flex: none; font-size: 14px; white-space: nowrap; }
+.rr-geometry :where(.rr-button.is-primary) { color: var(--on-accent); background: var(--accent-fill); border-color: transparent; }
+.rr-geometry :where(.rr-button.is-primary:hover) { background: var(--accent-fill-strong); }
+
+@container geometry-lab (min-width: 556px) {
+  .rr-geometry .rg-overview[data-plot="true"] { grid-template-columns: minmax(0, 1fr) clamp(254px, 42%, 310px); gap: 20px; }
+  .rr-geometry .rg-next label { grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+}
+@container geometry-lab (max-width: 485px) {
+  .rr-geometry .rg-controls { grid-template-columns: minmax(0, 1fr) 70px; }
+  .rr-geometry .rg-controls label:first-child { grid-column: 1 / -1; }
+}
+@container geometry-lab (max-width: 358px) {
+  .rr-geometry .rg-edit { gap: 5px; }
+  .rr-geometry .rg-next { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .rr-geometry .rg-hint { justify-content: start; }
+  .rr-geometry .rg-cell.rr-field { font-size: 13px; }
+}
+@media (pointer: coarse) {
+  .rr-geometry .rg-edit .rg-cell, .rr-geometry select.rr-field, .rr-geometry .rg-next select.rr-field, .rr-geometry .rg-next .rr-button,
+  .rr-geometry .rg-plot-controls label, .rr-geometry .rg-details summary { min-height: 44px; }
+}
+.rr-geometry .rg-edit:has(.rg-math-label button) { --rg-caption: 36px; }
+.rr-geometry .rg-math-label button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 32px;
+  min-height: 30px;
+  border: 0;
+  color: var(--accent-strong);
+  background: transparent;
+  font: 600 17px/1 var(--sans);
+}
+.rr-geometry .rg-math-label button:hover:enabled { background: var(--accent-wash); }
+.rr-geometry .rg-ruler text { font: 15px var(--sans); fill: var(--ink-soft); }
+.rr-geometry .rg-plot-controls output { text-align: center; color: var(--accent-strong); }

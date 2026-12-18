@@ -1,3 +1,8 @@
+import {useExplore} from '../explore/useExplore'
+import {Controls} from '../explore/Controls'
+import {AtlasLayer,overviewDots,shelves} from '../explore/AtlasLayer'
+import {Icon} from '../explore/Icon'
+import {group} from '../explore/model'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { McsViewData } from '../../../shared/mcs-view.mjs';
@@ -8,6 +13,7 @@ import { atlasFieldAffinity } from '../../../shared/mcs-atlas-affinity.mjs';
 import type { AtlasAffinityLevel } from '../../../shared/mcs-atlas-affinity.mjs';
 import { frameworkFor, frameworkRows, frameworkSearch, frameworkFilterIds, frameworkCode as findFrameworkRow, objectStructure } from '../../../shared/mcs-framework.mjs';
 import { useI18n } from '../i18n';
+import { BREAKPOINT } from '../breakpoints';
 import { useAtlasCameraMotion, useAtlasLayout, useAtlasReducedMotion } from '../useAtlasMotion';
 import { MCS_RELATIONS, MCS_SCALES } from '../mcs-ui';
 import { McsFrameworkPanel } from './McsFrameworkPanel';
@@ -76,7 +82,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const { pick, locale } = useI18n();
   const [initial] = useState(initialAtlasView);
   const [coreId, setCoreId] = useState(initial?.coreId ?? 'atlas:analysis');
-  const [portrait, setPortrait] = useState(() => window.innerWidth <= 640);
+  const [portrait, setPortrait] = useState(() => window.innerWidth <= BREAKPOINT.phone);
   const atlas = useMemo(() => createMcsAtlas(data, portrait, coreId), [data, portrait, coreId]);
   const objectNodeById = useMemo(
     () => new Map(atlas.nodes.filter(node => node.objectId).map(node => [node.objectId as string, node])),
@@ -97,7 +103,23 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     framework: initial?.framework ?? null,
   });
   const [panel] = useState<AtlasPanelState | undefined>(() => window.history.state?.usr?.atlasPanel);
-  const [query, setQuery] = useState<string>(panel?.query ?? '');
+  const xpl=useExplore('atlas')
+  const query=xpl.s.query, setQuery=(query:string)=>xpl.patch({query,panel:''})
+  const shelf=useMemo(()=>shelves(xpl.db.entries,atlas),[xpl.db,atlas])
+  const areas=useMemo(()=>group(xpl.db.entries,n=>n.field),[xpl.db])
+  const branches=useMemo(()=>group(xpl.db.entries,n=>n.branch),[xpl.db])
+  const [trail,setTrail]=useState<AtlasView[]>([])
+  const [readingBranch,showBranch]=useState('')
+  const remember=()=>setTrail(v=>[...v.slice(-29),{...live.current}])
+  const restore=(raw:AtlasView)=>{
+    const v=readView(raw); if(!v)return
+    setCoreId(v.coreId);live.current.coreId=v.coreId;setShowCodes(!!v.codes);setActiveFrameworkCode(v.framework??null)
+    const old={...atlas.root,w:v.portrait?1000:1600,h:v.portrait?1600:1000}
+    const scale=v.camera.scale*atlasFitCamera(atlas.root,size,24).scale/atlasFitCamera(old,v.size,24).scale
+    const a=(v.size.width/2-v.camera.x)/v.camera.scale,b=(v.size.height/2-v.camera.y)/v.camera.scale
+    flyTo({scale,x:size.width/2-(v.portrait===portrait?a:b)*scale,y:size.height/2-(v.portrait===portrait?b:a)*scale})
+    showBranch((raw as any).readingBranch??'')
+  }
   const [selected, setSelected] = useState<string | null>(panel?.selected ?? null);
   const [crossingId, setCrossingId] = useState<string | null>(panel?.crossing ?? null);
   const [dragging, setDragging] = useState(false);
@@ -124,6 +146,8 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const pinched = useRef(false);
   const moved = useRef(false);
   const start = useRef<Point | null>(null);
+  const readerReturn = useRef<Camera | null>(null);
+  const wasReading = useRef(false);
   const entryKey = useRef(window.history.state?.key);
   const update = useCallback((next: Camera) => {
     live.current.camera = next;
@@ -132,13 +156,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const { stop, flyTo, zoomBy, coast, moving } = useAtlasCameraMotion(live, update, reduced);
   const chooseCore = useCallback((id: string) => {
     if (!CORE_IDS.includes(id)) return;
+    remember(); showBranch('');xpl.close()
     pointers.current.clear(); start.current = null; setDragging(false);
     setCoreId(id); live.current.coreId = id;
     setSelected(null); setCrossingId(null); setQuery('');
     setActiveFrameworkCode(null); live.current.framework = null;
     flyTo(atlasFitCamera(atlas.root, live.current.size, 24));
     svg.current?.focus({ preventScroll: true });
-  }, [atlas, flyTo]);
+  }, [atlas, flyTo,xpl.db,xpl.s,portrait]);
   const save = useCallback(() => {
     if (!live.current.size.width) return;
     const view = { ...live.current, hash: window.location.hash, entryKey: entryKey.current };
@@ -147,7 +172,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   }, []);
   useCaptureMcsView(() => {
     save();
-    return { mcsAtlas: { ...live.current }, atlasPanel: { selected, crossing: crossingId, query, frameworkOpen, frameworkTab, frameworkQuery, onlyCollected } };
+    return { explore:xpl.snapshot(),mcsAtlas: { ...live.current,readingBranch }, atlasPanel: { selected, crossing: crossingId, query, frameworkOpen, frameworkTab, frameworkQuery, onlyCollected } };
   });
   useEffect(() => {
     live.current.codes = showCodes;
@@ -173,11 +198,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
       setActiveFrameworkCode(null);
       live.current.framework = null;
     }
+    remember();showBranch('')
+    if(node.objectId&&!node.children.length)xpl.open(node.objectId)
+    else xpl.close()
     setSelected(node.id); setCrossingId(node.crossingId ?? null); setQuery('');
     svg.current?.focus({ preventScroll: true });
-    const target = atlasFitCamera(node, live.current.size, node === atlas.root ? 24 : 48);
+    const target = atlasFitCamera(node, live.current.size, node === atlas.root || (portrait && node.depth===1) ? 24 : 48);
     flyTo(target);
-  }, [atlas, flyTo]);
+  }, [atlas, flyTo,xpl.db,xpl.s,portrait]);
   // 从应用数学索引点进来的 `?branch=`：等画布有尺寸后一次性定位到叶子分支。
   const openedBranch = useRef<string | null>(window.history.state?.usr?.mcsAtlas ? initialBranch : null);
   useEffect(() => {
@@ -217,7 +245,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const observer = new ResizeObserver(([entry]) => {
       const next = { width: entry.contentRect.width, height: entry.contentRect.height };
       if (next.width < 1 || next.height < 1) return;
-      if ((next.width <= 640) !== portrait) { setPortrait(next.width <= 640); return; }
+      if ((next.width <= BREAKPOINT.phone) !== portrait) { setPortrait(next.width <= BREAKPOINT.phone); return; }
       if (next.width === live.current.size.width && next.height === live.current.size.height && live.current.portrait === portrait) return;
       const previous = live.current.size.width ? live.current : initial;
       const nextCamera = previous ? (() => {
@@ -291,7 +319,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   };
   const homeScale = size.width ? atlasFitCamera(atlas.root, size, 24).scale : 1;
   const isOverview = camera.scale / homeScale <= 1.15;
-  const envelope = (node: AtlasNode) => ({ ...node, ...(boxes[node.id] ?? node) });
+  const envelope = (node: AtlasNode) => reduced ? node : ({ ...node, ...(boxes[node.id] ?? node) });
   const core = envelope(atlas.byId[coreId]);
   // Show the introduction at field level, then make room for deeper branches.
   // The card is sized in screen pixels and travels with the field centre.
@@ -369,6 +397,42 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     }
     return out;
   }, [search, atlas, frameworkNodeCodes]);
+  const branchLayer=readingBranch||((focused.depth===2&&!focused.children.length&&branches.has(focused.id))?focused.id:'')
+  const showReadings=Boolean(branchLayer&&atlas.byId[branchLayer]&&atlas.byId[branchLayer].w*camera.scale>size.width*.45)
+  function jump(box:{x:number,y:number,w:number,h:number}){
+    remember()
+    const scale=Math.min(2048,Math.max(size.width*.85/box.w,size.height*.72/box.h))
+    flyTo({x:size.width/2-(box.x+box.w/2)*scale,y:size.height/2-(box.y+box.h/2)*scale,scale})
+  }
+  function locateEntry(id:string){
+    const node=xpl.db.byId.get(id)
+    const formal=objectNodeById.get(id)
+    if(!xpl.reader&&(formal||node&&shelf.positions.get(id)))readerReturn.current={...live.current.camera}
+    if(formal){fly(formal);return}
+    if(!node)return
+    setSelected(node.branch);showBranch(node.branch);setCrossingId(null)
+    const cell=shelf.positions.get(id)
+    if(cell){
+      remember()
+      const scale=Math.min(2048,Math.max(136/cell.w,74/cell.h))
+      flyTo({x:size.width/2-(cell.x+cell.w/2)*scale,y:size.height/2-(cell.y+cell.h/2)*scale,scale})
+    }
+  }
+  useEffect(()=>{
+    if(xpl.reader?.id){wasReading.current=true;return}
+    if(!wasReading.current)return
+    wasReading.current=false
+    const previous=readerReturn.current;readerReturn.current=null
+    if(previous)flyTo(previous)
+  },[xpl.reader?.id])
+  const openedRead=useRef(false)
+  useEffect(()=>{
+    if(!size.width||!xpl.response.data||openedRead.current)return
+    openedRead.current=true
+    const id=window.history.state?.usr?.focusNode??new URLSearchParams(location.search).get('read')
+    if(id){locateEntry(id);xpl.open(id)}
+    else if(xpl.reader&&!xpl.reader.scale)showBranch(xpl.reader.branch)
+  },[size.width,xpl.response.data])
   const chosen = selected ? atlas.byId[selected] : null;
   const bookEntries = chosen ? appliedForBranch(chosen.id) : [];
   const relationRows = useMemo(
@@ -404,7 +468,9 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const clearsIntro = !coreIntro || (node.id !== coreId && !portrait);
     return [node.id, { x: cx - label.width / 2, y: cy - label.height / 2, w: label.width, h: label.height, visible: revealOf(node, box) < .97 && clearOfPath && clearsIntro }];
   }));
-  const occupied = [...rootLabels.values()].filter(label => label.visible).map(({ x, y, w, h }) => ({ x, y, w, h }));
+  // Once a field is opened, its branches are the landmarks. The names of the
+  // surrounding fields yield to them instead of pushing them aside (see draw).
+  const occupied = [...rootLabels].filter(([id, label]) => label.visible && (isOverview || id === coreId)).map(([, { x, y, w, h }]) => ({ x, y, w, h }));
   if (coreIntro) occupied.push({ x: coreIntro.x, y: coreIntro.y, w: coreIntro.width, h: coreIntro.height });
   const navLabels = occupied.map(label => ({ ...label }));
   navLabels.push({ x: 6, y: 6, w: portrait ? 190 : 300, h: portrait ? 48 : 44 });
@@ -446,14 +512,28 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const framework = nodeFramework.get(node.id);
     const frameworkCodes = framework?.msc ?? [];
     const frameworkDimmed = Boolean(frameworkFilter && !frameworkFilter.has(node.id));
+    const items=areas.get(node.id)??branches.get(node.id)??[]
+    const matches=items.filter(n=>xpl.result.ids.has(n.id)).length
+    const hasMatch=node.objectId?xpl.result.ids.has(node.objectId):matches>0
+    const hidden=xpl.result.active&&!hasMatch&&xpl.s.mode==='only'&&!node.children.length
     const alpha = inherited * (frameworkDimmed ? .18 : 1);
     const context = node.depth === 1 && node.id !== coreId && !isOverview;
     const hideConstellationParent = Boolean(objectScope?.constellation && node.id === objectScope.id && relationAlpha > 0);
-    const titleOpacity = (1 - reveal) * (context ? .7 : 1) * (rootLabels.get(node.id)?.visible === false ? 0 : 1) * (frameworkDimmed ? .12 : 1) * (hideConstellationParent ? 0 : 1);
+    let contextYields = false;
+    if (layer === 'labels' && context && rootLabels.get(node.id)?.visible) {
+      // Context labels are drawn after the core field (see the sorted render),
+      // so they can find room among the branch labels or step back entirely.
+      const own = rootLabels.get(node.id)!;
+      const free = (a: { x: number; y: number; w: number; h: number }) => a.x >= 4 && a.y >= 4 && a.x + a.w <= size.width - 4 && a.y + a.h <= size.height - 4
+        && navLabels.every(b => a.x + a.w + 3 <= b.x || b.x + b.w + 3 <= a.x || a.y + a.h + 3 <= b.y || b.y + b.h + 3 <= a.y);
+      const spot = LABEL_OFFSETS.slice(0, 60).map(({ dx, dy }) => ({ x: own.x + dx, y: own.y + dy, w: own.w, h: own.h })).find(free);
+      if (spot) { rootLabels.set(node.id, { ...own, x: spot.x, y: spot.y }); navLabels.push(spot); } else contextYields = true;
+    }
+    const titleOpacity = (1 - reveal) * (context ? .7 : 1) * (contextYields || rootLabels.get(node.id)?.visible === false ? 0 : 1) * (frameworkDimmed ? .12 : 1) * (hideConstellationParent ? 0 : 1);
     const title = pick(node.title);
     const affinityTitle = node.affinity ? pick(AFFINITY_LABELS[node.affinity.level]) : '';
     const affinityCrossing = node.affinity?.crossingId ? MCS_CROSS_FIELDS.find(item => item.id === node.affinity!.crossingId) : null;
-    const interactive = alpha > .5 && titleOpacity > .45;
+    const interactive = !hidden && alpha > .5 && titleOpacity > .45;
     const broad = node.depth === 1 && isOverview;
     const isCore = node.id === coreId;
     const inConstellation = Boolean(objectScope?.constellation && node.parentId === objectScope.id && node.objectId);
@@ -531,12 +611,21 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         <path className="mcs-atlas-region" d={atlasRegionPath(shape)} fill={`url(#${gradientIds.get(node.id)})`} opacity={node.depth === 1 ? 1 - reveal * .48 : .8} />
         {node.depth > 1 && node.children.length > 0 ? <path className="mcs-atlas-contour" d={atlasRegionPath(shape, .68)} opacity={.1 + reveal * .08} /> : null}
       </> : <>
-        {reveal > .01 && w > 140 && !hideConstellationParent ? <text className="mcs-atlas-region-name" textAnchor="middle" x={cx} y={y + h * .1} opacity={reveal}>{title}</text> : null}
-        {titleOpacity > .01 && w > (broad ? 25 : 32) && h > 28 ? <g className="mcs-atlas-label-offset" style={{ transform: `translate(${labelX - (cx - labelWidth / 2)}px, ${labelY - (cy - labelHeight / 2)}px)` }}><foreignObject x={cx - labelWidth / 2} y={cy - labelHeight / 2} width={labelWidth} height={labelHeight} opacity={titleOpacity} pointerEvents="none">
-          <button type="button" tabIndex={interactive ? 0 : -1} aria-label={codeShown ? `${title} · ${codeLabel}` : title} title={broad && !isCore ? `${pick({ zh: `以${title}为核心`, en: `Center on ${title}` })} · ${affinityTitle}${affinityCrossing ? ` · ${pick(affinityCrossing.title)}` : ''}${codeShown ? ` · ${codeLabel}` : ''}` : `${title}${codeShown ? ` · ${codeLabel}` : ''}`} className={`mcs-atlas-place${broad ? isCore ? ' is-core' : ' is-peripheral' : ''}${node.depth === 2 ? ' is-branch' : ''}${node.objectId ? ' is-object' : ''}${inConstellation ? ' is-constellation-member' : ''}${outsideConstellation ? ' is-outside-constellation' : ''}${isConstellationCore ? ' is-constellation-core' : ''}${chosen?.id === node.id ? ' is-selected' : ''}`} style={{ pointerEvents: interactive ? 'auto' : 'none', fontSize: context ? portrait ? 10 : 14 : broad ? isCore ? portrait ? 23 : 42 : portrait ? 12 : 20 : clamp(Math.min(w / 9, h / 6), 12, 24) }} onClick={event => { if (event.detail === 0 || !moved.current) { if (broad && !isCore && CORE_IDS.includes(node.id)) chooseCore(node.id); else fly(node); } }}>
+        {reveal > .01 && w > 140 && !hideConstellationParent && !(coreIntro && node.id === coreId) ? <text className="mcs-atlas-region-name" textAnchor="middle" x={cx} y={y + h * .1} opacity={reveal}>{title}</text> : null}
+        {broad&&overviewDots(items,xpl,cx,cy,w,h,node.color!)}
+        {xpl.result.active&&hasMatch&&items.length>0&&xpl.s.mode==='heat'&&<circle cx={cx} cy={cy} r={Math.min(w,h)*.32} opacity={.12+.45*Math.sqrt(matches/items.length)} fill="var(--accent)" pointerEvents="none"/>}
+        {!hidden && titleOpacity > .01 && w > (broad ? 25 : 32) && h > 28 ? <g className="mcs-atlas-label-offset" style={{ transform: `translate(${labelX - (cx - labelWidth / 2)}px, ${labelY - (cy - labelHeight / 2)}px)` }}><foreignObject x={cx - labelWidth / 2} y={cy - labelHeight / 2} width={labelWidth} height={labelHeight} opacity={titleOpacity} pointerEvents="none">
+          <button type="button" {...node.objectId?xpl.events(node.objectId):{}} data-match={xpl.result.active?hasMatch:undefined} tabIndex={interactive ? 0 : -1} aria-label={codeShown ? `${title} · ${codeLabel}` : title} title={broad && !isCore ? `${pick({ zh: `以${title}为核心`, en: `Center on ${title}` })} · ${affinityTitle}${affinityCrossing ? ` · ${pick(affinityCrossing.title)}` : ''}${codeShown ? ` · ${codeLabel}` : ''}` : `${title}${codeShown ? ` · ${codeLabel}` : ''}`} className={`mcs-atlas-place${broad ? isCore ? ' is-core' : ' is-peripheral' : ''}${node.depth === 2 ? ' is-branch' : ''}${node.objectId ? ' is-object' : ''}${inConstellation ? ' is-constellation-member' : ''}${outsideConstellation ? ' is-outside-constellation' : ''}${isConstellationCore ? ' is-constellation-core' : ''}${chosen?.id === node.id ? ' is-selected' : ''}`} style={{ pointerEvents: interactive ? 'auto' : 'none', fontSize: context ? portrait ? 10 : 14 : broad ? isCore ? portrait ? 23 : 42 : portrait ? 12 : 20 : clamp(Math.min(w / 9, h / 6), 12, 24) }} onClick={event => { if (event.detail === 0 || !moved.current) { if(xpl.suppress.current>Date.now())return
+            if(node.objectId&&(event.ctrlKey||event.metaKey)){xpl.multi(node.objectId);return}
+            if (broad && !isCore && CORE_IDS.includes(node.id)) chooseCore(node.id);
+            else if(node.objectId&&!node.children.length){setSelected(node.id);xpl.open(node.objectId)}
+            else {fly(node);if(node.depth===2&&items.length&&!node.children.length)showBranch(node.id)}
+           } }}>
             <span className="mcs-atlas-landmark" aria-hidden="true" />
             {branchLabelAlpha > .01 ? <strong style={{ opacity: branchLabelAlpha }}>{title}</strong> : null}
             {codeShown && branchLabelAlpha > .01 ? <span className="mcs-atlas-code" aria-hidden="true">{codeLabel}</span> : null}
+            {items.length>0&&branchLabelAlpha>.5&&!node.neighbourId&&<span className="x-density">{xpl.result.active?matches+' / ':''}{items.length} {xpl.t('项','items')}</span>}
+            {!items.length&&node.depth===2&&!node.neighbourId&&!node.objectId&&!node.children.length&&!broad&&!context&&branchLabelAlpha>.5&&xpl.db.entries.length>0&&<span className="x-density is-empty">{xpl.t('尚未收录','Not yet covered')}</span>}
             {broad && isCore ? <span className="mcs-atlas-place-hint">{pick({ zh: '由此深入', en: 'Explore from here' })}</span> : !broad && node.objectId && branchLabelAlpha > .5 && !inConstellation ? <span className="mcs-atlas-place-hint">{pick({ zh: '已收录对象', en: 'Library object' })}</span> : null}
             {node.neighbourId ? <span className="mcs-atlas-place-hint mcs-atlas-neighbour-hint">→ {pick(atlas.byId[node.neighbourId].title)}</span> : null}
           </button>
@@ -551,7 +640,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     live.current.codes = showCodes;
     live.current.framework = activeFrameworkCode;
     save(); const url = new URL(window.location.href);
-    url.hash = `atlas=${encodeURIComponent(JSON.stringify(live.current))}`;
+    url.hash = `atlas=${encodeURIComponent(JSON.stringify({...live.current,explore:{...xpl.snapshot(),query:"",panel:""}}))}`;
     setShareUrl(url.href);
     try { await navigator.clipboard.writeText(url.href); setNotice(pick({ zh: '地图链接已复制', en: 'Map link copied' })); }
     catch { setNotice(pick({ zh: '复制下方地图链接', en: 'Copy the map link below' })); }
@@ -565,12 +654,52 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const coreCodes = nodeFramework.get(core.id)?.msc.length ?? 0;
   const relationLabel = (kind: string) => MCS_RELATIONS[kind] ? pick(MCS_RELATIONS[kind]) : kind;
   const formatCounts = (counts: Record<string, number>) => Object.entries(counts).map(([key, value]) => `${key} ${value}`).join(' · ');
+  const detail=chosen?<div className="x-old-detail">
+        <strong>{pick(chosen.title)}</strong>
+        {chosenFramework?.msc.length ? <div className="mcs-atlas-framework-line">
+          <span>MSC 2020</span>
+          {chosenFramework.msc.map(entry => <button type="button" key={entry.code} onClick={() => focusFramework(entry.code)} title={`${entry.code} · ${entry.title.en}`}>{entry.code}</button>)}
+          {chosenFramework.arxiv.length ? <small>{chosenFramework.arxiv.map(entry => entry.code).join(' · ')}</small> : null}
+        </div> : null}
+        {chosenStructure ? <dl className="mcs-atlas-structure">
+          <div><dt>{pick({ zh: '尺度', en: 'Scale' })}</dt><dd>{pick(MCS_SCALES[chosenStructure.scale as keyof typeof MCS_SCALES])}</dd></div>
+          <div><dt>{pick({ zh: '声明', en: 'Declarations' })}</dt><dd>{chosenStructure.declarations.total ? `${formatCounts(chosenStructure.declarations.kinds)} · ${formatCounts(chosenStructure.declarations.status)}` : pick({ zh: '无形式声明', en: 'No formal declarations' })}</dd></div>
+          <div><dt>{pick({ zh: 'M 关系', en: 'M relations' })}</dt><dd>{chosenStructure.relations.total ? `${chosenStructure.relations.total} · ${Object.entries(chosenStructure.relations.byKind).map(([kind, count]) => `${relationLabel(kind)} ${count}`).join(' · ')}` : pick({ zh: '尚无已登记的 M 关系', en: 'No registered M relations' })}</dd></div>
+          <div><dt>{pick({ zh: '证据', en: 'Evidence' })}</dt><dd>{Object.keys(chosenStructure.evidence).length ? formatCounts(chosenStructure.evidence) : pick({ zh: '无', en: 'none' })}</dd></div>
+          <div><dt>{pick({ zh: '归属', en: 'Membership' })}</dt><dd>{chosenStructure.parents.length ? <>
+            <span lang={locale === 'en' ? 'zh' : undefined}>{chosenStructure.parents[0].title}</span>
+            {chosenStructure.parents.length > 1 ? <small>{pick({ zh: `另 ${chosenStructure.parents.length - 1} 处`, en: `+${chosenStructure.parents.length - 1} more` })}</small> : null}
+          </> : pick({ zh: '顶层对象', en: 'Top-level object' })}</dd></div>
+        </dl> : null}
+        {relationRows.length ? <section className="mcs-atlas-relations-list" data-atlas-relation-list>
+          <h3>{pick({ zh: '主要关系', en: 'Main relations' })}</h3>
+          <ul>{relationRows.map(relation => {
+            const outgoing = relation.from.id === chosen.objectId;
+            const other = outgoing ? relation.to : relation.from;
+            const otherNode = objectNodeById.get(other.id);
+            return <li key={relation.id}>
+              <span className={`mcs-atlas-relation-kind is-${relation.kind}`}>{relationLabel(relation.kind)}</span>
+              <span aria-hidden="true">{outgoing ? '→' : '←'}</span>
+              <button type="button" data-atlas-relation-target={other.id} onClick={() => { if (otherNode) fly(otherNode); }}>{otherNode ? pick(otherNode.title) : other.id}</button>
+            </li>;
+          })}</ul>
+        </section> : null}
+        {bookEntries.length ? <section className="mcs-atlas-book" data-atlas-book>
+          <span>{pick({ zh: '本书条目', en: 'In the book' })}</span>
+          {bookEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => onOpenApplied?.({ entry: entry.id })}>
+            <b>{entry.id}</b>{pick(entry.title)}
+          </button>)}
+          {bookEntries.length > 4 ? <button type="button" onClick={() => onOpenApplied?.({ branch: chosen.id })}>{pick({ zh: `全部 ${bookEntries.length} 节 →`, en: `All ${bookEntries.length} sections →` })}</button> : null}
+        </section> : null}
+        {chosen.objectId ? <button className="button" type="button" onClick={() => { save(); onOpenObject(chosen.objectId); }}>{pick({ zh: '打开对象与关系', en: 'Open object and relations' })}</button> : <span>{pick({ zh: '此分支尚无已收录对象。可返回上层继续探索。', en: 'No objects added to this branch yet. Return to the parent to keep exploring.' })}</span>}
+        <button type="button" className="mcs-icon-button" aria-label={pick({ zh: '关闭详情', en: 'Close details' })} onClick={() => {setSelected(null);xpl.close()}}>×</button>
+
+</div>:null
   return <section className="mcs-workspace mcs-atlas-workspace" aria-label={pick({ zh: 'MCS 数学地图', en: 'MCS map of mathematics' })}>
     <header className="mcs-toolbar">
       <div className="mcs-title"><h1>MCS <span>{pick({ zh: '数学地图', en: 'Map of mathematics' })}</span></h1></div>
       <label className="mcs-atlas-core-picker">{pick({ zh: '核心子学科', en: 'Central field' })}<select aria-label={pick({ zh: '核心子学科', en: 'Central field' })} value={coreId} onChange={event => chooseCore(event.target.value)}>{atlas.root.children.filter(n => CORE_IDS.includes(n.id)).map(n => <option key={n.id} value={n.id}>{pick(n.title)}</option>)}</select></label>
-      <label className="mcs-search mcs-toolbar-search"><input type="search" aria-label={pick({ zh: '搜索数学地图', en: 'Search the math map' })} placeholder={pick({ zh: '搜索领域、分支与对象…', en: 'Find a field, branch or object…' })} value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <div className="mcs-toolbar-actions"><button ref={frameworkTrigger} type="button" aria-expanded={frameworkOpen} aria-controls="mcs-framework-panel" onClick={() => setFrameworkOpen(value => !value)}>{pick({ zh: '框架', en: 'Frameworks' })}</button><McsModeSwitch mode="atlas" /><button type="button" onClick={share}>{pick({ zh: '分享地图', en: 'Share map' })}</button></div>
+      <div className="mcs-toolbar-actions"><button ref={frameworkTrigger} type="button" aria-expanded={frameworkOpen} aria-controls="mcs-framework-panel" onClick={() => setFrameworkOpen(value => !value)}>{pick({ zh: '框架', en: 'Frameworks' })}</button><McsModeSwitch mode="atlas" /></div>
     </header>
     <div className={`mcs-atlas-stage${frameworkOpen ? ' has-framework' : ''}`}>
       <svg ref={svg} className={`mcs-atlas-canvas${dragging ? ' is-dragging' : ''}`} data-mcs-atlas data-motion={moving || rearranging ? 'moving' : 'idle'} data-zoom={camera.scale} data-camera-x={camera.x} data-camera-y={camera.y} tabIndex={0} role="group" aria-label={pick({ zh: '数学地图，方向键平移，加减键缩放，Home 返回全景', en: 'Math map: arrow keys pan, plus and minus zoom, Home resets' })} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={event => { moved.current = true; up(event); }} onLostPointerCapture={event => { if (event.target === event.currentTarget) up(event); }} onKeyDown={event => {
@@ -628,7 +757,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
             return <text className="mcs-atlas-constellation-core" data-atlas-constellation-core={constellation.core} x={x} y={y} textAnchor="middle">{pick({ zh: '核心概念', en: 'Core concept' })}</text>;
           })()}
         </g> : null}
-        {size.width > 0 ? atlas.root.children.map(n => draw(n, 'labels')) : null}
+        {showReadings?<AtlasLayer x={xpl} layout={shelf} branch={branchLayer} camera={camera} size={size} jump={jump} moved={()=>moved.current}/>:size.width > 0 ? [...atlas.root.children].sort((a, b) => Number(b.id === coreId) - Number(a.id === coreId)).map(n => draw(n, 'labels')) : null}
         {coreIntro ? <foreignObject data-atlas-core-intro="true" x={coreIntro.x} y={coreIntro.y} width={coreIntro.width} height={coreIntro.height} opacity={clamp((1.9 - coreZoom) / .15, 0, 1)} pointerEvents="none">
           <div className="mcs-atlas-core-intro" style={{ '--atlas-color': core.color } as CSSProperties}>
             <span className="mcs-atlas-core-intro-kicker">{pick({ zh: '核心简介', en: 'Core field' })}{showCodes && coreCodes ? ` · MSC ×${coreCodes}` : ''}</span>
@@ -649,47 +778,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         const code = showCodes ? nodeFramework.get(n.id)?.msc[0]?.code : null;
         return <span key={n.id}>{i ? <span aria-hidden="true">/</span> : null}<button type="button" onClick={() => fly(n)}>{n === atlas.root ? pick({ zh: '数学全景', en: 'All mathematics' }) : pick(n.title)}{code ? ` · ${code}` : ''}</button></span>;
       })}</nav>
-      {search ? <div className="mcs-search-results mcs-atlas-results" aria-label={pick({ zh: '搜索结果', en: 'Search results' })}>{results.length ? results.map(({ node: n, code }) => <button type="button" key={n.id} onClick={() => fly(n)}>{pick(n.title)}<small>{n.parentId ? pick(atlas.byId[n.parentId].title) : ''}{code ? ` · MSC ${code}` : ''}</small></button>) : <p>{pick({ zh: '未找到匹配的分支或对象', en: 'No matching branches or objects' })}</p>}</div> : null}
-      {chosen && chosen !== atlas.root && !chosen.children.length && !chosen.crossingId ? <aside className="mcs-atlas-detail" data-atlas-detail aria-live="polite">
-        <strong>{pick(chosen.title)}</strong>
-        {chosenFramework?.msc.length ? <div className="mcs-atlas-framework-line">
-          <span>MSC 2020</span>
-          {chosenFramework.msc.map(entry => <button type="button" key={entry.code} onClick={() => focusFramework(entry.code)} title={`${entry.code} · ${entry.title.en}`}>{entry.code}</button>)}
-          {chosenFramework.arxiv.length ? <small>{chosenFramework.arxiv.map(entry => entry.code).join(' · ')}</small> : null}
-        </div> : null}
-        {chosenStructure ? <dl className="mcs-atlas-structure">
-          <div><dt>{pick({ zh: '尺度', en: 'Scale' })}</dt><dd>{pick(MCS_SCALES[chosenStructure.scale as keyof typeof MCS_SCALES])}</dd></div>
-          <div><dt>{pick({ zh: '声明', en: 'Declarations' })}</dt><dd>{chosenStructure.declarations.total ? `${formatCounts(chosenStructure.declarations.kinds)} · ${formatCounts(chosenStructure.declarations.status)}` : pick({ zh: '无形式声明', en: 'No formal declarations' })}</dd></div>
-          <div><dt>{pick({ zh: 'M 关系', en: 'M relations' })}</dt><dd>{chosenStructure.relations.total ? `${chosenStructure.relations.total} · ${Object.entries(chosenStructure.relations.byKind).map(([kind, count]) => `${relationLabel(kind)} ${count}`).join(' · ')}` : pick({ zh: '尚无已登记的 M 关系', en: 'No registered M relations' })}</dd></div>
-          <div><dt>{pick({ zh: '证据', en: 'Evidence' })}</dt><dd>{Object.keys(chosenStructure.evidence).length ? formatCounts(chosenStructure.evidence) : pick({ zh: '无', en: 'none' })}</dd></div>
-          <div><dt>{pick({ zh: '归属', en: 'Membership' })}</dt><dd>{chosenStructure.parents.length ? <>
-            <span lang={locale === 'en' ? 'zh' : undefined}>{chosenStructure.parents[0].title}</span>
-            {chosenStructure.parents.length > 1 ? <small>{pick({ zh: `另 ${chosenStructure.parents.length - 1} 处`, en: `+${chosenStructure.parents.length - 1} more` })}</small> : null}
-          </> : pick({ zh: '顶层对象', en: 'Top-level object' })}</dd></div>
-        </dl> : null}
-        {relationRows.length ? <section className="mcs-atlas-relations-list" data-atlas-relation-list>
-          <h3>{pick({ zh: '主要关系', en: 'Main relations' })}</h3>
-          <ul>{relationRows.map(relation => {
-            const outgoing = relation.from.id === chosen.objectId;
-            const other = outgoing ? relation.to : relation.from;
-            const otherNode = objectNodeById.get(other.id);
-            return <li key={relation.id}>
-              <span className={`mcs-atlas-relation-kind is-${relation.kind}`}>{relationLabel(relation.kind)}</span>
-              <span aria-hidden="true">{outgoing ? '→' : '←'}</span>
-              <button type="button" data-atlas-relation-target={other.id} onClick={() => { if (otherNode) fly(otherNode); }}>{otherNode ? pick(otherNode.title) : other.id}</button>
-            </li>;
-          })}</ul>
-        </section> : null}
-        {bookEntries.length ? <section className="mcs-atlas-book" data-atlas-book>
-          <span>{pick({ zh: '本书条目', en: 'In the book' })}</span>
-          {bookEntries.slice(0, 4).map(entry => <button key={entry.id} type="button" onClick={() => onOpenApplied?.({ entry: entry.id })}>
-            <b>{entry.id}</b>{pick(entry.title)}
-          </button>)}
-          {bookEntries.length > 4 ? <button type="button" onClick={() => onOpenApplied?.({ branch: chosen.id })}>{pick({ zh: `全部 ${bookEntries.length} 节 →`, en: `All ${bookEntries.length} sections →` })}</button> : null}
-        </section> : null}
-        {chosen.objectId ? <button className="button" type="button" onClick={() => { save(); onOpenObject(chosen.objectId); }}>{pick({ zh: '打开对象与关系', en: 'Open object and relations' })}</button> : <span>{pick({ zh: '此分支尚无已收录对象。可返回上层继续探索。', en: 'No objects added to this branch yet. Return to the parent to keep exploring.' })}</span>}
-        <button type="button" className="mcs-icon-button" aria-label={pick({ zh: '关闭详情', en: 'Close details' })} onClick={() => setSelected(null)}>×</button>
-      </aside> : null}
+      <Controls x={xpl} locate={locateEntry} share={share} closePanel={()=>setFrameworkOpen(false)}
+        capture={()=>({...live.current,readingBranch})} restore={restore}
+        navigateArea={id=>fly(atlas.byId[id])}
+        extra={<McsModeSwitch mode="atlas"/>}
+        readerExtra={chosen?.objectId===xpl.reader?.id?detail:null}
+        searchResults={search&&results.map(({node:n,code})=><button type="button" className="x-row" key={n.id} onClick={()=>fly(n)}>{pick(n.title)}<small>{n.objectId?xpl.label('math-object'):pick(atlas.byId[n.parentId!].title)}{code?' · MSC '+code:''}</small></button>)}/>
+      {focused.depth===2&&branches.has(focused.id)&&!showReadings&&<button className="x-read-branch" onClick={()=>{showBranch(focused.id);jump(focused)}}>{xpl.t('阅读节点','Readings')} · {branches.get(focused.id)?.length}</button>}
+      {chosen && !chosen.objectId && chosen!==atlas.root&&!chosen.children.length&&!chosen.crossingId&&!branches.has(chosen.id)&&!xpl.reader?<aside className="mcs-atlas-detail" data-atlas-detail>{detail}</aside>:null}
       {crossing ? <aside className="mcs-atlas-detail mcs-atlas-cross-detail" aria-label={pick({ zh: '交叉学科内容', en: 'Intersection details' })}>
         <small>{crossing.domains.map(id => pick(atlas.byId[id].title)).join(' ∩ ')}</small>
         {crossingAffinity ? <small>{pick(AFFINITY_LABELS[crossingAffinity.level])}</small> : null}
@@ -698,7 +794,10 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         <details><summary>{pick({ zh: '参考来源', en: 'Sources' })}</summary>{crossing.sources.map((url, i) => <a href={url} key={url} target="_blank" rel="noreferrer">{pick({ zh: '来源', en: 'Source' })} {i + 1} ↗</a>)}</details>
         <button type="button" className="mcs-icon-button" aria-label={pick({ zh: '关闭交叉内容', en: 'Close intersection' })} onClick={() => setCrossingId(null)}>×</button>
       </aside> : null}
-      <div className="mcs-atlas-tools"><button type="button" onClick={() => fly(atlas.root)}>{pick({ zh: '数学全景', en: 'All mathematics' })}</button><button type="button" disabled={focused === atlas.root} onClick={() => fly(atlas.byId[focused.parentId!] ?? atlas.root)}>{pick({ zh: '返回上层', en: 'Parent' })}</button><span className="mcs-atlas-tool-divider" /><button type="button" aria-label={pick({ zh: '缩小', en: 'Zoom out' })} onClick={() => zoom(1 / 1.5, { x: size.width / 2, y: size.height / 2 })}>−</button><output>{Math.round(camera.scale / homeScale * 100)}%</output><button type="button" aria-label={pick({ zh: '放大', en: 'Zoom in' })} onClick={() => zoom(1.5, { x: size.width / 2, y: size.height / 2 })}>+</button></div>
+      <div className="mcs-atlas-tools"><button type="button" onClick={() => fly(atlas.root)}>{pick({ zh: '数学全景', en: 'All mathematics' })}</button><button type="button" disabled={focused === atlas.root} onClick={() => fly(atlas.byId[focused.parentId!] ?? atlas.root)}>{pick({ zh: '返回上层', en: 'Parent' })}</button><span className="mcs-atlas-tool-divider" /><button type="button" aria-label={pick({ zh: '缩小', en: 'Zoom out' })} onClick={() => zoom(1 / 1.5, { x: size.width / 2, y: size.height / 2 })}>−</button><output>{Math.round(camera.scale / homeScale * 100)}%</output><button type="button" aria-label={pick({ zh: '放大', en: 'Zoom in' })} onClick={() => zoom(1.5, { x: size.width / 2, y: size.height / 2 })}>+</button><span className="mcs-atlas-tool-divider"/>
+        <button aria-label={xpl.t('定位','Locate')} disabled={!xpl.active} onClick={()=>locateEntry(xpl.active)}><Icon id="locate"/></button>
+        <button aria-label={xpl.t('浏览后退','Back')} disabled={!trail.length} onClick={()=>{restore(trail.at(-1)!);setTrail(v=>v.slice(0,-1));xpl.close()}}><Icon id="back"/></button>
+      </div>
       <p className="mcs-atlas-help">{isOverview ? pick({ zh: '关联越强，外围区域越大 · 点击学科切换核心 · 滚轮深入', en: 'Closer connections occupy more area · Tap a field to recenter · Scroll to zoom' }) : pick({ zh: '滚轮 / 双指缩放 · 拖动平移 · 点击分支深入', en: 'Scroll / pinch to zoom · Drag to pan · Tap to explore' })}</p>
       <McsFrameworkPanel
         open={frameworkOpen}

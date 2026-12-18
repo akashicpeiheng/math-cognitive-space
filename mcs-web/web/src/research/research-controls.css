@@ -1,0 +1,41 @@
+/* Research controls also appear in the prompt catalogue. */
+.rr-row { display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.rr-apart { justify-content:space-between; }
+.rr-stack { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.rr-row > *, .rr-stack > * { min-width:0; }
+.rr-grow { flex:1 1 160px; }
+.rr-row > .rr-grow { width:0; }
+.rr-icon { flex:none; vertical-align:middle; }
+.rr-button,.rr-field,.rr-text-button,.rr-icon-button,.rr-status,.rr-switch button {
+  min-height:34px; padding:6px 11px; border:1px solid var(--line-strong); border-radius:7px;
+  font:500 13px/1.45 var(--sans); background:var(--surface); color:var(--ink-soft); max-width:100%;
+  letter-spacing:0; box-sizing:border-box; margin:0;
+}
+.rr-button,.rr-text-button,.rr-icon-button,.rr-status,.rr-switch button {
+  display:inline-flex; justify-content:center; align-items:center; gap:6px; text-align:center;
+}
+.rr-button:hover:not(:disabled),.rr-button[aria-pressed=true],.rr-switch button:hover {
+  background:var(--accent-wash); color:var(--accent-strong); border-color:var(--accent-line);
+}
+.rr-button.is-primary { color:white; border-color:transparent; background:var(--accent); font-weight:620; }
+.rr-button.is-primary:hover:not(:disabled) { color:white; background:var(--accent-strong); border-color:var(--accent-strong); }
+.rr-text-button,.rr-icon-button,.rr-status { padding:3px; min-height:28px; background:transparent; border-color:transparent; color:var(--accent-strong); }
+.rr-text-button:hover,.rr-icon-button:hover,.rr-status:hover { background:var(--accent-wash); border-color:transparent; }
+.rr-icon-button { height:34px; width:34px; color:var(--ink-soft); }
+.rr-switch { display:inline-flex; align-items:stretch; padding:3px; background:var(--surface-2); border-radius:8px; flex-wrap:wrap; gap:1px; max-width:100%; }
+.rr-switch button { min-height:28px; border:0; padding:4px 11px; background:transparent; border-radius:6px; color:var(--ink-faint); }
+.rr-switch button[aria-pressed=true] { background:var(--surface); color:var(--accent-strong); font-weight:640; box-shadow:0 1px 4px #2919601a; }
+.rr-field { min-width:0; font-weight:400; color:var(--ink); padding-inline:9px; font-size:14px; }
+select.rr-field { text-overflow:ellipsis; }
+textarea.rr-field { width:100%; line-height:1.7; }
+.rr-number { width:78px; font-variant-numeric:tabular-nums; }
+.rr-muted,.rr-dialog small,.rr-desk small { color:var(--ink-faint); font:400 12.5px/1.55 var(--sans); }
+.rr-label { display:flex; flex-direction:column; align-items:stretch; gap:5px; }
+.rr-alert { color:var(--amber); background:var(--amber-soft); border-left:3px solid var(--amber);
+  padding:10px 14px; font-size:13px; line-height:1.55; overflow-wrap:anywhere; border-radius:0 6px 6px 0; }
+.rr-warning { color:var(--amber); }
+.rr-ok { color:var(--green); }
+.rr-dialog :is(input[type=checkbox],input[type=radio]),.rr-desk input[type=checkbox] { accent-color:var(--accent); }
+.rr-desk :is(button,a,summary,input,textarea,select,[tabindex]):focus-visible,.rr-dialog :is(button,a,summary,input,textarea,select):focus-visible {
+  outline:2px solid var(--accent); outline-offset:2px;
+}

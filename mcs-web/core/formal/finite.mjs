@@ -75,7 +75,7 @@
  *
  * ## 边界（同时写进每一个返回值，界面直接显示）
  *
- * 1. 只检查**预置**有限对象（`REGISTERED_MODELS`）；不搜索任意模型、不生成模型、不做归纳；
+ * 1. 检查预置有限对象或调用者明确提供、通过结构检查的有限表。本模块不生成模型、不做归纳；
  * 2. 找不到反例 → `undecided`，**绝不**等于「已证明」，也不升级为一般定理；
  * 3. ℝ、ℕ、一般群等无限结构**不以有限样本冒充完整模型**：这里通过只说明「在这张表上成立」；
  * 4. 有限反模型只反驳「该背景与该组前提下的蕴含」，不宣称推翻实数或流形中的结论。
@@ -95,7 +95,7 @@ export const MAX_WITNESSES = 24;
 // ---------------------------------------------------------------------------
 
 export const FINITE_SEMANTICS_SCOPE =
-  '有限语义：只在本模块预置的有限对象（REGISTERED_MODELS）上求值，量词遍历整个载体，值域只有写死的运算表；不搜索任意模型，也不生成新模型。';
+  '有限语义只检查预置模型或明确给出的有限表。量词遍历整个载体，不搜索任意模型，也不生成新模型。';
 
 export const FINITE_RESULT_SCOPE =
   '有限表上成立不等于一般定理：结论只对这张载体与这张运算表负责，不推广到其他阶数、其他运算，也不能代替对一般群、实数或自然数等无限结构的证明。';
@@ -290,45 +290,50 @@ function parameters(term) {
     .sort(compareStable);
 }
 
-/** 公式里的自由变量（量词按名字绑定）。用于要求「只求值闭公式」。 */
-function formulaFreeVars(formula, bound = new Set(), into = new Set()) {
-  const termVars = (term, boundNames) => {
+/** 求值前沿作用域核对每处量词变量的类型，包括会被短路的分支。 */
+function formulaFreeVars(formula) {
+  const free = new Set();
+  const termVars = (term, bound) => {
     if (!Array.isArray(term) || term.length === 0) return;
     if (term[0] === 'v') {
-      if (!boundNames.has(term[1])) into.add(term[1]);
+      const type = bound.get(term[1]);
+      if (!type) free.add(term[1]);
+      else if (!typeEquals(type, term[2])) {
+        throw bad(`变量 ${term[1]} 的类型与量词绑定不一致：${typeToText(term[2])} ≠ ${typeToText(type)}`);
+      }
       return;
     }
     if (term[0] === 'app') {
-      termVars(term[1], boundNames);
-      termVars(term[2], boundNames);
+      termVars(term[1], bound);
+      termVars(term[2], bound);
       return;
     }
-    if (term[0] === 'lam') termVars(term[2], boundNames);
+    if (term[0] === 'lam') termVars(term[2], bound);
     if (term[0] === 'lift') {
       // lift 按位置绑定了抽象的全部自由变量（实参即取值），因此只有实参带来自由变量。
-      for (const arg of term[2] ?? []) termVars(arg, boundNames);
+      for (const arg of term[2]) termVars(arg, bound);
     }
   };
-  const walk = (node, boundNames) => {
+  const walk = (node, bound) => {
     if (!Array.isArray(node) || node.length === 0) return;
     if (node[0] === 'eq') {
-      termVars(node[1], boundNames);
-      termVars(node[2], boundNames);
+      termVars(node[1], bound);
+      termVars(node[2], bound);
       return;
     }
     if (node[0] === 'and' || node[0] === 'imp' || node[0] === 'iff') {
-      walk(node[1], boundNames);
-      walk(node[2], boundNames);
+      walk(node[1], bound);
+      walk(node[2], bound);
       return;
     }
     if (node[0] === 'all' || node[0] === 'ex') {
-      const next = new Set(boundNames);
-      if (Array.isArray(node[1]) && node[1][0] === 'v') next.add(node[1][1]);
+      const next = new Map(bound);
+      next.set(node[1][1], node[1][2]);
       walk(node[2], next);
     }
   };
-  walk(formula, bound);
-  return into;
+  walk(formula, new Map());
+  return free;
 }
 
 // ---------------------------------------------------------------------------
@@ -421,6 +426,26 @@ export const REGISTERED_MODELS = Object.freeze([...MODELS.keys()]);
 
 export function isRegisteredModel(id) {
   return MODELS.has(id);
+}
+
+// 对象通过结构自检后还要与预置解释逐格一致。表的行列由元素顺序决定，
+// 运算的书写顺序、类型的字符串/树写法和展示字段不影响模型身份。
+function matchesRegistration(model) {
+  const preset = MODELS.get(model.id);
+  if (!preset) return false;
+  if (model === preset) return true;
+  const sameTable = (expected, actual) => Array.isArray(expected)
+    ? Array.isArray(actual) && expected.length === actual.length &&
+      expected.every((item, i) => sameTable(item, actual[i]))
+    : expected === actual;
+  const sameEntries = (expected, actual, equal) => {
+    const entries = Object.entries(actual ?? {});
+    return entries.length === Object.keys(expected).length &&
+      entries.every(([key, value]) => Object.hasOwn(expected, key) && equal(expected[key], value));
+  };
+  return model.carrier === preset.carrier && sameTable(preset.elements, model.elements) &&
+    sameEntries(preset.consts, model.consts, Object.is) &&
+    sameEntries(preset.ops, model.ops, (a, b) => typeEquals(a.type, b.type) && sameTable(a.table, b.table));
 }
 
 /** 按 id 取预置模型（冻结对象，不可被调用方改坏）。未知 id → unsupported。 */
@@ -518,15 +543,20 @@ function makeContext(model, sig) {
     throw bad(`有限模型结构非法（${model?.id ?? '未命名'}）：${problems[0]}`, { model: model?.id ?? null, problems });
   }
   const supplied = sig && typeof sig === 'object' ? sig : {};
-  const constants = {};
+  const constants = Object.create(null);
   for (const [name, op] of Object.entries(model.ops ?? {})) constants[name] = normalizeType(op.type);
   for (const name of Object.keys(model.consts ?? {})) constants[name] = model.carrier;
   for (const [name, type] of Object.entries(supplied.constants ?? {})) {
+    let declared;
     try {
-      constants[name] = normalizeType(type);
+      declared = normalizeType(type);
     } catch (error) {
       throw bad(`签名里常量 ${name} 的类型非法：${error.message}`);
     }
+    if (Object.hasOwn(constants, name) && !typeEquals(constants[name], declared)) {
+      throw bad(`签名里常量 ${name} 的类型与模型不一致：${typeToText(declared)} ≠ ${typeToText(constants[name])}`);
+    }
+    constants[name] = declared;
   }
   const bases = Array.isArray(supplied.bases) && supplied.bases.length > 0
     ? supplied.bases.map((entry) => String(entry))
@@ -542,6 +572,7 @@ function makeContext(model, sig) {
     carrier: model.carrier,
     index: new Map(model.elements.map((name, i) => [name, i])),
     opValues: new Map(),
+    evaluations: 0,
     maxWitnesses: Number.isInteger(requested) && requested > 0 ? requested : MAX_WITNESSES,
   };
 }
@@ -577,6 +608,7 @@ function termTypeOf(term, ctx, bound = []) {
     }
     case 'b': {
       needArity(term, 3, '绑定变量 b');
+      if (!Number.isInteger(term[1]) || term[1] < 0) throw bad('绑定变量序号必须是非负整数');
       const slot = bound[term[1]];
       if (!slot) throw bad(`悬空的绑定变量 #${term[1]}（当前抽象深度 ${bound.length}）`);
       if (!typeEquals(slot, normalizeType(term[2]))) {
@@ -619,14 +651,15 @@ function termTypeOf(term, ctx, bound = []) {
           parameters: params.map((entry) => entry[1]),
         });
       }
-      term[2].forEach((arg, i) => {
+      for (const [i, arg] of term[2].entries()) {
         const want = normalizeType(params[i][2]);
         const got = termTypeOf(arg, ctx, bound);
         if (!typeEquals(want, got)) {
           throw bad(`lift 第 ${i + 1} 个实参的类型不对（参数 ${params[i][1]} 要求 ${typeToText(want)}，实际 ${typeToText(got)}）`);
         }
-      });
-      return termTypeOf(abstraction, ctx, bound);
+      }
+      // 只有实参处于调用位置的作用域。通道内的抽象须独立绑定自己的序号。
+      return termTypeOf(abstraction, ctx);
     }
     default:
       throw bad(`不认识的项形状：${String(term[0])}（规范项只有 v / b / c / app / lam / lift）`);
@@ -802,11 +835,11 @@ function evalTerm(term, env, ctx) {
       if (params.length !== term[2].length) {
         throw bad(`lift 的实参个数（${term[2].length}）与抽象的自由变量个数（${params.length}）不一致`);
       }
-      const free = new Map(env.free);
+      const free = new Map();
       term[2].forEach((arg, i) => {
         free.set(params[i][1], { type: normalizeType(params[i][2]), value: evalTerm(arg, env, ctx) });
       });
-      return abstractionValue(abstraction, { ...env, free }, ctx);
+      return abstractionValue(abstraction, { free, db: [] }, ctx);
     }
     default:
       throw bad(`不认识的项形状：${String(term[0])}（规范项只有 v / b / c / app / lam / lift）`);
@@ -821,6 +854,7 @@ function binderDomain(binder, ctx) {
   if (!Array.isArray(binder) || binder[0] !== 'v' || binder.length !== 3) {
     throw bad(`量词绑定必须是 ['v', 名, 类型]：${JSON.stringify(binder)}`);
   }
+  if (typeof binder[1] !== 'string' || !binder[1]) throw bad('量词变量名必须是非空字符串');
   const type = normalizeType(binder[2]);
   if (!typeEquals(type, ctx.carrier)) {
     throw unsupported(
@@ -875,6 +909,26 @@ function tagFailures(failures, wrapper) {
   return failures.map((failure) => ({ ...wrapper, child: failure }));
 }
 
+// The two closures for λx. g⋆x and λx. h⋆x need not be the same JS object.
+// Compare their graphs over the declared carrier and retain a *pointwise*
+// witness so a failed equality never serialises an opaque closure.
+function differenceAt(left, right, ctx, args = []) {
+  if (left === right) return null;
+  if (!isFunctionValue(left) && !isFunctionValue(right)) return { left, right, args };
+  if (!isFunctionValue(left) || !isFunctionValue(right) || !typeEquals(left.type, right.type)) {
+    throw bad('函数等式两侧的值类型不同');
+  }
+  if (!typeEquals(left.type[1], ctx.carrier)) {
+    throw unsupported('有限函数相等只枚举载体中的输入，不枚举函数空间');
+  }
+  for (const element of ctx.model.elements) {
+    if (++ctx.evaluations > 1_000_000) throw unsupported('有限函数逐点比较超出本次计算界');
+    const point = differenceAt(left.apply(element), right.apply(element), ctx, [...args, element]);
+    if (point) return point;
+  }
+  return null;
+}
+
 /**
  * 求值核心：返回 `{ value, failures }`。
  * `failures` 只在为假时非空，是**足以否证**的见证路径（量词给出具体取值，等式给出两侧取值）；
@@ -889,15 +943,18 @@ function evalFormulaNode(formula, env, ctx) {
     case 'eq': {
       const left = evalTerm(formula[1], env, ctx);
       const right = evalTerm(formula[2], env, ctx);
-      if (left === right) return { value: true, failures: [] };
+      const difference = differenceAt(left, right, ctx);
+      if (!difference) return { value: true, failures: [] };
+      const suffix = difference.args.map(x => `(${x})`).join('');
       return {
         value: false,
         failures: [{
           kind: 'eq',
-          left,
-          right,
-          leftText: describeTerm(formula[1]),
-          rightText: describeTerm(formula[2]),
+          left: difference.left,
+          right: difference.right,
+          ...(difference.args.length ? { arguments: difference.args } : {}),
+          leftText: describeTerm(formula[1]) + suffix,
+          rightText: describeTerm(formula[2]) + suffix,
         }],
       };
     }
@@ -1035,7 +1092,7 @@ function assertClosedFormula(formula, what) {
  * @param {object|string} model 预置模型对象或其 id
  * @param {object} [sig] `{ bases, constants, maxWitnesses? }`；缺省从模型推
  * @returns {{ value: boolean, witness: object|null, witnessSummary: object|null,
- *             model: string, formula: string, scope: string, boundary: string[] }}
+ *             model: string, registered: boolean, formula: string, scope: string, boundary: string[] }}
  */
 export function evaluateFormulaWithWitness(formula, model, sig) {
   const resolved = typeof model === 'string' ? getModel(model) : model;
@@ -1049,6 +1106,7 @@ export function evaluateFormulaWithWitness(formula, model, sig) {
     witness,
     witnessSummary: summarizeWitness(witness),
     model: ctx.model.id,
+    registered: matchesRegistration(ctx.model),
     formula: describeFormula(formula),
     scope: value
       ? scopeText(FINITE_SEMANTICS_SCOPE, FINITE_RESULT_SCOPE)
@@ -1252,13 +1310,13 @@ export function checkStructure(model, conceptSpec, sig) {
       carrier: ctx.model.carrier,
       order: ctx.model.elements.length,
       nodeRef: ctx.model.nodeRef ?? null,
-      registered: isRegisteredModel(ctx.model.id),
+      registered: matchesRegistration(ctx.model),
       note: ctx.model.note ?? '',
     },
     concept: { id: concept.id, label: concept.label, nodeRef: concept.nodeRef, axioms: concept.axioms.length },
     scope: scopeText(FINITE_SEMANTICS_SCOPE, FINITE_RESULT_SCOPE),
     boundary: [
-      '只检查预置有限对象；不搜索任意模型，也不做「补一个模型」的推断。',
+      '只检查给定的有限表，不搜索任意模型，也不做「补一个模型」的推断。',
       INFINITE_STRUCTURE_BOUNDARY,
       '某条公理不成立时，见证只是「这条表上的一处反例」，不是对该概念本身的否定。',
     ],
@@ -1348,8 +1406,8 @@ function formatAssignment(assignment) {
  *
  * 判定顺序（任一步不过就不算反例，并记进 `checked[]`）：
  * 1. 模型结构合法（`validateModel`）；
- * 2. 模型已登记（`REGISTERED_MODELS`；`sig.allowUnregistered === true` 时才放行调用方**明确列出**的模型，
- *    仍然不做任何搜索）；
+ * 2. 模型与登记解释一致，或 `sig.allowUnregistered === true` 且调用方明确给出独立 id 的本地表。
+ *    与预置 id 冲突时只保留背景诊断，不允许借用该 id 给出反例；
  * 3. 背景公式全部成立；
  * 4. 全部前提成立；
  * 5. 目标不成立 → 记为反例。
@@ -1406,15 +1464,17 @@ export function findCounterexample(candidate, models, sig) {
       continue;
     }
 
-    record.registered = isRegisteredModel(resolved.id);
-    if (!record.registered && options.allowUnregistered !== true) {
+    record.registered = matchesRegistration(resolved);
+    const idConflict = !record.registered && isRegisteredModel(resolved.id);
+    if (!record.registered && !idConflict && options.allowUnregistered !== true) {
       record.reason = `未登记的有限模型 ${resolved.id}：本模块只检查预置对象（REGISTERED_MODELS），不搜索任意模型。`;
       continue;
     }
 
     let ctx;
     try {
-      ctx = makeContext(resolved, options);
+      // 以登记身份出具的反例只在冻结的预置表上计算。
+      ctx = makeContext(record.registered ? getModel(resolved.id) : resolved, options);
       checkFormulaShape(goal, ctx);
       assertClosedFormula(goal, '目标');
       for (const formula of background.formulas) {
@@ -1451,6 +1511,10 @@ export function findCounterexample(candidate, models, sig) {
       record.background = { id: background.id, holds: null, outcomes: [] };
     }
 
+    if (idConflict) {
+      record.reason = `模型与已登记的 ${resolved.id} 内容不一致，请使用独立的本地模型 id。${record.reason}`;
+      continue;
+    }
     if (!blocked) {
       for (const item of assumptions) {
         const { value, failures } = evalFormulaNode(item.formula, emptyEnv(), ctx);
@@ -1556,7 +1620,7 @@ export function modelSummary(model) {
     consts: { ...(resolved.consts ?? {}) },
     isCommutative: table.isCommutative,
     nodeRef: resolved.nodeRef ?? null,
-    registered: isRegisteredModel(resolved.id),
+    registered: matchesRegistration(resolved),
     note: resolved.note ?? '',
     scope: scopeText(FINITE_SEMANTICS_SCOPE, FINITE_RESULT_SCOPE),
     boundary: [INFINITE_STRUCTURE_BOUNDARY],

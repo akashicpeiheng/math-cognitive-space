@@ -2,6 +2,9 @@ import { spawn } from 'node:child_process';
 
 const steps = [
   ['数学贡献：整组预检、投稿、审阅和发布核验', ['node','--test','tests/contributions.test.mjs']],
+  ['MCS：探索索引与方法定位失效检查', ['node', '--test', 'tests/mcs-explore.test.mjs']],
+  ['MCS：公共探索、方法定位与混合构建', ['node', 'tests/mcs-explore-page.mjs']],
+  ['全站搜索与阅读', ['node', 'tests/global-search-page.mjs']],
   ['MCS：聚焦与构建的切换、位置恢复和旧链接', ['node', 'tests/mcs-view-switch-page.mjs']],
   ['MCS：数学地图层级、布局及相机', ['node', '--test', 'tests/mcs-atlas.test.mjs']],
   ['MCS：数学地图桌面、触控及对象网络入口', ['node', 'tests/mcs-atlas-page.mjs']],
@@ -35,8 +38,10 @@ const steps = [
   ['混合网络：千级双库布局、缩放、悬停与静置', ['node', 'tests/network-mixed-perf.mjs']],
   ['双模板与 Markdown 创作正文保全', ['node', '--test', 'tests/writing.test.mjs', 'tests/writing-adaptive.test.mjs', 'tests/content-templates.test.mjs']],
   ['笔记创作闭环（暂存、历史、冲突、复制与上传）', ['node', 'tests/writing-page.mjs']],
+  ['提示词与模板页面', ['node', 'tests/prompts-page.mjs']],
   ['私人笔记库（Obsidian、修订、分块、双驱动与恢复）', ['node', '--test', 'tests/vault.test.mjs']],
   ['私人笔记库浏览器（导入、附件、关联、刷新与上传）', ['node', 'tests/vault-page.mjs']],
+  ['我的学习与笔记库入口（标签、旧链接、创作台、双语与窄屏）', ['node', 'tests/profile-library-page.mjs']],
   ['Lean 登记、真实证明、持久化任务与进程树取消', ['node', '--test', '--test-concurrency=1', 'tests/lean.test.mjs', 'tests/lean-live.test.mjs']],
   ['Lean 中英双语浏览器：查看断言 → 重放 → 下载报告', ['node', 'tests/lean-page.mjs']],
   ['连接条件与个人备注（身份、原子修订、撤销、双驱动与备份）', ['node', '--test', 'tests/connection-notes.test.mjs']],
@@ -86,9 +91,21 @@ const steps = [
   ['部署边界（公网模式缺账号体系必须拒绝启动、Host 白名单、写来源、安全头）', ['node', '--test', 'tests/deployment.test.mjs']],
   ['账号与权限（公网模式：登录、越权 404、管理员 403、CSRF、任务配额）', ['node', '--test', 'tests/auth.test.mjs']],
   ['账号入口（本机模式不加登录墙：登录页说明、页头无入口、档案列表照常加载）', ['node', 'tests/auth-page.mjs']],
+  ['档案身份与账号切换（迟到响应、并发刷新、退出后不读取档案）', ['node', '--test', 'tests/profile-identity.test.mjs']],
   ['公网 HTTPS 端到端（自签证书 + 真浏览器：Secure Cookie、CSRF、退出、http 走不通）', ['node', 'tests/https-public.mjs']],
   ['PostgreSQL 存储层（去重、乐观锁、分页、导出完整、备份恢复、事务隔离）', ['node', '--test', 'tests/postgres-store.test.mjs']],
   ['浏览器交互与响应式', ['node', 'tests/browser.mjs']],
+  ['侧栏状态：宽度夹取、偏好存储与快捷键判据', ['node', '--test', 'tests/sidebar.test.mjs']],
+  ['侧栏交互：桌面折叠与宽度、图标轨说明、窄屏抽屉与焦点', ['node', 'tests/sidebar-page.mjs']],
+  /*
+   * 屏幕适配（2026-12-04，第一百一十二轮）：单独两步。
+   *
+   * 浏览器那一步是**一整张表**（8 路由 × 7 档宽度 + 触屏/横屏/200% 文字），失败时能直接
+   * 看出「哪一页 × 哪一档」；静态那一步不需要浏览器，守断点闭集、样式规则与文档同步。
+   * 与 `browser.mjs` 里那条「窄屏无横向溢出」不重复：那条只量 `/` 一页、390px 一档。
+   */
+  ['屏幕适配：320–3440px、触屏目标、宽屏版心与文字缩放', ['node', 'tests/responsive-page.mjs']],
+  ['屏幕适配契约：断点闭集、样式规则与文档同步', ['node', '--test', 'tests/responsive.test.mjs']],
   /*
    * 外观（浅色 / 深色 / 跟随系统）：单独一步，失败语义与「浏览器交互」不同——
    * 这一步红说明**外观切换或首帧引导**有问题（三态、持久化、跟随系统、画布配色没跟着切），
@@ -138,9 +155,9 @@ const steps = [
   ['知识网络：四层尺度、右键分裂与缩小时自动合拢', ['node', 'tests/network-scale.mjs']],
   /*
    * 网络页占满工作区（2026-10-12 加）：用户要求画布吃掉「除边栏以外的全部空间」。
-   * 它红了说明这一页又多出滚动条（画布之外冒出了别的内容），或窄屏那一档的卡片版式被改坏。
+   * 它红了说明这一页又多出滚动条（画布之外冒出了别的内容），或画布/按需面板的边界有问题。
    */
-  ['知识网络：画布占满工作区（桌面不滚动 / 窄屏仍是卡片）', ['node', 'tests/network-fullbleed.mjs']],
+  ['知识网络：画布占满工作区（桌面与窄屏铺满 / 面板按需）', ['node', 'tests/network-fullbleed.mjs']],
   /*
    * 「回到网络视图」（2026-10 加）：单独两步。
    *
@@ -238,6 +255,15 @@ const steps = [
    * 会报「顶栏没有切换按键」——那是构建的问题，不是语言层的问题。
    */
   ['中英双语：英文站与切换按键（真浏览器）', ['node', 'tests/i18n-en.mjs']],
+  ['前沿研究的数学输入、改写、证据与本机接续', ['node', '--experimental-strip-types', '--test',
+    'tests/research-algebra.test.mjs', 'tests/research-geometry.test.mjs', 'tests/research-network.test.mjs', 'tests/research-dependencies.test.mjs',
+    'tests/research-run.test.mjs', 'tests/research-finite-boundaries.test.mjs', 'tests/research-study.test.mjs', 'tests/research-reuse.test.mjs',
+    'tests/research-implications.test.mjs', 'tests/research-geometry-general.test.mjs', 'tests/research-interpretation.test.mjs', 'tests/research-roundtrip.test.mjs']],
+  ['研究资产、目录往返、任务提示词与文献', ['node', '--experimental-strip-types', '--test', '--test-concurrency=1',
+    'tests/research-exchange.test.mjs', 'tests/research-exchange-safety.mjs', 'tests/research-exchange-ui.mjs',
+    'tests/research-prompts.test.mjs', 'tests/research-prompts-ui.mjs', 'tests/research-sources.test.mjs']],
+  ['前沿研究浏览器工作流、定义改写和文献权限', ['node', '--experimental-strip-types', '--test', '--test-concurrency=1',
+    'tests/research-workflow.mjs','tests/research-return-browser.mjs','tests/research-net-browser.mjs','tests/research-sources-browser.mjs']],
   ['研究台（前沿研究）与网站维护（专稿 / arXiv 梳理）', ['node', 'tests/research-maintenance.mjs']],
 ];
 

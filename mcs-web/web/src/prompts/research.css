@@ -1,0 +1,55 @@
+.prompts-page .pw-header .pw-research-open { color: var(--accent-strong); border-color: var(--accent-line); }
+.pw-research {
+  padding: var(--pw-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.pw-research-heading, .pw-research-source, .pw-research-package {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+  font-size: .85rem;
+  color: var(--ink-faint);
+}
+.pw-research-heading button { border-color: var(--accent-line); color: var(--accent-strong); font-weight: 620; }
+.pw-research-source { align-items: end; margin-block: 1rem; }
+.pw-research-source label { flex: 1 1 15rem; color: var(--ink-soft); font-weight: 600; }
+.pw-research-source select { display: block; font-weight: 400; text-overflow: ellipsis; }
+.pw-research-source button { border-color: var(--accent-line); }
+.pw-research-source select:disabled { opacity: 1; color: var(--ink-faint); cursor: default; }
+.pw-research-source input[hidden] { display: none; }
+.pw-research-attachments { margin-bottom: .8rem; font-size: .85rem; }
+.pw-research-attachments summary { color: var(--accent-strong); cursor: pointer; }
+.pw-research-attachments label {
+  flex-direction: row;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.6rem;
+  cursor: pointer;
+}
+.pw-research-attachments input[type=checkbox] {
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.pw-research .rp-prompts, .pw-research .pw-research-empty {
+  border-top: var(--pw-divider);
+  padding-top: 1rem;
+}
+.pw-research .pw-research-empty { color: var(--ink-soft); }
+@container prompts (max-width: 51rem) {
+  .prompts-page .pw-header .pw-research-open { order: 4; padding-inline: .5rem; font-size: .84rem; }
+  .prompts-page .pw-header .pw-search { flex: 1 1 55%; }
+  .pw-header h1 { flex: 1 1 55%; }
+  .pw-research { padding: .9rem; border-radius: var(--radius); }
+  .pw-research-source select { font-size: 1rem; }
+}
+@container prompts (max-width: 21rem) {
+  .pw-header .pw-search .pw-icon { display: none; }
+  .prompts-page .pw-header .pw-search { padding-inline: .42rem; font-size: .8rem; }
+}

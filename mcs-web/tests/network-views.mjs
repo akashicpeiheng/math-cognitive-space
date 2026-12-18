@@ -206,7 +206,8 @@ try {
     localStorage.setItem('mcs-network-views-local-v1', JSON.stringify([first, second]));
     return [first, second];
   });
-  await anon.locator('#profile-select').selectOption(profileId);
+  if (!await anon.locator('#profile-select').isVisible()) await anon.locator('.x-settings').click();
+    await anon.locator('#profile-select').selectOption(profileId);
   await anon.locator('.saved-view-migration').waitFor();
   check('选择档案后提示搬入两个本机视图，并说明目标档案',
     (await anon.locator('.saved-view-migration').innerText()).includes('2 个视图'));

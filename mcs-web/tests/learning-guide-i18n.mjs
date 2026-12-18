@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage();
   await page.goto(server.origin + '/en/start', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'I already have a learning goal', exact: true }).click();
-  await page.getByRole('searchbox').fill('dg:');
+  await page.getByRole('searchbox',{name:'Search for an object or question to understand'}).fill('dg:');
   assert.equal(await page.locator('.learning-goal-card').count(), 8);
   assert.equal(await page.getByRole('link', { name: 'View all results', exact: true }).count(), 1);
   const fallback = await page.evaluate(async () => {
@@ -18,7 +18,7 @@ try {
     return graph.data.nodes.find(node => node.granularity !== 'topic' && /[\u3400-\u9fff]/.test(node.title))?.id;
   });
   assert.ok(fallback);
-  await page.getByRole('searchbox').fill(fallback);
+  await page.getByRole('searchbox',{name:'Search for an object or question to understand'}).fill(fallback);
   assert.ok(await page.locator('.learning-goal-card .i18n-pending').count() > 0);
   await page.locator('.learning-goal-card button').first().click();
   await page.waitForSelector('.learning-plan-card .i18n-pending');

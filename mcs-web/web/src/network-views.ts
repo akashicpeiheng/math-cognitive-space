@@ -55,7 +55,7 @@ function snapshotKey(view: SavedNetworkView): string {
     }
     : null;
   return JSON.stringify({
-    ...view.payload.schema ? { extras: { schema: view.payload.schema==='mcs-network/2'?'mcs-network/3':view.payload.schema,contentCase:view.payload.contentCase,contentLayer:view.payload.contentLayer, refs: view.payload.refs, sources: view.payload.sources, filters: view.payload.filters, placements: view.payload.placements, layout: view.payload.layout } } : {},
+    ...view.payload.schema ? { extras: { schema: view.payload.schema==='mcs-network/2'?'mcs-network/3':view.payload.schema,explore:view.payload.explore,contentCase:view.payload.contentCase,contentLayer:view.payload.contentLayer, refs: view.payload.refs, sources: view.payload.sources, filters: view.payload.filters, placements: view.payload.placements, layout: view.payload.layout } } : {},
     name: view.name.trim().slice(0, 80),
     added: [...new Set(added)].sort(),
     families: [...new Set(families)].sort(),

@@ -15,7 +15,10 @@ Set-Location -LiteralPath (Join-Path $PSScriptRoot '..')
 $env:MCS_WEB_PORT = "$Port"
 
 if (-not (Test-Path -LiteralPath 'node_modules')) { throw '请先运行 npm install。' }
-if (-not (Test-Path -LiteralPath 'web/dist/index.html')) { npm run build }
+if (-not (Test-Path -LiteralPath 'web/dist/index.html')) {
+    npm.cmd run build
+    if ($LASTEXITCODE -ne 0) { throw '本机前端构建失败，请查看上方构建输出。' }
+}
 
 $runtime = Join-Path $PWD 'runtime'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null
@@ -40,7 +43,7 @@ $ready = $false
 while ((Get-Date) -lt $deadline) {
     try {
         $health = Invoke-RestMethod -Uri "$origin/api/v2/health" -TimeoutSec 2
-        if ($health.ok) { $ready = $true; break }
+        if ($health.ok -and $health.data.service -eq 'mcs-web' -and $health.data.runtime.pid -eq $process.Id) { $ready = $true; break }
     } catch { Start-Sleep -Milliseconds 300 }
 }
 if (-not $ready) {

@@ -33,6 +33,7 @@
  */
 import { stripLocale, withLocale } from './i18n/paths.ts';
 import { networkUrlParts } from './network-url.ts';
+import { decodeNoteKey } from '../../shared/network-workspace.mjs';
 import type { Locale } from './i18n/locales.ts';
 import type { NetworkExtras } from '../../shared/network-workspace.mjs';
 export interface NetworkReturnSnapshot extends NetworkExtras { added: string[]; families: string[]; positions: Record<string, { x: number; y: number }>; camera: { x: number; y: number; scale: number } }
@@ -146,15 +147,24 @@ export function consumeNetworkReturn(nodes: string[]): NetworkReturnSnapshot | n
 }
 
 /**
- * 构造「从网络视图点进节点」的站内路径：`/nodes/<id>?from=network`。
+ * 构造「从网络视图点进节点」的站内路径。私人笔记进入「我的学习」的笔记库标签，
+ * 其他节点进入各自的详情页；都带 `from=network` 以便恢复来路。
  *
- * 只带一个短标记（`?from=network`），不带图的快照——快照在会话里。
- * 节点页原有的查询参数（例如路线阅读的 `route`/`step`）会保留：它们是**节点页自己的状态**。
+ * 图的快照保存在会话里；笔记链接另外带库、存储位置和文件标识。
+ * 传入的查询参数（例如节点的 `route`/`step` 或笔记的 `revision`）会保留。
  */
 export function networkNodeHref(nodeId: string, currentSearch?: string): string {
   const own = new URLSearchParams(currentSearch ?? '');
   own.delete(FROM_PARAM);
   own.set(FROM_PARAM, FROM_NETWORK);
+  const note = decodeNoteKey(nodeId);
+  if (note) {
+    own.delete('tab');
+    own.set('storage', note.storage);
+    own.set('vault', note.vaultId);
+    own.set('note', note.fileId);
+    return `/profile?tab=library&${own.toString()}`;
+  }
   const section=nodeId.startsWith('obj:')?'objects':nodeId.startsWith('learn:')?'learning-nodes':'nodes';
   return `/${section}/${encodeURIComponent(nodeId)}?${own.toString()}`;
 }

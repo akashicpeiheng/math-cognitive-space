@@ -81,10 +81,10 @@ try {
   check('右侧目录的每条链接都能落到元素上（没有断锚点）',
     shape.toc.length === SECTION_IDS.length && shape.tocMissingTargets.length === 0,
     JSON.stringify({ count: shape.toc.length, missing: shape.tocMissingTargets }));
-  check('侧栏「按需查阅」首位是用户手册',
-    shape.navSecondaryFirstLabel === '用户手册' && shape.navSecondaryFirstHref === '/manual',
+  check('侧栏「按需查阅」首位是介绍与手册',
+    shape.navSecondaryFirstLabel === '介绍与手册' && shape.navSecondaryFirstHref === '/manual',
     JSON.stringify({ label: shape.navSecondaryFirstLabel, href: shape.navSecondaryFirstHref }));
-  check('学习主导航包含当前的六个入口', shape.primaryCount === 6, String(shape.primaryCount));
+  check('学习主导航包含当前的四个入口', shape.primaryCount === 4, String(shape.primaryCount));
   check('顶栏显示当前位置「用户手册」', shape.crumb === '用户手册', shape.crumb);
   check('证据标签词表齐全',
     JSON.stringify(shape.evidenceTags) === JSON.stringify(['DEF', 'PROOF', 'REF', 'FINITE', 'ILLUSTRATION', 'NOT-CLAIMED']),
@@ -157,6 +157,19 @@ try {
   await page.waitForSelector('.intro-hero-actions');
   const introHrefs = await page.evaluate(() => [...document.querySelectorAll('.intro-hero-actions a')].map((link) => link.getAttribute('href')));
   check('网站介绍页有手册入口', introHrefs.includes('/manual'), JSON.stringify(introHrefs));
+  check('介绍页侧栏合并入口保持高亮', await page.locator('.sidebar a[href="/manual"][aria-current="page"]').count() === 1);
+  await page.locator('.guide-switch a[href="/manual"]').click();
+  await page.waitForURL('**/manual');
+  await page.waitForSelector('.manual-page');
+  check('页内切换到手册', new URL(page.url()).pathname === '/manual' && await page.locator('.manual-page').count() === 1);
+  await page.locator('.guide-switch a[href="/intro"]').click();
+  await page.waitForURL('**/intro');
+  await page.waitForSelector('.intro-page');
+  check('页内切换到网站介绍', new URL(page.url()).pathname === '/intro' && await page.locator('.intro-page').count() === 1);
+  await page.locator('.sidebar a[href="/manual"]').click();
+  await page.waitForURL('**/manual');
+  await page.waitForSelector('.manual-page');
+  check('侧栏入口始终打开用户手册', new URL(page.url()).pathname === '/manual' && await page.locator('.manual-page').count() === 1);
 
   // ---- 5) 英文手册：链接带 /en、正文无未译中文、切语言保留章节 ----
   await page.goto(server.origin + '/manual#manual-plan', { waitUntil: 'networkidle' });

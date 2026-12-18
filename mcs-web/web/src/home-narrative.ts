@@ -343,180 +343,6 @@ export const HOME_NARRATIVE_FINAL_ACTIONS_BY_LOCALE: { zh: HomeNarrativeAction[]
 };
 
 /**
- * 幕内 SVG 场景自带的文字。
- *
- * 这些文字画在 `aria-hidden` 的装饰舞台里，但**眼睛看得见**——英文站上留中文
- * 就是没翻完。它们与幕正文分开列，因为定位方式不同：正文进阅读列，场景文字只在四周带上出现。
- */
-export interface HomeNarrativeSceneText {
-  themeKicker: string;
-  themeTitle: string;
-  object: string;
-  understood: string;
-  goalTitle: string;
-  /** 「你的问题」：主题幕的目标注解与愿景幕的路线起点用的是同一句话。 */
-  yourQuestion: string;
-
-  painKicker: string;
-  painTitle: string;
-  overlapCardTitle: string;
-  overlapCardLine: string;
-  overlapCardNote: string;
-  knownMarker: string;
-  assumedMarker: string;
-  noOverlap: string;
-  wantedFirst: string;
-  presetOrder: string;
-  painBottomNote: string;
-
-  pathKicker: string;
-  pathTitle: string;
-  /** 书本序号：`{n}` 由组件替换（中英词序不同）。 */
-  bookLabel: string;
-  pathMarkers: [string, string, string];
-  pathBottomNote: string;
-
-  methodsKicker: string;
-  methodsTitle: string;
-  bookNames: [string, string, string];
-  highlights: [string, string, string, string];
-  meetHere: string;
-  methodsBottomNote: string;
-
-  humanKicker: string;
-  humanTitle: string;
-  chain: [string, string, string];
-  proofCard: string;
-  overview: string;
-  details: string;
-  conditionCard: string;
-  deleteIt: string;
-  keyCounterexample: string;
-  collapseNote: string;
-  supportCard: string;
-  supportNote: string;
-  trialNote: string;
-
-  infraKicker: string;
-  infraTitle: string;
-  anotherEntry: string;
-  sharedGoal: string;
-  manyPaths: string;
-  infraBottomNote: string;
-}
-
-export const HOME_NARRATIVE_SCENE_TEXT: { zh: HomeNarrativeSceneText; en: HomeNarrativeSceneText } = {
-  zh: {
-    themeKicker: '主题',
-    themeTitle: '从一到网络：知识 · 关系 · 路径',
-    object: '数学对象',
-    understood: '已经理解',
-    goalTitle: '想弄懂',
-    yourQuestion: '你的问题',
-
-    painKicker: '现状',
-    painTitle: '三本教材，同一份章节',
-    overlapCardTitle: '重合的章节',
-    overlapCardLine: '三本各写一遍',
-    overlapCardNote: '真正新增的并不多',
-    knownMarker: '已经会了',
-    assumedMarker: '教材假设的前置',
-    noOverlap: '不重合',
-    wantedFirst: '想先弄懂',
-    presetOrder: '既定章节顺序',
-    painBottomNote: '内容重合、顺序既定、前置不问',
-
-    pathKicker: '教材路径既定',
-    pathTitle: '章节沿着一条顺序展开',
-    bookLabel: '第 {n} 本',
-    pathMarkers: ['已经理解', '当前问题', '学习目标'],
-    pathBottomNote: '你的位置与目标，不必落在同一条直线上',
-
-    methodsKicker: '方法分散，再汇集',
-    methodsTitle: '好讲法在不同教材的不同位置',
-    bookNames: ['教材 A', '教材 B', '教材 C'],
-    highlights: ['自然动机', '直觉图景', '关键反例', '证明思路'],
-    meetHere: '好讲法在此相遇',
-    methodsBottomNote: '保留来源、条件与各自的长处',
-
-    humanKicker: '人性化设计',
-    humanTitle: '顺着人的思维，而不是只顺着目录',
-    chain: ['为什么需要', '朴素想法', '规范形式'],
-    proofCard: '证明',
-    overview: '总览',
-    details: '细节',
-    conditionCard: '条件',
-    deleteIt: '删掉会怎样',
-    keyCounterexample: '关键反例',
-    collapseNote: '解释结论怎么塌',
-    supportCard: '辅助知识 · 拓展视角',
-    supportNote: '刚好够用，按需展开',
-    trialNote: '试错记录 · 个人启发 · 日后回看',
-
-    infraKicker: '公共基础',
-    infraTitle: '让知识、方法与路线可以一起生长',
-    anotherEntry: '另一种入口',
-    sharedGoal: '共同目标',
-    manyPaths: '多条路径',
-    infraBottomNote: '让每一份新的理解，成为后来者的起点',
-  },
-  en: {
-    themeKicker: 'Theme',
-    themeTitle: 'From one to a network: knowledge · relations · paths',
-    object: 'Mathematical object',
-    understood: 'Already understood',
-    goalTitle: 'Want to understand',
-    yourQuestion: 'your question',
-
-    painKicker: 'The status quo',
-    painTitle: 'Three textbooks, one set of chapters',
-    overlapCardTitle: 'Overlapping chapters',
-    overlapCardLine: 'Written out three times',
-    overlapCardNote: 'Little is genuinely new',
-    knownMarker: 'Already known',
-    assumedMarker: 'Prerequisites the book assumes',
-    noOverlap: 'No overlap',
-    wantedFirst: 'Wanted first',
-    presetOrder: 'Preset chapter order',
-    painBottomNote: 'Overlapping content, preset order, prerequisites never asked',
-
-    pathKicker: 'The textbook path is preset',
-    pathTitle: 'Chapters unfold in a single order',
-    bookLabel: 'Book {n}',
-    pathMarkers: ['Already understood', 'Current question', 'Learning goal'],
-    pathBottomNote: 'Your position and your goal need not lie on the same straight line',
-
-    methodsKicker: 'Methods scattered, then gathered',
-    methodsTitle: 'Good explanations sit in different places in different books',
-    bookNames: ['Textbook A', 'Textbook B', 'Textbook C'],
-    highlights: ['Natural motivation', 'Intuitive picture', 'Key counterexample', 'Proof idea'],
-    meetHere: 'Good explanations meet here',
-    methodsBottomNote: 'Sources, conditions and respective strengths kept',
-
-    humanKicker: 'Human-centred design',
-    humanTitle: 'Along human thought, not just along the table of contents',
-    chain: ['Why it is needed', 'Plain idea', 'Canonical form'],
-    proofCard: 'Proof',
-    overview: 'Overview',
-    details: 'Details',
-    conditionCard: 'Conditions',
-    deleteIt: 'What if deleted',
-    keyCounterexample: 'Key counterexample',
-    collapseNote: 'Explains how the result collapses',
-    supportCard: 'Supporting knowledge · wider views',
-    supportNote: 'Just enough, unfolded on demand',
-    trialNote: 'False starts · personal insights · later review',
-
-    infraKicker: 'A public foundation',
-    infraTitle: 'Let knowledge, methods and routes grow together',
-    anotherEntry: 'Another entry point',
-    sharedGoal: 'Shared goal',
-    manyPaths: 'Many routes',
-    infraBottomNote: 'Let every new understanding become a starting point for those who come later',
-  },
-};
-
-/**
  * 组件壳层文案（报头、页脚、幕内提示与署名）。
  *
  * 与 `messages.ts` 的分工：这些句子只服务首页六幕这一处版式，放通用文案表会把它撑大；
@@ -529,13 +355,6 @@ export interface HomeNarrativeChromeText {
   progressAria: string;
   visualNote: string;
   scenePrefix: string;
-  cuePlay: string;
-  cueNext: string;
-  cueEnd: string;
-  footFlow: string;
-  footStage: string;
-  footInAll: string;
-  footNote: string;
   footMotto: string;
   bylineAuthor: string;
   bylineContact: string;
@@ -549,13 +368,6 @@ export const HOME_NARRATIVE_CHROME: { zh: HomeNarrativeChromeText; en: HomeNarra
     progressAria: '首页叙事进度',
     visualNote: '教学组织示意 · 非真实学习记录',
     scenePrefix: '画面：',
-    cuePlay: '滚动展开本幕',
-    cueNext: '继续滚动进入下一幕',
-    cueEnd: '从这里开始探索',
-    footFlow: '向下阅读',
-    footStage: '滚轮先播放本幕动画，再滚到下一幕 · 共',
-    footInAll: '',
-    footNote: '浮现动画每幕只播一次（往回滚不会重播）',
     footMotto: '知识 · 方法 · 路径',
     bylineAuthor: '作者',
     bylineContact: '联系邮箱',
@@ -567,13 +379,6 @@ export const HOME_NARRATIVE_CHROME: { zh: HomeNarrativeChromeText; en: HomeNarra
     progressAria: 'Home narrative progress',
     visualNote: 'A schematic of teaching organisation · not a real learning record',
     scenePrefix: 'Scene: ',
-    cuePlay: 'Scroll to unfold this act',
-    cueNext: 'Keep scrolling into the next act',
-    cueEnd: 'Start exploring from here',
-    footFlow: 'Read down through ',
-    footStage: 'The wheel plays this act first, then rolls on to the next · ',
-    footInAll: ' in all',
-    footNote: 'The emerge animation plays once per act (scrolling back does not replay it)',
     footMotto: 'Knowledge · Methods · Paths',
     bylineAuthor: 'Author',
     bylineContact: 'Contact',
@@ -590,13 +395,6 @@ const ACT_NUMERALS: { zh: string[]; en: string[] } = {
 export function homeNarrativeSpanLabel(locale: Locale, count: number): string {
   if (locale === 'en') return `${ACT_NUMERALS.en[count - 1] ?? count} acts`;
   return `${ACT_NUMERALS.zh[count - 1] ?? count}幕`;
-}
-
-/** 页脚那一行：「往下读是第几幕」在固定舞台与自然滚动两种形态下说法不同。 */
-export function homeNarrativeFootText(locale: Locale, flowMode: boolean, count: number): string {
-  const chrome = HOME_NARRATIVE_CHROME[locale];
-  const span = homeNarrativeSpanLabel(locale, count);
-  return flowMode ? `${chrome.footFlow}${span}` : `${chrome.footStage}${span}${chrome.footInAll}`;
 }
 
 /** 幕导航按钮的可访问名：「前往第 3 幕：路径」。 */

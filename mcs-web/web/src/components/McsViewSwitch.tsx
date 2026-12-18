@@ -15,6 +15,7 @@ export interface AtlasPanelState {
 }
 
 type ViewState = {
+  explore?: import("../explore/model").Snapshot;
   mcsAtlas?: unknown;
   atlasPanel?: AtlasPanelState;
   mcsReturn?: McsViewState;
@@ -77,16 +78,21 @@ export function McsViewSwitch({ build, capture }: { build: boolean; capture: Cap
     return () => window.removeEventListener('pagehide', save);
   }, [location.key, build, other, capture]);
 
-  function switchView() {
+  useLayoutEffect(()=>{
+    const transfer=(e:Event)=>switchView((e as CustomEvent).detail)
+    window.addEventListener('mcs-transfer',transfer)
+    return ()=>window.removeEventListener('mcs-transfer',transfer)
+  })
+  function switchView(transfer?:{ids?:string[],focus?:string}) {
     const state = capture.current?.();
     const leaving: Destination = { search: location.search, hash: location.hash, state };
     if (state) updateEntry(state);
-    navigate({ pathname: hrefFor(build ? '/mcs' : '/network'), search: other?.search, hash: other?.hash },
-      { state: { ...other?.state, mcsOtherView: leaving } });
+    navigate({ pathname: hrefFor(build ? '/mcs' : '/network'), search: transfer?.focus ? "" : other?.search, hash: transfer?.focus ? "" : other?.hash },
+      { state: { ...other?.state, ...(transfer?.focus?{mcsReturn:undefined,focusNode:transfer.focus}:{}), transferIds:transfer?.ids, mcsOtherView: leaving } });
   }
 
   return <div className="mcs-view-switch" role="group" aria-label={pick({ zh: 'MCS 视图', en: 'MCS view' })}>
-    <button type="button" aria-pressed={!build} onClick={!build ? undefined : switchView}>{pick({ zh: '聚焦', en: 'Focus' })}</button>
-    <button type="button" aria-pressed={build} onClick={build ? undefined : switchView}>{pick({ zh: '构建', en: 'Build' })}</button>
+    <button type="button" aria-pressed={!build} onClick={!build ? undefined : ()=>switchView()}>{pick({ zh: '聚焦', en: 'Focus' })}</button>
+    <button type="button" aria-pressed={build} onClick={build ? undefined : ()=>switchView()}>{pick({ zh: '构建', en: 'Build' })}</button>
   </div>;
 }
