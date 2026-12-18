@@ -60,7 +60,9 @@ function scan(dir, prefix, files) {
 }
 
 function git(repo, args, input) {
-  return execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '--no-lazy-fetch', '-C', repo, ...args], {
+  return execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '-C', repo, ...args], {
+    // Deny every transport even on older Git releases that can lazily fetch.
+    env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
     input, stdio: ['pipe','pipe','pipe'], maxBuffer: 256 * 1024 * 1024,
   });
 }
