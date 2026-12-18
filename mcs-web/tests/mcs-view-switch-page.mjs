@@ -35,6 +35,7 @@ try {
     const mapCamera = await page.locator(atlas).evaluate(readCamera);
     await build.focus();
     await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.mcs-view-switch button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
     assert.equal(await build.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator(atlas).count(), 0);
     assert.equal(await page.locator('.nav-primary a[aria-current="page"]').getAttribute('href'), prefix + '/mcs');

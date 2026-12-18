@@ -78,7 +78,7 @@ try {
   const eventsBeforeRead = (await call(`/profiles/${profile.id}/events`)).events.length;
   await page.locator('.learning-plan-summary').getByRole('button', { name: '进入这一步', exact: true }).click();
   await page.waitForURL(/\/nodes\/.*route=/);
-  await page.waitForFunction(() => document.querySelectorAll('.learning-plan-card').length === 1, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelectorAll('.node-page .learning-plan-card').length === 1, null, { timeout: 5000 });
   assert.ok((new URL(page.url())).searchParams.has('route'));
   assert.ok(await page.locator('.learning-plan-card').count() === 1);
   events = (await call(`/profiles/${profile.id}/events`)).events;
@@ -123,6 +123,9 @@ try {
   assert.match(await tablet.locator('.learning-plan-storage').innerText(), /尚未保存/);
   assert.equal((await call(`/profiles/${profile.id}/learning-plan`)).plan.pace, 'block');
   await tablet.getByRole('button', { name: '重新载入档案', exact: true }).click();
+  // The old list remains visible during the request. Await the server's
+  // actual pace before checking that the conflict was resolved.
+  await tablet.waitForFunction(() => Array.from(document.querySelectorAll('.learning-option-grid select')).at(-1)?.value === 'block');
   await tablet.waitForSelector('.learning-step-list li');
   assert.equal(await tablet.locator('.learning-plan-card .error').count(), 0);
   console.log('  ✓ 跨设备修订冲突保留错误和未保存提示；重新载入可恢复服务端方案');
@@ -149,7 +152,7 @@ try {
   const english = await englishContext.newPage();
   await english.goto(server.origin + '/en/start', { waitUntil: 'networkidle' });
   await english.getByRole('button', { name: 'I already have a learning goal', exact: true }).click();
-  await english.getByRole('searchbox').fill('Cayley');
+  await english.getByRole('searchbox',{name:'Search for an object or question to understand'}).fill('Cayley');
   assert.ok(await english.locator('.learning-goal-card').count() > 0);
   await english.locator('.learning-goal-card button').first().click();
   await english.waitForSelector('.learning-step-list li');

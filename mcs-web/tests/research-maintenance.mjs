@@ -17,8 +17,8 @@ function check(name, condition, detail = '') {
  *
  * 四条可核对的性质：
  * 1. **分工**：维护材料（专稿覆盖、局部化算子、证据义务…）在 `/maintenance`；
- *    研究台（`/lab`）只剩公开问题与工具；
- * 2. **公开问题是真的**：条数与本体里的 `Problem` 节点、覆盖清单里状态未通过的模块对得上；
+ *    `/lab` 提供私人研究、练习、库内缺口与工具；
+ * 2. **范围清楚**：练习源自 `Problem` 节点，库内缺口和证据引用各按自己的实际状态列出；
  * 3. **工具是真的**：方法数 = 本体 Method 节点数、形式装备数 = 带 `hasFormalStatement` 的节点数、
  *    结构工具数 = bridge/duality/crossDomain 关系数（都从 API 现算，不写死）；
  * 4. **来源清单来自仓库**：专稿章数与磁盘上的分章 Markdown 一致、arXiv 包按实际文件列出、
@@ -34,19 +34,25 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('pageerror', (error) => consoleErrors.push(error.message));
 
-  // ---- 研究台：公开问题 ----
+  // ---- 研究台、练习与库内缺口 ----
   await page.goto(server.origin + '/lab', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1200);
+  await page.getByTestId('research-draft').waitFor();
+  await page.locator('.research-tabs button').first().waitFor();
   const lab = await page.evaluate(() => ({
     h1: document.querySelector('h1')?.textContent ?? '',
-    openSection: Boolean(document.querySelector('#open')),
+    openSection: document.querySelector('.research-open-head h2')?.textContent,
+    desk: Boolean(document.querySelector('#research-work .rr-panes[data-layout="split"]')),
+    heads: [...document.querySelectorAll('#open .research-block h3')].map(n=>n.textContent),
+    gaps: [...document.querySelectorAll('#open .research-block li strong')].map(n=>n.textContent).sort(),
+    evidence: [...document.querySelectorAll('#open .research-evidence li code')].map(n=>n.textContent),
+    evidenceSummary: document.querySelector('#open .research-evidence summary')?.textContent ?? '',
     openItems: document.querySelectorAll('.research-list li').length,
     toolTabs: [...document.querySelectorAll('.research-tabs button')].map((button) => button.textContent.replace(/\s+/g, ' ').trim()),
     linkTargets: [...document.querySelectorAll('.research-list a')].map((link) => link.getAttribute('href') ?? ''),
   }));
-  check('研究台就是前沿研究页，含公开问题与工具两节',
-    lab.h1.includes('研究台') && lab.openSection, JSON.stringify({ h1: lab.h1, open: lab.openSection }));
-  check('公开问题里有条目，且每条都链回本体里的位置',
+  check('前沿研究默认并排显示私人工作区，另列练习与库内缺口',
+    lab.h1.includes('研究台') && lab.desk && lab.openSection === '练习与库内缺口', JSON.stringify({ h1: lab.h1, open: lab.openSection }));
+  check('练习逐条链回本体里的位置',
     lab.openItems > 0 && lab.linkTargets.length > 0 && lab.linkTargets.every((href) => href.startsWith('/nodes/')),
     JSON.stringify({ items: lab.openItems, links: lab.linkTargets.slice(0, 3) }));
   check('四类工具都在（方法论 / 形式语言装备 / 结构工具 / 理论工具）',
@@ -56,13 +62,34 @@ try {
   const truth = await page.evaluate(async () => {
     const nodes = (await (await fetch('/api/v2/ontology/nodes?limit=500')).json()).data.nodes;
     const graph = (await (await fetch('/api/v2/ontology/graph')).json()).data;
+    const coverage = (await (await fetch('/api/v2/ontology/coverage')).json()).data.coverage;
+    const records = (await (await fetch('/api/v2/evidence')).json()).data.evidence;
+    const library = (await (await fetch('/api/v2/research/library')).json()).data;
     return {
+      objects: library.objects.map(o=>o.id).sort(),
+      gaps: coverage.filter(row=>row.status!=='implemented' && row.boundary).map(row=>row.module).sort(),
+      evidence: records.filter(r=>['NOT-CLAIMED','REF','ILLUSTRATION'].includes(r.status)).map(r=>r.id),
       problems: nodes.filter((node) => node.construct === 'Problem').length,
       methods: nodes.filter((node) => node.construct === 'Method').length,
       formal: nodes.filter((node) => node.hasFormalStatement === true).length,
       structure: graph.relations.filter((relation) => ['bridge', 'duality', 'crossDomain'].includes(relation.kind)).length,
     };
   });
+  const equals=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  check('没有把已实现模块计入缺口，练习只取活动问题节点',
+    equals(lab.heads,[`练习问题 · ${truth.problems} 条`,`尚未完整实现的模块 · ${truth.gaps.length} 条`]) &&
+    lab.linkTargets.length===truth.problems && equals(lab.gaps,truth.gaps),JSON.stringify(lab.heads));
+  check('引用、示例与未声称证据另列，计数与首批 ID 一致',
+    lab.evidenceSummary.includes(`（${truth.evidence.length} 条）`) && equals(lab.evidence,truth.evidence.slice(0,40)),lab.evidenceSummary);
+  const picker=page.getByTestId('pick-object');
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  await page.getByTestId('object-search').waitFor();
+  const options=await page.locator('.rr-choice[data-object-id]').evaluateAll(rows=>rows.map(r=>r.dataset.objectId).sort());
+  check('键盘打开对象选择器，完整列出当前 M 库对象',options.length>0&&equals(options,truth.objects),options.length);
+  await page.keyboard.press('Escape');
+  await page.locator('.rr-dialog').waitFor({state:'detached'});
+  check('关闭弹窗后焦点回到对象按钮',await picker.evaluate(el=>document.activeElement===el));
   const counts = lab.toolTabs.map((label) => Number(label.match(/(\d+)$/)?.[1] ?? -1));
   check('工具计数与本体现算一致（方法论 / 形式语言装备 / 结构工具）',
     counts[0] === truth.methods && counts[1] === truth.formal && counts[2] === truth.structure,
@@ -216,6 +243,31 @@ try {
   check('/research 仍是研究台的别名（旧链接不失效）',
     (await page.locator('h1').first().innerText()).includes('研究台'));
 
+  await page.emulateMedia({colorScheme:'dark'});
+  for(const [route,width] of [['/en/lab',820],['/en/research',390],['/lab',320],['/research',768],['/lab',1024]]){
+    await page.setViewportSize({width,height:844});
+    await page.goto(server.origin+route,{waitUntil:'networkidle'});
+    await page.getByTestId('research-draft').waitFor();
+    const result=await page.evaluate(()=>({
+      heading:document.querySelector('#research-work h1')?.textContent,
+      theme:document.documentElement.dataset.theme,
+      delta:document.documentElement.scrollWidth-innerWidth,
+      study:document.querySelector('[data-testid=current-study]')?.textContent,
+      buttons:[...document.querySelectorAll('#research-work header [data-testid]')].map(b=>b.textContent),
+    }));
+    const english=route.startsWith('/en/');
+    check(`${route} · ${width}px 工作区语言正确、深色生效且无横向溢出`,
+      result.theme==='dark' && result.delta<=1 && result.heading===(english?'Research lab':'前沿研究台')
+      && result.buttons.some(s=>s.includes(english?'Packages':'打包与带回')),JSON.stringify(result));
+    const trigger=page.getByTestId('research-assets');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.rr-dialog:modal').waitFor();
+    const bounds=await page.locator('.rr-dialog-body').evaluate(el=>[el.scrollWidth-el.clientWidth,el.closest('dialog').getBoundingClientRect().right-innerWidth]);
+    check(`${route} · ${width}px 研究资产窗口保持在视口内`,bounds.every(delta=>delta<=1),JSON.stringify(bounds));
+    await page.keyboard.press('Escape');
+    await page.locator('.rr-dialog').waitFor({state:'detached'});
+  }
   check('研究台与网站维护没有控制台错误', consoleErrors.length === 0, consoleErrors.join(' | '));
 } finally {
   await browser?.close();

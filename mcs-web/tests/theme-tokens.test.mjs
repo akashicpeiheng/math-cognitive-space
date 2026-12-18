@@ -208,7 +208,6 @@ test('applyTheme 把结果与偏好都写到根元素上', () => {
  * 判据是「这处字面色在两种外观下**都对**」，而不是「它不重要」：
  * - 压品牌渐变/实心底上的白字（`--accent-fill`、`--grad-brand`）：底不变，白字仍然达标；
  * - 报头（`.home-story-masthead` 及其进度、跳过按钮）：本来就是深色玻璃，两种外观共用；
- * - 遮罩（`.home-story-label-layer`）里的 `rgba(0,0,0,α)`：那是 **mask 的 alpha**，不是颜色；
  * - 纯黑阴影与 `::backdrop`：深色下变淡但仍然成立（阴影只是加深层次，不承担可读性）；
  * - `.home-story-act-copy` 的浅色雾：它有一条专门的深色改写规则（下面单独断言）。
  */
@@ -235,13 +234,13 @@ const ALLOWED_LITERALS = new Map([
   ['.home-story-progress li:hover', '幕导航悬停字色（深色玻璃上）'],
   ['.home-story-progress li.is-active', '幕导航当前项字色（深色玻璃上）'],
   ['.home-story-progress li.is-active span', '幕导航当前项圆点（深色玻璃上）'],
-  ['.home-story-label-layer', 'mask 的 alpha 值，不是颜色'],
   ['.home-story-act-copy', '浅色雾保持原样（深色有一条同名改写规则，见下一条断言）'],
   ['.home-story.is-flow .home-story-masthead', '窄屏报头下边框（深色玻璃上）'],
   ['.network-scaling-summary', '纯黑阴影与半透明遮罩'],
   ['.network-note-summary', '纯黑阴影'],
   ['.connection-menu', '浮层投影'],
   ['.connection-note-dialog::backdrop', '对话框遮罩'],
+  ['.sidebar-drawer::backdrop', '窄屏抽屉的模态遮罩（与对话框遮罩同一主题）'],
   ['.connection-note-undo', '撤销条投影'],
 ]);
 

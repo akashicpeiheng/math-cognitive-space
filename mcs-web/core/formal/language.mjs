@@ -30,7 +30,7 @@
  * `tests/formal-language.test.mjs` 的真实子进程调用核验（`FINITE`）。
  */
 import { McsError, CODES } from '../../shared/errors.mjs';
-import { digest } from './codec.mjs';
+import { digest } from './portable-codec.mjs';
 
 /** 本层实现的规格版本；写进 `formalSpec.specVersion`，与 `docs/…规格.md` §1 对应。 */
 export const FORMAL_LANGUAGE_VERSION = 'mcs-formal/1';
@@ -217,6 +217,7 @@ function makeParser(source, base) {
   const tokens = base ? raw.map((tok) => ({ ...tok, ...shiftPosition(tok, base) })) : raw;
   let cursor = 0;
   const api = {
+    identifiers: new Set(tokens.filter(tok => tok.kind === 'ident').map(tok => tok.value)),
     get index() { return cursor; },
     set index(value) { cursor = value; },
     peek(offset = 0) { return tokens[Math.min(cursor + offset, tokens.length - 1)]; },
@@ -619,16 +620,13 @@ function makeApp(head, arg, scope, position) {
 
 function resolveIdentifier(tok, scope) {
   const name = tok.value;
-  for (let i = scope.bound.length - 1; i >= 0; i -= 1) {
+  // 只能用原文的名字解析引用。内部生成的量词名不得吞掉同名自由变量。
+  // 量词和 λ 分栈存储，按入栈时的 λ 深度恢复最近的词法绑定。
+  const named = scope.named.findLast(entry => entry.source === name);
+  for (let i = scope.bound.length - 1; i >= (named?.boundDepth ?? 0); i -= 1) {
     if (scope.bound[i].name === name) return ['b', scope.bound.length - 1 - i, scope.bound[i].type];
   }
-  // 量词绑定可能被改过名（避开常量与同名遮蔽），所以按「源名」也要认——
-  // 否则 `∀a0. P(a0) ∧ ∀a0. Q(a0)` 里第二个 a0 的绑定量词被改名为 a0_1，
-  // 而它体里的 a0 找不到绑定，悄悄变成自由变量，最后报成「不是闭公式」这种指不到原因的错误。
-  for (let i = scope.named.length - 1; i >= 0; i -= 1) {
-    const entry = scope.named[i];
-    if (entry.name === name || entry.source === name) return ['v', entry.name, entry.type];
-  }
+  if (named) return ['v', named.name, named.type];
   if (Object.prototype.hasOwnProperty.call(REJECTED_IN_TERM, name)) {
     failAt(`项语言不接受 “${name}”：${REJECTED_IN_TERM[name]}`, tokenPosition(tok), 'unsupported');
   }
@@ -876,17 +874,17 @@ function freshZ(used, counter) {
 }
 
 /** 量词绑定改名：名字要避开常量、外层绑定与已登记的自由变量（内核 `infer` 拒绝与常量同名的自由变元）。 */
-function freshenBinder(name, scope) {
+function freshenBinder(name, scope, identifiers) {
   let candidate = name;
   let suffix = 1;
   const taken = (value) => scope.constants.has(value) || scope.definitions.has(value)
     || scope.named.some((entry) => entry.name === value)
     || scope.free.has(value)
     || Object.prototype.hasOwnProperty.call(LOGIC_CONSTANTS, value);
-  while (taken(candidate) || scope.usedNames.has(candidate)) {
+  // 新名字还要避开尚未读到的自由变量和后续绑定的原名。
+  while (taken(candidate) || scope.usedNames.has(candidate) || (candidate !== name && identifiers.has(candidate))) {
     candidate = `${name}_${suffix}`;
     suffix += 1;
-    if (suffix > 1000) break;
   }
   return candidate;
 }
@@ -897,10 +895,10 @@ function parseQuantifier(p, scope, kind) {
   p.expectSymbol('.', '量词绑定之后需要 “.”');
   const pushed = [];
   for (const binder of binders) {
-    const name = freshenBinder(binder.name, scope);
+    const name = freshenBinder(binder.name, scope, p.identifiers);
     const type = binder.type ?? freshMetaType(scope, binder.pos, `量词绑定 ${binder.name}`);
     // 同时记住**源名**：改名之后体里的书写形式仍是源名，靠它把出现指回这个绑定。
-    scope.named.push({ name, type, source: binder.name });
+    scope.named.push({ name, type, source: binder.name, boundDepth: scope.bound.length });
     scope.usedNames.add(name);
     pushed.push({ name, type, pos: binder.pos });
   }

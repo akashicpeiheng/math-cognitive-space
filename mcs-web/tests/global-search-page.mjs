@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { startTestServer } from './helpers.mjs';
+import { MCS_WEB_ROOT } from '../core/ontology.mjs';
+import { PLAYWRIGHT_SPECIFIER, CHROME_PATH } from './browser-runtime.mjs';
+const server=await startTestServer({staticDir:resolve(MCS_WEB_ROOT,'web','dist')});
+let browser;
+try {
+  const {chromium}=await import(PLAYWRIGHT_SPECIFIER);
+  browser=await chromium.launch({executablePath:CHROME_PATH??undefined,headless:true});
+  const context=await browser.newContext({viewport:{width:1200,height:800}});
+  const page=await context.newPage();
+  await page.goto(server.origin+'/plan',{waitUntil:'networkidle'});
+  const input=page.getByRole('searchbox',{name:'搜索公共内容'});
+  await input.focus();
+  await page.getByRole('button',{name:'浏览全部数学对象'}).waitFor();
+  await input.fill('雅可比矩阵');
+  const obj=page.locator('.global-search-results button').filter({hasText:'形式对象'}).filter({hasText:'Jacobi 矩阵'}).first();
+  await obj.waitFor(); await obj.click();
+  await page.getByRole('complementary',{name:'搜索结果阅读'}).getByText('obj:tdg:jacobian',{exact:true}).waitFor();
+  const popupPromise=page.waitForEvent('popup');
+  await page.getByRole('button',{name:'打开完整详情'}).click();
+  const popup=await popupPromise; await popup.waitForLoadState();
+  assert.match(popup.url(),/\/objects\/obj/); assert.match(page.url(),/\/plan/);
+  await page.getByRole('button',{name:'关闭阅读'}).click();
+  await input.fill('张量场');
+  for(const kind of ['形式对象','阅读节点','公共节点']) await page.locator('.global-search-results button').filter({hasText:kind}).filter({hasText:'张量场'}).first().waitFor();
+  await input.fill('张量场与缩并');
+  await page.locator('.global-search-results button').filter({hasText:'张量场'}).first().waitFor();
+  await page.setViewportSize({width:390,height:800}); await page.goto(server.origin+'/start'); assert.ok(await page.locator('.topbar').evaluate(el=>el.offsetHeight)<=120); await context.close();
+  console.log('全站搜索、别名、三类结果、原地阅读与新标签通过');
+} finally {await browser?.close();await server.cleanup();}

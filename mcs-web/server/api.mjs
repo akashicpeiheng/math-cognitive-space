@@ -61,6 +61,7 @@ import {
 } from '../data/profile-templates.mjs';
 import { applyProfileTemplate } from './profile-templates.mjs';
 import { registerVaultApi } from './vault-api.mjs';
+import { registerResearchLocal } from './research-local.mjs';
 import { registerContentApi, legacyContentProjection } from './content-api.mjs';
 import { registerContributions } from './contributions.mjs';
 import { legacyMaster } from './master-view.mjs';
@@ -70,13 +71,13 @@ import { normalizeNetworkExtras, decodeNoteKey, nodeRefKey } from '../shared/net
 
 const MAX_BODY = 2 * 1024 * 1024;
 
-function readJson(req) {
+function readJson(req, limit = MAX_BODY) {
   return new Promise((resolvePromise, rejectPromise) => {
     let size = 0;
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY) { rejectPromise(new McsError(CODES.BAD_REQUEST, '请求体超过 2MB 限制', 413)); req.destroy(); return; }
+      if (size > limit) { rejectPromise(new McsError(CODES.BAD_REQUEST, `请求体超过 ${limit / 1024 / 1024}MB 限制`, 413)); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -372,7 +373,7 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     { method: 'GET', pattern: /^\/api\/v2\/contribution-resources(\/[^/]+)?$/, access: 'public' },
     { method: 'GET', pattern: /^\/api\/v2\/community-routes(\/[^/]+)?$/, access: 'public' },
     { method: '*', pattern: /^\/api\/v2\/me\/contributions(\/[^/]+)?$/, access: 'user' },
-    { method: 'GET', pattern: /^\/api\/v2\/(ontology\/(objects(\/[^/]+)?|object-scale|object-network|mcs-view)|learning\/(nodes(\/[^/]+)?|network)|content-cases|content-relations\/[^/]+)$/, access: 'public' },
+    { method: 'GET', pattern: /^\/api\/v2\/(ontology\/(objects(\/[^/]+)?|object-scale|object-network|mcs-view|mcs-explore)|learning\/(nodes(\/[^/]+)?|network)|content-cases|content-relations\/[^/]+)$/, access: 'public' },
     { method: 'GET', pattern: /^\/api\/v2\/lean\/(capabilities|registrations\/[^/]+)$/, access: 'public' },
     { method: 'POST', pattern: /^\/api\/v2\/lean\/jobs$/, access: 'user' },
     { method: ['GET', 'DELETE'], pattern: /^\/api\/v2\/lean\/jobs\/[^/]+$/, access: 'user' },
@@ -1026,12 +1027,12 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     // 本体版本一起下发：视图是「相对某一版本体」的快照，下次载入时能看出本体有没有变。
     ontologyVersion: ontology.version,
   }));
-  route('POST', /^\/api\/v2\/profiles\/([^/]+)\/network-views$/, async ({ params, body, ontology, identity }) => {
-    const checked = await checkViewPayload(body, ontology, identity);
+  route('POST', /^\/api\/v2\/profiles\/([^/]+)\/network-views$/, async ({ params, body, ontology, sourceOntology, identity }) => {
+    const checked = await checkViewPayload(body, sourceOntology??ontology, identity);
     return { view: await db.createNetworkView(params[0], body), profile: await db.getProfile(params[0]), checked, ontologyVersion: ontology.version };
   });
-  route('PATCH', /^\/api\/v2\/profiles\/([^/]+)\/network-views\/([^/]+)$/, async ({ params, body, ontology, identity }) => {
-    const checked = await checkViewPayload(body, ontology, identity);
+  route('PATCH', /^\/api\/v2\/profiles\/([^/]+)\/network-views\/([^/]+)$/, async ({ params, body, ontology, sourceOntology, identity }) => {
+    const checked = await checkViewPayload(body, sourceOntology??ontology, identity);
     return { view: await db.updateNetworkView(params[0], params[1], body), profile: await db.getProfile(params[0]), checked, ontologyVersion: ontology.version };
   });
   route('DELETE', /^\/api\/v2\/profiles\/([^/]+)\/network-views\/([^/]+)$/, async ({ params }) => await db.deleteNetworkView(params[0], params[1]));
@@ -1593,6 +1594,7 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
 
   registerVaultApi({ route, db, config });
   registerContentApi({ route, config });
+  const research = registerResearchLocal({ route, config, enabled: !AUTHENTICATED && !cloud });
   registerContributions({ route, config, authoring });
   registerNetworkApi({ route, db, jobs, config, authoring, getOntology: resolveOntology });
   const handle = async function handle(req, res) {
@@ -1617,7 +1619,8 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
         if (entry.method !== req.method) continue;
         const match = url.pathname.match(entry.pattern);
         if (!match) continue;
-        const body = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) ? await readJson(req) : {};
+        const limit = research && url.pathname === '/api/v2/research/local' ? research.bodyLimit(req) : MAX_BODY;
+        const body = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) ? await readJson(req, limit) : {};
         /*
          * 授权在**处理体之前**：权限与归属不通过时不进入业务逻辑，
          * 免得「先写了一半再报 403」。顺序也要紧：先判身份，再判写请求令牌——
@@ -1661,6 +1664,6 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
       return true;
     }
   };
-  handle.close = () => { for (const controller of activeSettles.values()) controller.abort(); authoringHandle?.close(); authoringHandle = null; };
+  handle.close = () => { research?.close(); for (const controller of activeSettles.values()) controller.abort(); authoringHandle?.close(); authoringHandle = null; };
   return handle;
 }

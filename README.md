@@ -4,7 +4,7 @@
 
 这个仓库是 MCS 网站的公开版本：一个从零重建的数学学习与研究一体工作台。
 源码仓库：[akashicpeiheng/math-cognitive-space](https://github.com/akashicpeiheng/math-cognitive-space)。
-网站入口：[mathcognitivespace.com](https://mathcognitivespace.com)，采用本机自托管与命名 HTTPS 隧道。
+网站入口：[mathcognitivespace.com](https://mathcognitivespace.com)，采用自托管 HTTPS 服务。
 部署、长期可用性与完整双账号使用流程的证据范围见 `mcs-web/RELEASE-READINESS.md`。
 它把研究专稿里的理论形式直接落在数据模型、算法与界面上——公共本体只读，
 学习者状态外置，视图与路线由两者派生。

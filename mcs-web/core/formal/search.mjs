@@ -35,9 +35,9 @@
  * - 析取与 `false` 直接 `unsupported`；找不到证明只报 `undecided`，绝不报"假"。
  */
 
-import { createRequire } from 'node:module';
+import * as defaultLanguage from './language.mjs';
 
-import { MAX_STEPS } from './codec.mjs';
+import { MAX_STEPS } from './portable-codec.mjs';
 import {
   App, B, C, Eq, FormalError, L, V, allNames, deepEqual, ensureSig, formulaKey,
   formulaOk, fsub, isCertFormula, lift, need, sameFormula, subterms, termType,
@@ -52,29 +52,10 @@ import {
 
 export const SEARCH_STATUSES = ['proved', 'undecided', 'unsupported', 'timeout', 'error'];
 
-const require = createRequire(import.meta.url);
-
-// ---------------------------------------------------------------- 源码目标入口
-
-let languageModule;
-
-/**
- * 语言层（`language.mjs`）的懒装载：`options.language` 优先，其次 `require('./language.mjs')`。
- *
- * 为什么懒：搜索器本身不依赖语言层（拿到的可以已经是解析好的公式树），
- * 而 `discovery.mjs` 那一层也是这么装载引擎的——两处口径一致，缺语言层时
- * 只有「源码目标」这一条路走不通，其余路径照常。
- */
+// Both the browser worker and Node use the same grammar. Tests and custom callers
+// may still provide a language adapter.
 function languageLayer(options) {
-  if (options?.language) return options.language;
-  if (languageModule === undefined) {
-    try {
-      languageModule = require('./language.mjs');
-    } catch {
-      languageModule = null;
-    }
-  }
-  return languageModule;
+  return options?.language ?? defaultLanguage;
 }
 
 /**
@@ -675,7 +656,7 @@ function proveFormula(state, scope, formula, depth) {
   noteGoalTerms(state, formula);
   if (state.trace && state.traceCalls < 240) {
     state.traceCalls += 1;
-    trace(state, `prove(d=${depth}) ${JSON.stringify(formula).slice(0, Number(process.env.TRACE_WIDTH ?? 120))}`);
+    trace(state, `prove(d=${depth}) ${JSON.stringify(formula).slice(0, Number(globalThis.process?.env?.TRACE_WIDTH ?? 120))}`);
   }
   if (depth > state.maxDepth) budget(state, '深度');
   if (Date.now() - state.started > state.maxMs) budget(state, '时间');

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, formatError, useApi } from '../api';
 import { useProfileContext } from '../state';
 import { useLearningData } from '../useLearningData';
@@ -13,6 +13,9 @@ import { useI18n } from '../i18n';
 // （它被纯 Node 测试直接 import，目录导入会让那些测试整体失败）。
 import { useLabels } from '../i18n/useLabels';
 import { deriveStartingNodes, startingNodeBasis } from '../starting-nodes';
+import { useAuth } from '../auth';
+import { AuthGuard } from '../components/AuthGuard';
+import { LibraryWorkspace } from './LibraryPage';
 import type { EventView, NodeSummary, NoteView, ProfileTemplateView, ProfileTemplatesResponse, ProfileView } from '../types';
 
 /** 成对文案：中文是源语言（**逐字不变**），英文是译文。取用走 `useI18n().pick`。 */
@@ -37,7 +40,8 @@ const KINDS: Array<{ value: string; label: Pair }> = [
 const TABS: Array<{ id: string; label: Pair }> = [
   { id: 'overview', label: { zh: '学习概览', en: 'Overview' } },
   { id: 'review', label: { zh: '待回看', en: 'To review' } },
-  { id: 'notes', label: { zh: '我的笔记', en: 'My notes' } },
+  { id: 'notes', label: { zh: '批注', en: 'Annotations' } },
+  { id: 'library', label: { zh: '我的笔记库', en: 'My note libraries' } },
   { id: 'advanced', label: { zh: '高级设置', en: 'Advanced' } },
 ];
 
@@ -62,8 +66,8 @@ const PATTERNS: Array<{ id: string; label: Pair }> = [
 const TEXT = {
   title: { zh: '我的学习', en: 'My learning' },
   intro: {
-    zh: '档案、事件与笔记保存在本机数据库；公共本体 M 的哈希不因任何学习、遗忘、答错或切换档案而改变。',
-    en: 'Profiles, events and notes live in the local database; the hash of the public ontology M never changes because you study, forget, answer wrongly or switch profiles.',
+    zh: '在这里查看学习记录、批注和笔记库。',
+    en: 'Find your learning records, annotations and note libraries here.',
   },
   noProfileLead: { zh: '还没有选择档案。', en: 'No profile is selected yet.' },
   noProfileLink: { zh: '先直接阅读', en: 'Read first' },
@@ -96,7 +100,7 @@ const TEXT = {
     en: (actionTitle: string) => `Introduced by “${actionTitle}”`,
   },
   recentNotes: { zh: '最近笔记', en: 'Recent notes' },
-  allNotes: { zh: '全部笔记', en: 'All notes' },
+  allNotes: { zh: '全部批注', en: 'All annotations' },
   notesEmpty: {
     zh: '选择或新建档案后，这里显示你的笔记。',
     en: 'Select or create a profile and your notes appear here.',
@@ -260,8 +264,8 @@ const TEXT = {
   },
   noLinkedNode: { zh: '未关联节点', en: 'No linked node' },
   moreNotes: {
-    zh: (count: number) => `还有 ${count} 条笔记，见「我的笔记」标签。`,
-    en: (count: number) => `${count} more note(s) — see the “My notes” tab.`,
+    zh: (count: number) => `还有 ${count} 条笔记，见「批注」标签。`,
+    en: (count: number) => `${count} more note(s) — see the “Annotations” tab.`,
   },
 };
 
@@ -273,13 +277,66 @@ const TEXT = {
  * 本体哈希与运行时版本也从侧栏搬到这里，避免占着主导航的注意力。
  */
 export function ProfilePage() {
+  const { pick } = useI18n();
+  const auth = useAuth();
+  const { profileId } = useProfileContext();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const guest = auth.mode === 'supabase' && !auth.user;
+  const tab = params.get('tab') ?? (guest || (auth.mode === null && !!auth.error) ? 'library' : 'overview');
+  const lastLibrary = useRef<{ search: string; hash: string } | null>(null);
+
+  function selectTab(next: string) {
+    if (tab === 'library' && next !== 'library') {
+      lastLibrary.current = { search: location.search, hash: location.hash };
+    }
+    const updated = new URLSearchParams(params);
+    const libraryKeys = ['vault', 'storage', 'note', 'revision', 'from'];
+    // 库内定位参数只在笔记库标签中有意义。
+    if (next !== 'library') libraryKeys.forEach(key => updated.delete(key));
+    if (next === 'library' && tab !== 'library' && lastLibrary.current) {
+      const saved = new URLSearchParams(lastLibrary.current.search);
+      for (const key of libraryKeys) {
+        updated.delete(key);
+        for (const value of saved.getAll(key)) updated.append(key, value);
+      }
+      updated.set('tab', 'library');
+      navigate({ pathname: location.pathname, search: `?${updated}`, hash: lastLibrary.current.hash });
+      return;
+    }
+    if (next === 'overview' && (auth.mode === 'local' || auth.user)) updated.delete('tab'); else updated.set('tab', next);
+    setParams(updated);
+  }
+
+  return (
+    <div className="page profile-page">
+      <div className="section-heading">
+        <h1>{pick(TEXT.title)}</h1>
+        <p>{pick(TEXT.intro)}</p>
+      </div>
+      <div className="tab-bar" role="tablist" aria-label={pick(TEXT.tabsAria)}>
+        {TABS.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id}
+            className={tab === id ? 'tab active' : 'tab'} onClick={() => selectTab(id)}>
+            {pick(label)}
+          </button>
+        ))}
+      </div>
+      {tab === 'library' && <LibraryWorkspace />}
+      {tab !== 'library' && (
+        <AuthGuard embedded><ProfileContent key={`${auth.identityKey}:${profileId ?? ''}`} tab={tab} selectTab={selectTab} /></AuthGuard>
+      )}
+    </div>
+  );
+}
+
+function ProfileContent({ tab, selectTab }: { tab: string; selectTab: (next: string) => void }) {
   const { t, pick, fmtDate, isPending, hrefFor, locale } = useI18n();
   const labels = useLabels();
   const { profiles, profileId, setProfileId, refreshProfiles, health } = useProfileContext();
   const learningData = useLearningData();
   const { progress, graph, theta, reload: reloadLearning } = learningData;
-  const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') ?? 'overview';
   const events = useApi<{ events: EventView[] }>(profileId ? `/profiles/${profileId}/events?limit=200` : null, [profileId]);
   const nodes = useApi<{ nodes: NodeSummary[] }>('/ontology/nodes?limit=500');
   /*
@@ -329,12 +386,6 @@ export function ProfilePage() {
     () => (graph ? deriveStartingNodes({ nodes: graph.nodes, actions: graph.actions, relations: graph.relations, theta }) : null),
     [graph, theta],
   );
-
-  function selectTab(next: string) {
-    const params = new URLSearchParams(window.location.search);
-    if (next === 'overview') params.delete('tab'); else params.set('tab', next);
-    setParams(params);
-  }
 
   /**
    * 建档案（唯一的实现）。
@@ -464,11 +515,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="page profile-page">
-      <div className="section-heading">
-        <h1>{pick(TEXT.title)}</h1>
-        <p>{pick(TEXT.intro)}</p>
-      </div>
+    <>
       {message && <p className="notice" role="status">{message}</p>}
 
       {!profileId && (
@@ -495,21 +542,6 @@ export function ProfilePage() {
           </div>
         </section>
       )}
-
-      <div className="tab-bar" role="tablist" aria-label={pick(TEXT.tabsAria)}>
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'tab active' : 'tab'}
-            onClick={() => selectTab(id)}
-          >
-            {pick(label)}
-          </button>
-        ))}
-      </div>
 
       {tab === 'overview' && (
         <>
@@ -790,7 +822,7 @@ export function ProfilePage() {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 

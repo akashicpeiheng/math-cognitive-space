@@ -1,3 +1,5 @@
+import {useExplore} from '../explore/useExplore'
+import {Controls} from '../explore/Controls'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApi, formatError } from '../api';
@@ -22,7 +24,8 @@ function initialView(data: McsViewData) {
   // A browser Back/Forward entry is the view the learner just left. A newly
   // opened share link has no entry snapshot and still takes priority over local storage.
   const returned = window.history.state?.usr?.mcsReturn;
-  const entry = window.history.state?.mcsView ?? (returned ? { hash: window.location.hash, state: returned } : null);
+  const saved = window.history.state?.mcsView;
+  const entry = returned?.relationIds?.length && !saved?.state?.relationIds?.length ? { hash: window.location.hash, state: returned } : saved ?? (returned ? { hash: window.location.hash, state: returned } : null);
   if (entry?.hash === window.location.hash) {
     const restored = normalizeMcsState(entry.state, data);
     return { ...restored, restored: true };
@@ -69,12 +72,14 @@ export function McsPage() {
 
 function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObject: string | null }) {
   const { pick, hrefFor } = useI18n(), location = useLocation(), navigate = useNavigate();
+  const xpl=useExplore('objects')
   const [initial] = useState(() => initialView(data));
   const [issues, setIssues] = useState(initial.issues);
   const [state, setState] = useState<McsViewState>(initial.state);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [filtersOpen, setFiltersOpen] = useState<boolean>(location.state?.filtersOpen ?? false);
   const relationIds = state.relationIds ?? [];
+  useEffect(() => { if (relationIds.length) xpl.close(); }, [relationIds.length]);
   const setRelationIds = useCallback((ids: string[]) => setState(s => ({ ...s, relationIds: ids })), []);
   const [message, setMessage] = useState('');
   const [storageError, setStorageError] = useState(false);
@@ -85,7 +90,13 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
   const workspace = useRef<HTMLElement>(null);
   const base = useMemo(() => createMcsLayout(data), [data]);
   const positioned = useMemo(() => positionedMcsLayout(base, state.positions), [base, state.positions]);
-  const filtered = useMemo(() => filterMcsObjects(data, state.filters), [data, state.filters]);
+  const filtered = useMemo(()=>{
+    const all=filterMcsObjects(data,state.filters)
+    if(!xpl.result.active)return all
+    const ids=new Set(xpl.result.ids)
+    for(const hit of xpl.result.hits)for(const link of hit.readings)ids.add(link.from)
+    return filterMcsObjects(data,state.filters,ids)
+  },[data,state.filters,xpl.result]);
   const displayExpanded = state.expanded;
   const displayState = useMemo(() => ({ ...state, expanded: displayExpanded }), [state, displayExpanded]);
   const boxes = useMemo(() => visibleMcsBoxes(data, positioned, displayState, filtered), [data, positioned, displayExpanded, state.manual, filtered]);
@@ -101,7 +112,7 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
     setState(s => {
       const previous = before ?? s.viewport;
       if (!previous) return { ...s, viewport: next };
-      const factor = mcsOverviewCamera(data, base, next).scale / mcsOverviewCamera(data, base, previous).scale;
+      const factor = Math.min(next.width / previous.width, next.height / previous.height);
       const scale = Math.max(.015, Math.min(24, s.camera.scale * factor));
       return { ...s, viewport: next, camera: { scale,
         x: next.width / 2 - (previous.width / 2 - s.camera.x) / s.camera.scale * scale,
@@ -115,12 +126,12 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
   }, [base, positioned, size]);
   const saveHistory = useCallback((view: McsViewState) => {
     try {
-      window.history.replaceState({ ...window.history.state, mcsView: { hash: window.location.hash, state: view } }, '');
+      window.history.replaceState({ ...window.history.state, usr: { ...window.history.state?.usr, mcsReturn: view }, mcsView: { hash: window.location.hash, state: view } }, '');
     } catch { /* Local storage and the explicit share action remain available. */ }
   }, []);
   useCaptureMcsView(() => {
     saveHistory(state);
-    return { mcsReturn: state, filtersOpen };
+    return { mcsReturn: state, filtersOpen, explore:xpl.snapshot() };
   });
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -136,7 +147,8 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
   useEffect(() => {
     // Do not write history during unmount: the router has already changed entries.
     const save = () => { try { localStorage.setItem(MCS_STORAGE_KEY, JSON.stringify(latest.current)); } catch { /* Already reported in the visible page. */ } };
-    window.addEventListener('pagehide', save); return () => { save(); window.removeEventListener('pagehide', save); };
+    const flushPage = () => { save(); saveHistory(latest.current); };
+    window.addEventListener('pagehide', flushPage); return () => { save(); window.removeEventListener('pagehide', flushPage); };
   }, []);
   // Flush this entry before a detail link changes the history index.
   const rememberEntry = (view = latest.current) => { saveHistory(view); rememberMcsReturn(view); };
@@ -211,8 +223,8 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
   const share = async () => {
     const url = new URL(window.location.href); url.hash = encodeMcsState(state);
     setShareText(url.href);
-    try { await navigator.clipboard.writeText(url.href); setMessage(pick({ zh: '公共视图链接已复制。', en: 'Public view link copied.' })); }
-    catch { setMessage(pick({ zh: '请复制下方视图链接。', en: 'Copy the view link below.' })); }
+    setMessage(pick({ zh: '公共视图链接已生成，可复制下方链接。', en: 'Public view link ready to copy below.' }));
+    try { await navigator.clipboard.writeText(url.href); } catch { /* The visible link remains selectable. */ }
   };
   const canExpand = Boolean(state.level < 3 && state.selected && base.children[state.selected]?.length);
   const inspector = Boolean(selectedObject || relationIds.length);
@@ -230,6 +242,7 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [cancelSelection, issues.length, message, shareText, filtersOpen, setRelationIds]);
+  const details=<McsInspector data={data} object={selectedObject} anchor={selectedBox?.anchor} relationIds={relationIds} expanded={Boolean(selectedObject && displayState.expanded.includes(selectedObject.id))} canExpand={canExpand} onToggle={() => selectedObject && toggle(selectedObject.id)} onFocus={focus} onClose={() => { xpl.close();cancelSelection(); setRelationIds([]); setState(s => ({ ...s, selected: null })); }} />;
   return <section ref={workspace} className={`mcs-workspace${filtersOpen ? ' has-filters' : ''}${inspector ? ' has-inspector' : ''}`} onClickCapture={event => { if ((event.target as Element).closest('a[href]')) rememberEntry(); }} aria-label={pick({ zh: 'MCS 多尺度数学对象空间', en: 'MCS multiscale mathematical object space' })}>
     <header className="mcs-toolbar">
       <div className="mcs-title"><h1>MCS</h1></div>
@@ -255,9 +268,22 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
         <p className="mcs-meta">{pick({ zh: '未勾选表示全部。同类取并集，不同滤镜取交集。归属轮廓随匹配结果保留。', en: 'An empty selection means all. Choices within one filter are OR; different filters are AND. Parent outlines preserve context.' })}</p>
         <button type="button" className="mcs-text-button" onClick={() => setState(s => ({ ...s, filters: defaultMcsState(data).filters }))}>{pick({ zh: '清除所有滤镜', en: 'Clear all filters' })}</button>
       </aside> : null}
-      <div className="mcs-viewport">
-        <McsCanvas data={data} layout={positioned} state={displayState} boxes={boxes} matched={filtered.matched} counts={filtered.counts} setState={setState} onZoom={zoom} onSelect={select} onGestureStart={cancelSelection} onFocus={focus} onOpenNote={openNote} onRelations={ids => { cancelSelection(); setRelationIds(ids); setState(s => ({ ...s, selected: null })); }} onResize={onResize} />
-        {state.filters.query.trim() && filtered.matched.size ? <div className="mcs-search-results" aria-label={pick({ zh: '搜索结果', en: 'Search results' })}>{data.objects.filter(o => filtered.matched.has(o.id)).slice(0, 20).map(o => <button type="button" key={o.id} onClick={() => locate(o.id, o.scale === 'subdiscipline' ? 0 : o.scale === 'topic' ? 1 : 2)}>{o.title}</button>)}</div> : null}
+      <div className="mcs-viewport" onClickCapture={e=>{
+        const id=(e.target as Element).closest('[data-mcs-box]')?.getAttribute('data-mcs-box')
+        if((e.ctrlKey||e.metaKey)&&id&&positioned.boxes[id]){e.stopPropagation();xpl.multi(positioned.boxes[id].objectId)}
+      }} onContextMenu={e=>{
+        const id=(e.target as Element).closest('[data-mcs-box]')?.getAttribute('data-mcs-box')
+        if(id&&positioned.boxes[id])xpl.events(positioned.boxes[id].objectId).onContextMenu(e)
+      }}>
+        <McsCanvas data={data} layout={positioned} state={displayState} boxes={boxes} matched={filtered.matched} counts={filtered.counts} setState={setState} onZoom={zoom} onSelect={(id,immediate)=>{
+          select(id,immediate)
+          const box=positioned.boxes[id]
+          if(box&&xpl.db.byId.has(box.objectId))xpl.open(box.objectId)
+        }} onGestureStart={cancelSelection} onFocus={focus} onOpenNote={(id,standalone)=>{const box=positioned.boxes[id];if(!box)return
+          if(standalone||box.kind==="declaration"||!xpl.db.byId.has(box.objectId)){openNote(id);return}
+          select(id,true);xpl.open(box.objectId);xpl.patch({sheet:'full'})
+        }} onRelations={ids => { xpl.close();cancelSelection(); setRelationIds(ids); setState(s => ({ ...s, selected: null })); }} onResize={onResize} />
+        {state.filters.query.trim() && filtered.matched.size ? <div className="mcs-search-results" aria-label={pick({ zh: '搜索结果', en: 'Search results' })}>{data.objects.filter(o => filtered.matched.has(o.id)).slice(0, 20).map(o => <button type="button" key={o.id} onClick={() => { xpl.close(); locate(o.id, o.scale === 'subdiscipline' ? 0 : o.scale === 'topic' ? 1 : 2); }}>{o.title}</button>)}</div> : null}
         {state.level <= 1 ? <nav className="mcs-mobile-topics" aria-label={pick({ zh: '专题概览', en: 'Topic overview' })}>{boxes.filter(b => b.kind === 'object' && !displayExpanded.includes(b.id)).map(b => {
           const object = data.objects.find(o => o.id === b.objectId)!;
           const title = data.presentation?.titles[object.id];
@@ -280,7 +306,9 @@ function McsWorkspace({ data, initialObject }: { data: McsViewData; initialObjec
         </div>
         {selectedObject && canExpand ? <div className="mcs-selection-action"><button type="button" className="button primary" onClick={() => toggle(selectedBox!.objectId)}>{pick({ zh: '展开下一层', en: 'Expand next level' })}</button></div> : null}
       </div>
-      {inspector ? <McsInspector data={data} object={selectedObject} anchor={selectedBox?.anchor} relationIds={relationIds} expanded={Boolean(selectedObject && displayState.expanded.includes(selectedObject.id))} canExpand={canExpand} onToggle={() => selectedObject && toggle(selectedObject.id)} onFocus={focus} onClose={() => { cancelSelection(); setRelationIds([]); setState(s => ({ ...s, selected: null })); }} /> : null}
+      {inspector&&!xpl.reader?details:null}
+      <Controls x={xpl} locate={id=>{if(positioned.boxes[id])locate(id)}} share={share}
+        capture={()=>state} restore={value=>setState(normalizeMcsState(value,data).state)} readerExtra={selectedObject?.id===xpl.reader?.id?details:null}/>
     </div>
     <footer className="mcs-statusbar"><span>{pick({ zh: '单击看关系 · 双击圆点读笔记 · 双击专题展开 · N 读笔记 · F 聚焦', en: 'Click for links · Double-click dots / N to read notes · Double-click topics to expand · F to focus' })}</span><span>{storageError ? pick({ zh: '浏览器存储不可用，可分享链接保留视图', en: 'Browser storage unavailable; use a share link to retain this view' }) : pick({ zh: '视图自动保存在本机', en: 'View saved in this browser' })}</span></footer>
     {issues.length || message || shareText ? <div className="mcs-notice" role="status">{issues.length ? <div><p>{pick({ zh: '内容版本或引用已变化，已保留仍有效的视图设置。', en: 'Content or references changed. Valid view settings were retained.' })}</p><details><summary>{pick({ zh: '查看恢复记录', en: 'Recovery details' })}</summary>{issues.map((issue, i) => <p key={i}>{issue}</p>)}</details></div> : null}{message ? <p>{message}</p> : null}{shareText ? <label>{pick({ zh: '公共视图链接', en: 'Public view link' })}<input readOnly value={shareText} onFocus={e => e.currentTarget.select()} /></label> : null}<button type="button" className="mcs-icon-button" aria-label={pick({ zh: '关闭提示', en: 'Dismiss notice' })} onClick={() => { setIssues([]); setMessage(''); setShareText(''); }}>×</button></div> : null}

@@ -205,3 +205,8 @@ export function securityHeaders(config) {
     'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
   };
 }
+
+// Only the dedicated bibliographic and loopback model worker can connect to
+// these four endpoints. All application documents keep the ordinary policy.
+export const sourceWorkerPolicy = "default-src 'none'; connect-src https://api.crossref.org/works https://api.datacite.org/dois http://127.0.0.1:1234/v1/chat/completions http://127.0.0.1:8080/v1/chat/completions; base-uri 'none'; frame-ancestors 'none'";
+export const isSourceWorker = path => /^\/assets\/source-request[.]worker-[A-Za-z0-9_-]{8,}[.]js$/.test(path);

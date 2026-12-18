@@ -152,6 +152,13 @@ try {
     await touchMove([{ x: mid.x - half, y: mid.y, id: 1 }, { x: mid.x + half, y: mid.y, id: 2 }]);
     await page.waitForTimeout(35);
   }
+  /* 最后一次 touchMove 的状态提交可能晚于固定的 35ms 采样；等相机缩到目标附近再读，
+     断言仍核对“停在 25% 下限附近”，不把采样竞态当成手势失败。 */
+  await page.waitForFunction(
+    () => Number(document.querySelector('.network-canvas-full')?.dataset.zoom) <= 0.26,
+    null,
+    { timeout: 1500 },
+  ).catch(() => {});
   const squeezed = await readGeom();
   await touchEndAll();
   await page.waitForTimeout(150);

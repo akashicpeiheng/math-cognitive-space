@@ -68,7 +68,9 @@ async function waitForNodes(page, ids, timeout = 20000) {
 /** 点侧栏导航（站内跳转，不是整页导航）：按 href 精确找，避免与画布里的链接混起来。 */
 async function clickNav(href) {
   const entry = href === '/network' ? '/mcs' : href;
-  await page.locator(`.nav-primary a[href="${entry}"]`).click();
+  const link = page.locator(`.nav-primary a[href="${entry}"]`);
+  if (!(await link.isVisible()) && await page.locator('.x-brand').isVisible()) await page.locator('.x-brand').click();
+  await link.click();
   if (href === '/network') await page.getByRole('button', { name: '构建', exact: true }).click();
   await page.waitForURL(url => url.pathname === href);
 }
@@ -107,9 +109,9 @@ try {
     built.stored && JSON.stringify([...built.stored.added].sort()) === JSON.stringify([...GRAPH_NODES].sort()),
     JSON.stringify(built.stored));
 
-  await clickNav('/nodes');
+  await clickNav('/start');
   const left = await readState(page);
-  check('切到「数学对象」页确实换了页', left.path === '/nodes', left.path);
+  check('切到「开始学习」页确实换了页', left.path === '/start', left.path);
 
   await clickNav('/network');
   const back = await waitForNodes(page, GRAPH_NODES);
@@ -135,7 +137,7 @@ try {
    * 这一条与前面不同：后退回来时 URL 上带着 `nodes`，走的是**URL 那条路**（不触发自动恢复），
    * 因此这里核的是「图还在」且不该弹恢复提示——两条路都要通。
    */
-  await clickNav('/nodes');
+  await clickNav('/start');
   await page.goBack({ waitUntil: 'networkidle' });
   await page.waitForTimeout(700);
   const backState = await readState(page);
@@ -153,7 +155,7 @@ try {
     explicitState.notice === '', explicitState.notice.slice(0, 40));
 
   // 回到自己那张图：暂存已被这次显式访问覆盖成「链接里的那个节点」——如实核对这条口径。
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   const afterExplicit = await waitForNodes(page, [OTHER_NODE]);
   check('显式访问本身就是一次「现在的图」：回来拿到的是它',
@@ -173,7 +175,7 @@ try {
   await page.mouse.wheel(0, -120);
   await page.waitForTimeout(700);
   const zoomed = await readState(page);
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   const cameraBack = await waitForNodes(page, GRAPH_NODES);
   /*
@@ -209,7 +211,7 @@ try {
   }
   await page.waitForTimeout(600);
   const familiesBefore = await page.evaluate(() => [...document.querySelectorAll('.floating-panel[aria-label="连接类型"] .family-list li input')].filter((input) => input.checked).length);
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   await waitForNodes(page, GRAPH_NODES);
   // 面板的开合状态是「来过就收起」的，因此回来要显式打开再看开关。
@@ -234,7 +236,7 @@ try {
   await page.waitForTimeout(600);
   const cleared = await readState(page);
   check('点「清空画布」之后画布是空的', cleared.nodes.length === 0, JSON.stringify(cleared.nodes));
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   const afterClear = await waitForNodes(page, GRAPH_NODES);
   check('清空只作用这一次：切页回来拿到最后一张非空网络（不与「清空」的原意冲突——那旁边就有撤销）',
@@ -249,7 +251,7 @@ try {
   check('丢弃之后画布清空、暂存被删掉、提示条收起',
     discarded.nodes.length === 0 && discarded.stored === null && !discarded.notice,
     JSON.stringify({ nodes: discarded.nodes, stored: discarded.stored, notice: discarded.notice }));
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   await page.waitForTimeout(900);
   const afterDiscard = await readState(page);
@@ -289,7 +291,7 @@ try {
   check('回放不污染暂存：暂存里仍是用户自己那张图',
     JSON.stringify([...storedAfterReplay].sort()) === JSON.stringify([...beforeReplay.nodes].sort()),
     JSON.stringify({ stored: storedAfterReplay, before: beforeReplay.nodes }));
-  await clickNav('/nodes');
+  await clickNav('/start');
   await clickNav('/network');
   const afterReplay = await waitForNodes(page, GRAPH_NODES);
   check('退出回放后回到的是用户自己那张图（不是回放路线）',

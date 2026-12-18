@@ -180,6 +180,58 @@ try {
 
   const guestContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } });
   const guestPage = await guestContext.newPage();
+  // 模拟此浏览器留有上一次身份的档案选择；游客仍不得尝试读取档案。
+  await guestPage.addInitScript(() => localStorage.setItem('mcs-web-selected-profile', 'stale-profile-from-another-session'));
+  const guestProfileRequests = [];
+  guestPage.on('request', request => {
+    const current = new URL(guestPage.url());
+    if (/^\/(?:en\/)?profile$/.test(current.pathname)
+      && /^\/api\/v2\/profiles(?:\/|$)/.test(new URL(request.url()).pathname)) guestProfileRequests.push(request.url());
+  });
+  const guestTabs = [
+    { id: 'overview', zh: '学习概览', en: 'Overview' },
+    { id: 'review', zh: '待回看', en: 'To review' },
+    { id: 'notes', zh: '批注', en: 'Annotations' },
+    { id: 'library', zh: '我的笔记库', en: 'My note libraries' },
+    { id: 'advanced', zh: '高级设置', en: 'Advanced' },
+  ];
+  for (const [prefix, locale] of [['', 'zh'], ['/en', 'en']]) {
+    await guestPage.goto(`${origin}${prefix}/profile`, { waitUntil: 'networkidle' });
+    await guestPage.locator('.library-workspace').waitFor();
+    const labels = (await guestPage.locator('main [role="tab"]').allInnerTexts()).map(text => text.trim());
+    check(`${locale} 公网游客默认打开笔记库，标签顺序正确`,
+      JSON.stringify(labels) === JSON.stringify(guestTabs.map(tab => tab[locale]))
+      && await guestPage.getByRole('tab', { name: guestTabs[3][locale], exact: true }).getAttribute('aria-selected') === 'true',
+      JSON.stringify(labels));
+    check(`${locale} 页面标题与笔记库标题层级正确`,
+      await guestPage.getByRole('heading', { name: locale === 'zh' ? '我的学习' : 'My learning', level: 1, exact: true }).count() === 1
+      && await guestPage.getByRole('heading', { name: locale === 'zh' ? '我的笔记库' : 'My note libraries', level: 2, exact: true }).count() === 1
+      && await guestPage.getByRole('heading', { name: locale === 'zh' ? '当前浏览器' : 'This browser', level: 2, exact: true }).count() === 1);
+
+    for (const tab of guestTabs.filter(item => item.id !== 'library')) {
+      // 同时覆盖页内切换与直接打开旧的个人标签深链。
+      await guestPage.getByRole('tab', { name: tab[locale], exact: true }).click();
+      for (const direct of [false, true]) {
+        if (direct) await guestPage.goto(`${origin}${prefix}/profile?tab=${tab.id}`, { waitUntil: 'networkidle' });
+        await guestPage.locator('.auth-gate').waitFor();
+        await guestPage.waitForFunction(({ prefix: pathPrefix, id }) => {
+          const link = document.querySelector('.auth-gate a[href*="/login?next="]');
+          return link && new URL(link.href).searchParams.get('next') === `${pathPrefix}/profile?tab=${id}`;
+        }, { prefix, id: tab.id });
+        const location = new URL(guestPage.url());
+        const signInHref = await guestPage.locator('.auth-gate a[href*="/login?next="]').getAttribute('href');
+        const next = new URL(signInHref, origin).searchParams.get('next');
+        check(`${locale} 游客${direct ? '直达' : '切换'} ${tab.id} 显示登录提示且保留目标`,
+          location.pathname === `${prefix}/profile` && location.searchParams.get('tab') === tab.id
+          && await guestPage.getByRole('tab', { name: tab[locale], exact: true }).getAttribute('aria-selected') === 'true'
+          && await guestPage.getByRole('heading', { name: locale === 'zh' ? '请先登录' : 'Please sign in', level: 2, exact: true }).count() === 1
+          && await guestPage.locator('.library-workspace').count() === 0
+          && next === `${prefix}/profile?tab=${tab.id}`);
+      }
+    }
+  }
+  check('游客访问全部个人标签时不读取档案', guestProfileRequests.length === 0, guestProfileRequests.join(' | '));
+
   await guestPage.goto(`${origin}/plan`, { waitUntil: 'networkidle' });
   await guestPage.getByTestId('guest-plan-note').waitFor();
   /*
@@ -204,7 +256,10 @@ try {
   await guestPage.goto(origin + replay, { waitUntil: 'networkidle' });
   check('游客可查看结构回放', await guestPage.locator('svg').count() > 0);
   await exerciseVaultPage(guestPage, origin, dataDir);
-  check('HTTPS 游客可独立使用本地笔记库', await guestPage.locator('.library-reader').count() > 0);
+  check('HTTPS 游客可独立使用本地笔记库',
+    new URL(guestPage.url()).pathname === '/profile' && new URL(guestPage.url()).searchParams.get('tab') === 'library'
+    && await guestPage.locator('.library-reader').count() > 0);
+  check('游客在笔记库页面导入、关联、搜索和读取时不读取档案', guestProfileRequests.length === 0, guestProfileRequests.join(' | '));
   await guestContext.close();
 
   // ---- 2) 真登录：这一步要通过浏览器对 Secure Cookie 的接受 -------------------

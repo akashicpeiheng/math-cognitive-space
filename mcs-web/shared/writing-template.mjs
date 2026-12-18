@@ -69,6 +69,53 @@ WRITING_SECTIONS.splice(1, 0, section('background', pair('背景与约定', 'Con
   [pair('变量范围、关键假设和采用的约定明确，未知如实保留。', 'Domains, essential assumptions and conventions are explicit; unknowns remain visible.'), pair('可指向同篇精确内容，避免重复；不得省去改变命题的条件。', 'Refer to precise content elsewhere in the note to avoid repetition, without dropping essential conditions.')]));
 
 export const CORE_SECTIONS = ['overview', 'background', 'form', 'evidence'];
+
+/**
+ * 节点类型 → 该类型除核心四项外通常要展开的章节（2026-12-11）。
+ *
+ * 「选好节点类型就出一段贴合的提示词」的唯一来源：页面只负责选类型，
+ * 角色义务（`WRITING_TYPES.focus/checks`）与章节取舍都从这里生成。
+ * 核心四项（对象与任务 / 背景与约定 / 精确内容 / 依据与边界）永远在；
+ * 这里只决定额外选中哪些按需章节，未列出的类型只保留核心四项。
+ *
+ * 注意：这是**提示词的组织方式**，不是新的完成门槛。标为 deferred 的章节按
+ * 现有协议属于「本篇省略，不补写也不报缺章」，不改变 `resolveWritingPlan` 的默认。
+ */
+export const TYPE_SECTIONS = Object.freeze({
+  generic: [],
+  definition: ['intuition', 'connections'],
+  theorem: ['argument', 'applications'],
+  axiom: ['connections'],
+  property: ['applications'],
+  corollary: ['argument'],
+  exercise: ['argument', 'mistakes'],
+  technique: ['argument', 'applications', 'mistakes'],
+  object: ['intuition'],
+  notation: [],
+  construction: ['construction', 'intuition'],
+  proof: ['argument'],
+  example: ['argument'],
+  counterexample: ['argument', 'mistakes'],
+  algorithm: ['argument', 'applications'],
+  conjecture: ['connections', 'mistakes'],
+  problem: ['connections', 'mistakes'],
+  representation: ['intuition', 'connections'],
+  theory: ['connections', 'references'],
+});
+
+/**
+ * 一次算出某类型的起草方案：角色、深/浅档、该类型额外选中的章节，以及可直接
+ * 交给 `buildWritingPrompt({ applicability })` 的适用性表。
+ * `depth: 'deep'` 时全部章节都选中（等价于深读资源库），不再按类型裁剪。
+ */
+export function nodeTypePlan(type = 'generic', depth = 'core') {
+  const kind = writingType(type);
+  const extra = depth === 'deep' ? WRITING_SECTIONS.map(s => s.id) : (TYPE_SECTIONS[kind.id] ?? []);
+  const applicability = Object.fromEntries(WRITING_SECTIONS.map(s => [s.id, CORE_SECTIONS.includes(s.id) || extra.includes(s.id) ? 'applicable' : 'deferred']));
+  return { type: kind.id, roles: writingRoles(kind.id), depth, extra,
+    sections: WRITING_SECTIONS.filter(s => applicability[s.id] === 'applicable'), applicability };
+}
+
 export const WRITING_STATUSES = ['empty', 'writing', 'pending', 'reviewed'];
 export const STATUS_LABELS = {
   empty: pair('未开始', 'Not started'), writing: pair('写作中', 'Writing'), pending: pair('待核验', 'Needs verification'), reviewed: pair('已自检', 'Self-reviewed'),
@@ -154,7 +201,7 @@ export function writingSettings(markdown = '') {
     customChecks: String(p['mcs-custom-checks'] ?? ''), ...plan };
 }
 
-export const WRITING_TEMPLATE = Object.freeze({ id: TEMPLATE_ID, version: TEMPLATE_VERSION, sections: WRITING_SECTIONS, variants: WRITING_TYPES, rules: COMMON_RULES, coreSections: CORE_SECTIONS });
+export const WRITING_TEMPLATE = Object.freeze({ id: TEMPLATE_ID, version: TEMPLATE_VERSION, sections: WRITING_SECTIONS, variants: WRITING_TYPES, typeSections: TYPE_SECTIONS, rules: COMMON_RULES, coreSections: CORE_SECTIONS });
 
 export function buildWritingPrompt(options = {}) {
   const { task = 'whole', title = '', markdown = '', sectionId = '', materials = '', locale = 'zh' } = options;
@@ -274,6 +321,9 @@ export function validateWritingTemplate() {
   for (const r of WRITING_TYPES) {
     if (roles.has(r.id)) problems.push(`Duplicate role: ${r.id}`); roles.add(r.id);
     for (const locale of ['zh', 'en']) for (const value of [r.title, r.focus, r.checks]) if (!value[locale]?.trim()) problems.push(`Missing role ${locale}: ${r.id}`);
+    if (!Object.hasOwn(TYPE_SECTIONS, r.id)) problems.push(`Missing type section plan: ${r.id}`);
+    for (const id of TYPE_SECTIONS[r.id] ?? []) if (!ids.has(id)) problems.push(`Unknown type section: ${r.id}/${id}`);
+    if ((TYPE_SECTIONS[r.id] ?? []).some(id => CORE_SECTIONS.includes(id))) problems.push(`Core section duplicated in type plan: ${r.id}`);
   }
   return problems;
 }

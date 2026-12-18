@@ -6,7 +6,10 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const fail = message => { throw new McsError(CODES.BAD_REQUEST, message, 400); };
 export function normalizeNodeRef(raw) {
   if (!object(raw)) fail('节点引用必须是对象');
-  if (raw.source === 'ontology' && typeof raw.id === 'string' && raw.id.length && raw.id.length <= 300) return { source: 'ontology', id: raw.id, version: String(raw.version ?? '') };
+  if (raw.source === 'ontology' && typeof raw.id === 'string' && raw.id.length && raw.id.length <= 300) {
+    if (raw.contentHash !== undefined && !/^sha256:[a-f0-9]{64}$/.test(raw.contentHash)) fail('节点内容摘要无效');
+    return { source: 'ontology', id: raw.id, version: String(raw.version ?? ''), ...(raw.contentHash?{contentHash:raw.contentHash}:{}) };
+  }
   if(['math-object','learning-node'].includes(raw.source)){
     const key=raw.source==='math-object'?'formalHash':'nodeHash';
     if(typeof raw.id!=='string'||!raw.id||raw.id.length>300||typeof raw.version!=='string'||!raw.version||!/^sha256:[a-f0-9]{64}$/.test(raw[key]??''))fail('公共内容引用需要身份、版本与精确摘要');
@@ -69,7 +72,15 @@ export function normalizeNetworkExtras(payload) {
   }
   const layout = object(payload.layout) && ['free', 'learning', 'logic'].includes(payload.layout.mode) ? { mode: payload.layout.mode, anchors: { learning: text(payload.layout.anchors?.learning, 1000) || null, logic: text(payload.layout.anchors?.logic, 1000) || null } } : undefined;
   const contentCase=payload.contentCase==='topology-dg'?{contentCase:'topology-dg',contentLayer:payload.contentLayer==='L'?'L':'M'}:{};
-  return { schema: NETWORK_SCHEMA, refs, sources, filters,...contentCase, ...(Object.keys(placements).length ? { placements } : {}), ...(layout ? { layout } : {}) };
+  const e=payload.explore;
+  const array = list => Array.isArray(list)?list.filter(s=>typeof s==='string'&&s.length<=300).slice(0,600):[];
+  const explore = object(e)?{explore:{
+    filters:Object.fromEntries(Object.entries(object(e.filters)?e.filters:{}).filter(([key])=>/^[a-z]{1,20}$/.test(key)).slice(0,24).map(([k,v])=>[k,array(v)])),
+    mode:text(e.mode,20),selected:array(e.selected),reader:text(e.reader,300),document:text(e.document,300),tab:text(e.tab,20),
+    scroll:Number.isFinite(e.scroll)?e.scroll:0,width:Number.isFinite(e.width)?e.width:478,sheet:text(e.sheet,20),panel:text(e.panel,20),
+    study:e.study===true,anchor:text(e.anchor,300),query:text(e.query,500),
+  }}:{};
+  return { schema: NETWORK_SCHEMA, refs, sources, filters,...explore,...contentCase, ...(Object.keys(placements).length ? { placements } : {}), ...(layout ? { layout } : {}) };
 }
 export function normalizeSubmission(raw) {
   const relation = normalizePrivateRelation(raw.relation);

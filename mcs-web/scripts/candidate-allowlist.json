@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "id": "gradient",
+      "commit": "54cbe9b35671cb008f76ca4ef256b92b7ec8a62c",
+      "tree": "0474f3d41b14e29020696363895e28391858a0a8"
+    },
+    {
+      "id": "hlp-1934-ch01",
+      "commit": "54cbe9b35671cb008f76ca4ef256b92b7ec8a62c",
+      "tree": "1942034fafe598cb9142f2c2385004c5b0ef8015"
+    }
+  ]
+}

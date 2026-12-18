@@ -169,7 +169,9 @@ try {
      */
     await page.goto(server.origin + '/network?nodes=' + encodeURIComponent('top:topological-manifold'), { waitUntil: 'networkidle' });
     await page.waitForSelector('.network-node', { timeout: 20000 });
+    if (!(await page.locator('#theme-select').isVisible())) await page.locator('.x-settings').click();
     await page.selectOption('#theme-select', 'dark');
+    await page.locator('.x-settings').click();
     await page.waitForTimeout(400);
 
     const canvas = await page.evaluate(() => {

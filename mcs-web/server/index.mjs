@@ -12,7 +12,7 @@ import { LeanJobManager } from './lean-jobs.mjs';
 import { TutorAdapter } from './tutor.mjs';
 import { createApi } from './api.mjs';
 import { createAuth, validateAuthConfig } from './auth.mjs';
-import { assertDeploymentSafety, isAllowedHost, securityHeaders } from './deployment.mjs';
+import { assertDeploymentSafety, isAllowedHost, securityHeaders, isSourceWorker, sourceWorkerPolicy } from './deployment.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -123,6 +123,7 @@ export async function startServer({ config = loadConfig(), ontologySource = null
     }
     try {
       const data = await readFile(target);
+      if (isSourceWorker(pathname) && extname(target)==='.js') res.setHeader('Content-Security-Policy',sourceWorkerPolicy);
       res.writeHead(200, { 'Content-Type': MIME[extname(target).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': extname(target) === '.html' ? 'no-store' : 'public, max-age=3600' });
       if (req.method === 'HEAD') res.end(); else res.end(data);
     } catch {

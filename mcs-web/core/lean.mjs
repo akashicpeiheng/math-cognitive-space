@@ -19,7 +19,7 @@ export const LEAN_FILES = Object.freeze(['lean-toolchain', 'lakefile.toml', 'lak
 export const digest = value => createHash('sha256').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)).digest('hex');
 const CHECKER_SOURCE_SHA256 = digest(await Promise.all([
   './lean.mjs','./content-lean.mjs','./content-library.mjs','../shared/content-documents.mjs','../shared/content-relations.mjs',
-  './formal/codec.mjs','./formal/language.mjs','./formal/terms.mjs',
+  './formal/codec.mjs','./formal/portable-codec.mjs','./formal/language.mjs','./formal/terms.mjs',
 ].map(async path=>[path,digest(await readFile(new URL(path,import.meta.url)))])));
 const pick = (value, locale) => value?.[locale === 'en' ? 'en' : 'zh'] ?? value;
 const fail = (message, status = 503, code = CODES.EVIDENCE_UNSUPPORTED) => new McsError(code, message, status);

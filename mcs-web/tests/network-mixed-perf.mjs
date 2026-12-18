@@ -31,7 +31,8 @@ try {
   await page.addInitScript(() => { window.__longTasks = []; const observer = new PerformanceObserver(entries => { window.__longTasks.push(...entries.getEntries().map(e => Math.round(e.duration))); }); observer.observe({ type: 'longtask', buffered: false }); });
   const started = Date.now();
   await page.goto(server.origin + '/network#nodes=' + encodeURIComponent(ids.join(',')), { waitUntil: 'networkidle' });
-  await page.reload({ waitUntil: 'networkidle' });
+  // The graph readiness check below waits for the actual data and layout.
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
   try { await page.waitForFunction(() => document.querySelectorAll('.network-edge[data-kind="noteReference"]').length >= 898); }
   catch (error) { console.log(await page.evaluate(() => ({ edges: document.querySelectorAll('.network-edge').length, notes: document.querySelectorAll('.network-edge[data-kind="noteReference"]').length, messages: [...document.querySelectorAll('[role="status"],.network-sources')].map(e => e.textContent) }))); throw error; }

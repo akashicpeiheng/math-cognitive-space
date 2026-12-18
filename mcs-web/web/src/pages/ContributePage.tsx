@@ -95,6 +95,7 @@ function Workspace() {
   const exportApproved=()=>void work(async()=>{const bundle=await api(endpoint+'/'+record!.id+'/export');download('approved-'+record!.id+'.json',JSON.stringify(bundle,null,2));});
   return <main className="page contrib-page">
     <header className="intro-hero"><Link to={hrefFor('/manual#manual-contribute')}>{t('贡献者手册','Contributor handbook')}</Link>
+      {' · '}<Link to={hrefFor('/prompts')}>{t('提示词与模板','Prompts and templates')}</Link>
       <h1>{review?t('数学稿件审阅','Review mathematics submissions'):t('贡献数学内容','Contribute mathematics')}</h1>
       <p>{review?t('打开送审版本，核对数学内容和公开范围。','Open the submitted revision to review its mathematics and public materials.'):t('撰写讲解、登记形式对象或分享学习路线。可单项提交，也可把互相引用的材料放在同一稿件。','Write an explanation, register a formal object or share a learning route. Submit one item or a group of related materials.')}</p>
       {admin&&<Link to={hrefFor(review?'/contribute':'/contribute/review')}>{review?t('我的稿件','My submissions'):t('管理员审阅','Administrator review')}</Link>}

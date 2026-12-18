@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BREAKPOINT, mediaMax } from './breakpoints';
 
 /**
  * 只读浏览器媒体查询的极小钩子。
@@ -24,4 +25,4 @@ export function useMediaQuery(query: string): boolean {
 }
 
 /** 与首页叙事同一套判断：窄窗或矮窗都算「放不下两栏」，列表页用它收起筛选栏。 */
-export const COMPACT_QUERY = '(max-width: 700px)';
+export const COMPACT_QUERY = mediaMax(BREAKPOINT.compact);

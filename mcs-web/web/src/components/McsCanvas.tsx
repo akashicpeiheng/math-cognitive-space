@@ -16,7 +16,7 @@ interface Props {
   onZoom: (factor: number, point: Point) => void; onSelect: (id: string, immediate?: boolean) => void;
   onGestureStart: () => void;
   onFocus: (id: string) => void; onRelations: (ids: string[]) => void;
-  onOpenNote: (id: string) => void;
+  onOpenNote: (id: string, standalone?:boolean) => void;
   onResize: (size: { width: number; height: number }) => void;
 }
 type Frame = McsBox & { opacity: number; open: boolean };
@@ -337,7 +337,7 @@ export function McsCanvas({ data, layout, state, boxes, matched, counts, setStat
           aria-label={b.kind === 'declaration' ? `${pick({ zh: '内部声明', en: 'Internal declaration' })}: ${object.title} #${b.anchor}` : object.title}
           aria-expanded={layout.children[b.id]?.length ? b.open : undefined}
           onClick={() => select(b.id)} onDoubleClick={() => isOrganization ? onFocus(focusTarget(b.id)) : onOpenNote(b.id)}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(b.id, true); } if (e.key === 'f') onFocus(focusTarget(b.id)); if (e.key === 'n' && !isOrganization) { e.preventDefault(); onOpenNote(b.id); } }}>
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(b.id, true); } if (e.key === 'f') onFocus(focusTarget(b.id)); if (e.key === 'n' && !isOrganization) { e.preventDefault(); onOpenNote(b.id,true); } }}>
           <title>{object.title}{b.anchor ? ` #${b.anchor}` : ''}{locale === 'en' ? ' · Chinese content / not yet translated' : ''}{b.kind === 'reference' ? ` ↗ ${b.target}` : ''}{isOrganization ? pick({ zh: ' · 双击展开', en: ' · Double-click to expand' }) : pick({ zh: ' · 双击或 N 打开笔记', en: ' · Double-click or N to open notes' })}</title>
           {isOrganization ? <g transform={`translate(${c.x} ${c.y}) scale(${1 / scale})`} className="mcs-topic-card">
             <rect className="mcs-node-shape" x={-cardWidth / 2} y={-cardHeight / 2} width={cardWidth} height={cardHeight} rx={14} />

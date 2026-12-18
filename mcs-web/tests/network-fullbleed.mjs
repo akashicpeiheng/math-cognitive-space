@@ -9,7 +9,7 @@
  * 2. **画布真的撑满**：它的底边贴着视口底边（留工作区的内边距），高度占视口的绝大部分；
  * 3. **不显示页脚**（作者与邮箱）——那一页画布之外不该有内容；
  * 4. **别的页面不受影响**：同一浏览器里换一页，页脚回来、页面照常滚动；
- * 5. **窄屏不变**：≤860px 时画布仍是 `46vh` 的普通卡片、页面照常滚动（这一档刻意不锁高度）。
+ * 5. **窄屏也以画布为主体**：≤860px 时画布同样铺满顶栏以下的视口，筛选和阅读都在按需面板里。
  */
 import { startTestServer } from './helpers.mjs';
 import { PLAYWRIGHT_SPECIFIER as PLAYWRIGHT, CHROME_PATH as CHROME } from './browser-runtime.mjs';
@@ -213,7 +213,7 @@ try {
     start.footer && !start.shellClass.includes('is-network') && start.canScroll,
     JSON.stringify(start));
 
-  // ---- 窄屏：这一档刻意不锁高度（画布 46vh 的普通卡片，页面照常滚动）----
+  // ---- 窄屏：画布同样铺满视口，常用面板按需打开 ----
   const narrow = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const narrowPage = await narrow.newPage();
   await narrowPage.goto(server.origin + '/network', { waitUntil: 'networkidle' });
@@ -225,6 +225,10 @@ try {
    * 悬浮框的高度**必须在注入任何调试样式之前**量：下面那段 `addStyleTag` 会改变布局，
    * 量在它之后会得到「看起来修好了」的假象（这份测试第一版就踩了这个坑）。
    */
+  const mobilePanelsBefore = await narrowPage.locator('.floating-panel').count();
+  await narrowPage.getByRole('button', { name: '视图管理', exact: true }).click();
+  await narrowPage.getByRole('button', { name: '保存与管理构建图', exact: true }).click();
+  await narrowPage.locator('.floating-panel').first().waitFor();
   const mobilePanels = await narrowPage.evaluate(() => [...document.querySelectorAll('.floating-panel')]
     .map((panel) => Math.round(panel.getBoundingClientRect().height)));
   /*
@@ -234,13 +238,13 @@ try {
    * 窄屏下 stage 是「画布 + HUD + 两个面板 + 图例」的纵向容器，它的高度本来就该等于
    * 这些卡片加起来的和（实测 ~2500px），拿它去比 46vh 会得到一个假的失败。
    */
-  check('窄屏（390px）：画布是 46vh 的卡片，页面照常滚动',
-    mobile.docHeight > mobile.viewport
-      && Math.abs(mobile.canvasHeight / mobile.viewport - 0.46) < 0.06,
+  check('窄屏（390px）：画布铺满顶栏以下的视口，页面不滚动',
+    Math.abs(mobile.canvasHeight - (mobile.viewport - mobile.stage.top)) <= 2
+      && Math.abs(mobile.docHeight - mobile.viewport) <= 2,
     JSON.stringify({ canvasHeight: mobile.canvasHeight, viewport: mobile.viewport, docHeight: mobile.docHeight, stage: mobile.stage }));
-  check('窄屏的悬浮框按内容排（不再被 flex 拉高）',
-    mobilePanels.length > 0 && mobilePanels.every((height) => height > 0 && height < 900),
-    JSON.stringify(mobilePanels));
+  check('窄屏工具栏按需展开面板，面板不超出视口',
+    mobilePanelsBefore === 0 && mobilePanels.length > 0 && mobilePanels.every((height) => height > 0 && height < 844),
+    JSON.stringify({ before: mobilePanelsBefore, opened: mobilePanels }));
   check('窄屏没有横向溢出', overflow <= 2, String(overflow));
   check('窄屏同样不显示页脚（与桌面一致：这一页的画布之外不放内容）', mobile.footer === false, JSON.stringify({ footer: mobile.footer }));
 

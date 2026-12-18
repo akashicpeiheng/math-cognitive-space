@@ -55,7 +55,7 @@ export function VaultAttachment({ vault, file, readFile = readVaultFile }: { vau
   </span>;
 }
 export function VaultDocument({ vault, file, onOpen, trail = [], markdown, readFile = readVaultFile }: Props) {
-  const { pick } = useI18n();
+  const { pick, hrefFor } = useI18n();
   const location = useLocation();
   const [loaded, setLoaded] = useState<{ key: string; body: string } | null>(null), [error, setError] = useState<string | null>(null);
   const key = `${vault.storage}:${vault.id}:${vault.revision}:${file.sha256}`;
@@ -92,9 +92,17 @@ export function VaultDocument({ vault, file, onOpen, trail = [], markdown, readF
       if (matches.length > 1) return <span className="vault-ambiguous">{children} — {pick({ zh: '请选择', en: 'choose' })}: {matches.map(f => <button className="link-button" key={f.id} onClick={() => onOpen(f, link.fragment)}>{f.path}</button>)}</span>;
       const target = matches[0];
       if (target.kind === 'attachment') return <VaultAttachment key={target.sha256} vault={vault} file={target} readFile={readFile} />;
-      return <a href={`?vault=${encodeURIComponent(vault.id)}&storage=${vault.storage}&note=${encodeURIComponent(target.id)}${link.fragment ? '#' + encodeURIComponent(vaultAnchor(link.fragment)) : ''}`} onClick={event => { event.preventDefault(); onOpen(target, link.fragment); }}>{children}</a>;
+      const current = new URLSearchParams(location.search);
+      const sameLibrary = current.get('vault') === vault.id && (current.get('storage') ?? 'browser') === vault.storage;
+      const params = sameLibrary ? current : new URLSearchParams();
+      params.set('tab', 'library'); params.set('vault', vault.id); params.set('storage', vault.storage); params.set('note', target.id);
+      const targetHref = hrefFor(`/profile?${params}${link.fragment ? '#' + encodeURIComponent(vaultAnchor(link.fragment)) : ''}`);
+      return <a href={targetHref} onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+        event.preventDefault(); onOpen(target, link.fragment);
+      }}>{children}</a>;
     },
-  }), [vault, file.path, parsed, onOpen, pick, readFile]);
+  }), [vault, file.path, parsed, onOpen, pick, hrefFor, location.search, readFile]);
   if (error && !live) return <p className="error" role="alert">{error}</p>;
   if (!parsed) return <p role="status">{pick({ zh: '读取笔记…', en: 'Loading note…' })}</p>;
   const embeds: Array<{ link: VaultLink; file: VaultFile }> = parsed.links.filter(l => l.embed).flatMap(link => { const matches = resolveVaultLink(vault.files, file.path, link); return matches.length === 1 && matches[0].kind === 'note' ? [{ link, file: matches[0] }] : []; });

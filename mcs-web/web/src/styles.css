@@ -27,16 +27,12 @@
  * 并在 `reducedMotion: 'reduce'` 下逐页断言「没有任何元素还在动」。
  * 格式固定为 `- 名字：处理方式；说明`，改格式会让断言失败。
  *
- * - home-copy-emerge：一次性入场；正文与条目浮现（终态即正常排版态）
- * - home-orbit-drift：React 降级；首页光环缓慢漂移（reduce 下视觉舞台整块不渲染）
- * - home-core-breathe：React 降级；轨道核心呼吸
- * - home-signal-pulse：React 降级；信号点脉冲
- * - home-wheel-pulse：React 降级；滚轮提示跳动
- * - home-mark-float：React 降级；末幕徽记轻浮（缩小版仍保留，故另有关闭规则）
+ * - home-orbit-drift：循环装饰；首页光环缓慢漂移
+ * - home-core-breathe：循环装饰；轨道核心呼吸
+ * - home-signal-pulse：循环装饰；信号点脉冲
+ * - home-mark-float：循环装饰；末幕徽记轻浮
  * - story-drift-left：React 降级；图形层左移漂移
  * - story-drift-right：React 降级；图形层右移漂移
- * - story-label-drift-left：React 降级；文字层左移漂移
- * - story-label-drift-right：React 降级；文字层右移漂移
  * - nav-badge-pulse：循环装饰；侧栏徽标脉冲（关掉后仍有实心徽标）
  * - tutor-guide-breathe：循环装饰；辅导导览卡的呼吸描边
  * - network-node-enter：一次性入场；节点入场（终态即静止态）
@@ -220,21 +216,66 @@ li { margin-bottom: 0.25rem; }
 /* 键盘导航的统一焦点环：用品牌紫，不用浏览器默认蓝。 */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
+/* 键盘用户跳过侧栏与顶栏，直接到正文；平时移出视口，聚焦时回到左上角。 */
+.skip-link {
+  position: fixed; top: 0.75rem; left: 0.75rem; z-index: 300;
+  padding: 0.5rem 0.75rem; border-radius: 9px;
+  background: var(--surface); color: var(--accent-strong);
+  border: 1px solid var(--accent-line); box-shadow: var(--shadow);
+  transform: translateY(-200%); transition: transform 140ms ease;
+}
+.skip-link:focus { transform: translateY(0); }
+#main-content:focus { outline: none; }
+
+/*
+ * 侧栏宽度：展开默认 258、图标轨 84；用户可拖到 224–360，但最多占视口 36%，
+ * 窄笔记本上不把正文压没。取值与 web/src/sidebar-state.ts 成对，
+ * 由 tests/sidebar.test.mjs 核对；内联的 `--sidebar-width-expanded` 只改展开宽度，
+ * 折叠类仍固定为图标轨宽度。
+ */
 .app-shell {
-  --sidebar-width: 258px;
-  display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100vh;
+  --sidebar-width-expanded: 258px;
+  --sidebar-rail-width: 84px;
+  --sidebar-width-min: 224px;
+  --sidebar-width-max: 360px;
+  --sidebar-width: clamp(var(--sidebar-width-min), var(--sidebar-width-expanded), min(var(--sidebar-width-max), 36vw));
+  display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  /* `vh` 在前作回退；`dvh` 让 iOS / iPadOS 的动态工具栏不再把外壳顶出视口（2026-12-04）。 */
+  min-height: 100vh; min-height: 100dvh;
   transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.app-shell.sidebar-collapsed { --sidebar-width: 84px; }
+.app-shell.sidebar-collapsed { --sidebar-width: var(--sidebar-rail-width); }
+/* 拖动宽度时关掉网格过渡，松手后才恢复平滑过渡；也避免整页选中文字。 */
+.app-shell.sidebar-resizing {
+  transition: none;
+  cursor: col-resize;
+  user-select: none;
+}
 .sidebar {
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--accent-soft)) 0%, var(--canvas) 100%);
   border-right: 1px solid var(--line); padding: 1.15rem 0.85rem 1.3rem;
   display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 0;
-  height: 100vh; overflow-x: hidden; overflow-y: auto;
+  height: 100vh; height: 100dvh; overflow-x: hidden; overflow-y: hidden;
   transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
   z-index: 25;
 }
-.sidebar-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem; min-width: 0; }
+.sidebar-head { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem; min-width: 0; }
+/*
+ * 只有导航区滚动：品牌与开关（头）和署名（尾）在短视口上一直看得见。
+ * 以前整块侧栏一起滚，滚到下面时折叠按钮与署名都被滚走了。
+ */
+.sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+.sidebar-scroll-content { position: relative; display: flex; flex-direction: column; gap: 1rem; }
 /*
  * 品牌位：小 logo（design/mcs-logo-v11 导出的一笔彩虹字标）在上，站名在下；
  * 折叠态侧栏只有 84px，字标缩到轨道宽度。
@@ -287,7 +328,7 @@ li { margin-bottom: 0.25rem; }
 .brand-cta-chevron { width: 0.7rem; height: 0.7rem; transition: transform 0.16s ease; }
 .brand:hover .brand-cta-chevron { transform: translateX(2px); }
 .brand-wordmark { display: block; width: 132px; max-width: 100%; height: auto; }
-.brand-copy { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
+.brand-copy { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .brand strong { display: block; font-family: var(--serif); font-size: 1rem; }
 .brand small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--ink-faint); font-size: 0.7rem; letter-spacing: 0.01em; }
 .sidebar-toggle {
@@ -305,12 +346,24 @@ li { margin-bottom: 0.25rem; }
   border: 1px solid transparent; white-space: nowrap;
 }
 .nav-item:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--line) 72%, transparent); text-decoration: none; }
-.nav-item.active { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent-line); font-weight: 650; box-shadow: inset 3px 0 0 var(--accent); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent-line); font-weight: 650; }
+/* 导航区会裁切溢出的装饰：焦点环内收 2px，避免左右两侧被滚动容器切掉。 */
+.sidebar .nav-item:focus-visible { outline-offset: -2px; }
 .nav-icon {
   width: 1.15rem; height: 1.15rem; flex: 0 0 auto; fill: none; stroke: currentColor;
   stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
 }
-.nav-label { min-width: 0; overflow: hidden; transition: opacity 120ms ease; }
+.nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 120ms ease; }
+/*
+ * 当前项指示条：一条在导航区里滑动的 3px 竖线。位置由 Sidebar.tsx 用
+ * transform/height 写入；活动项自身的底色仍在 CSS 里（`.nav-item.active`）。
+ * 减少动态效果时由文件后面的 reduce 块关掉过渡。
+ */
+.sidebar-active-indicator {
+  position: absolute; left: 0.2rem; top: 0; width: 3px; border-radius: 999px;
+  background: var(--accent); opacity: 0; pointer-events: none; z-index: 1;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), height 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
+}
 .sidebar-note { border-top: 1px solid var(--line); padding-top: 0.9rem; font-size: 0.78rem; color: var(--ink-faint); }
 .sidebar-note strong { color: var(--ink-soft); }
 .sidebar-note code { display: block; margin: 0.35rem 0; word-break: break-all; }
@@ -319,9 +372,66 @@ li { margin-bottom: 0.25rem; }
 /* 署名（作者与联系邮箱）：首屏 .byline、侧栏 .sidebar-author、页脚 .site-footer 三处，
    数据同源于 src/site.ts。侧栏这块用 margin-top:auto 与 .sidebar-note 一起贴到底部，
    否则 flex 的自动外边距会把它留在导航下方、中间空一大段。 */
-.sidebar-author { margin-top: auto; border-top: 1px solid var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.78rem; color: var(--ink-faint); }
+.sidebar-author { flex: 0 0 auto; margin-top: auto; border-top: 1px solid var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.78rem; color: var(--ink-faint); }
 .sidebar-author strong { font-family: var(--serif); font-size: 0.98rem; color: var(--ink); }
 .sidebar-author a { font-family: var(--mono); font-size: 0.72rem; word-break: break-all; }
+
+/*
+ * 桌面侧栏右缘的宽度拖柄：平时只露一条淡线，悬停/聚焦显示品牌色。
+ * 手柄在侧栏内部，避免被窗口边缘裁掉；`touch-action: none` 让触控板/触屏拖动不滚页面。
+ */
+.sidebar-resizer {
+  position: absolute; top: 0; right: 0; z-index: 3;
+  width: 10px; height: 100%; cursor: col-resize; touch-action: none;
+  background: transparent; outline: none;
+}
+.sidebar-resizer::before {
+  content: ''; position: absolute; top: 0.9rem; bottom: 0.9rem; right: 2px; width: 2px;
+  border-radius: 999px; background: var(--accent-line); opacity: 0;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+.sidebar-resizer:hover::before,
+.sidebar-resizer:focus-visible::before { opacity: 1; background: var(--accent); }
+.sidebar-resizer:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px; }
+
+/* 图标轨的说明气泡：从 body 层渲染，避开侧栏滚动容器的裁切。 */
+.sidebar-tooltip {
+  position: fixed; z-index: 90; transform: translateY(-50%);
+  max-width: min(280px, calc(100vw - 2rem));
+  padding: 0.4rem 0.6rem; border-radius: 10px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 10px 28px -16px rgba(32, 8, 74, 0.5);
+  font-size: 0.8rem; line-height: 1.35; white-space: nowrap; pointer-events: none;
+}
+
+/* 窄屏抽屉：dialog 本身占满视口，真正的面板是里面的 `.sidebar`。 */
+html.sidebar-drawer-open,
+html.sidebar-drawer-open body { overflow: hidden; }
+.sidebar-drawer {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: transparent; overflow: hidden; color: inherit;
+}
+.sidebar-drawer::backdrop { background: rgb(0 0 0 / 45%); opacity: 0; transition: opacity 160ms ease; }
+.sidebar-drawer[data-state='open']::backdrop { opacity: 1; }
+.sidebar-drawer[data-state='closing']::backdrop { opacity: 0; }
+.sidebar-drawer-panel {
+  position: relative; width: min(88vw, 320px); max-width: 100%; height: 100%;
+  border-right: 1px solid var(--line); border-bottom: none;
+  box-shadow: 18px 0 60px -30px rgba(20, 10, 50, 0.55);
+  padding-top: calc(1.15rem + env(safe-area-inset-top));
+  padding-bottom: calc(1.3rem + env(safe-area-inset-bottom));
+  padding-left: calc(0.85rem + env(safe-area-inset-left));
+  transform: translateX(-100%);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.sidebar-drawer[data-state='opening'] .sidebar-drawer-panel { transform: translateX(-100%); transition: none; }
+.sidebar-drawer[data-state='open'] .sidebar-drawer-panel { transform: translateX(0); }
+.sidebar-drawer[data-state='closing'] .sidebar-drawer-panel {
+  transform: translateX(-100%); transition-duration: 140ms;
+}
 
 .byline { margin: 1rem 0 0; font-size: 0.86rem; color: var(--ink-faint); }
 .byline strong { font-family: var(--serif); font-size: 1rem; color: var(--ink-soft); }
@@ -914,7 +1024,7 @@ li { margin-bottom: 0.25rem; }
 .sidebar-collapsed .sidebar-author,
 .sidebar-collapsed .sidebar-note { display: none; }
 .sidebar-collapsed .nav-item { justify-content: center; padding-inline: 0.45rem; }
-.sidebar-collapsed .nav-item.active { box-shadow: inset 0 -3px 0 var(--accent); }
+.sidebar-collapsed .sidebar-scroll-content { gap: 0.6rem; }
 .sidebar-collapsed .nav-icon { width: 1.25rem; height: 1.25rem; }
 
 .main-column { min-width: 0; display: flex; flex-direction: column; }
@@ -984,7 +1094,7 @@ li { margin-bottom: 0.25rem; }
  * 只在桌面档生效：窄屏（≤860px）下画布本来就是 `46vh` 的普通卡片、悬浮框竖排、页面照常
  * 滚动，那一档一行都不改（`@media (max-width: 860px)` 的规则在后面，优先级相同但顺序靠后）。
  */
-.app-shell.is-network { height: 100vh; overflow: hidden; }
+.app-shell.is-network { height: 100vh; height: 100dvh; overflow: hidden; }
 .app-shell.is-network .main-column { min-height: 0; height: 100%; }
 .app-shell.is-network .topbar { position: static; border-bottom: none; }
 .app-shell.is-network .sidebar { border-right: none; }
@@ -1011,7 +1121,7 @@ li { margin-bottom: 0.25rem; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; box-shadow: var(--shadow); }
 .card > h2:first-child, .card > h1:first-child { margin-top: 0; }
-.two-column { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.1rem; }
+.two-column { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.1rem; }
 
 /* 首屏：左文右标志。标志是站点身份的锚点，窄屏折到文上并限宽。 */
 .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 330px); gap: 1.4rem 2rem; align-items: center; background: var(--grad-hero); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 2.2rem 2.2rem 2.2rem 2.4rem; }
@@ -1173,7 +1283,12 @@ label.checkbox { flex-direction: row; align-items: center; gap: 0.4rem; }
 .error { background: var(--red-soft); border: 1px solid var(--red-line); color: var(--red); padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.88rem; }
 .boundary-note { color: var(--ink-faint); font-size: 0.84rem; }
 
-.case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+/*
+ * `min(100%, 320px)` 不是风格统一，是 320px 屏幕的硬约束（2026-12-04）：轨道下限写死 320px 时，
+ * 320px 视口扣掉工作区左右各 1rem 只剩 288px，卡片会原地溢出 16px（`/start` 实测）。
+ * 同族写法见 `.two-column` / `.lc-grid`；`min()` 让下限在窄屏退成 100%。
+ */
+.case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
 .case-card h3 { font-size: 1.15rem; }
 .case-card p { color: var(--ink-soft); font-size: 0.9rem; }
 .case-card {
@@ -1814,6 +1929,8 @@ label.checkbox { flex-direction: row; align-items: center; gap: 0.4rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .app-shell, .sidebar, .case-card, .case-thumbnail-svg, .nav-label { transition: none; }
+  .sidebar-active-indicator, .sidebar-resizer::before,
+  .sidebar-drawer-panel, .sidebar-drawer::backdrop, .skip-link { transition: none; }
   .case-card:hover { transform: none; }
   .case-card:hover .case-thumbnail-svg { transform: none; }
   .network-edge.growing, .network-edge.growing.from-end { animation: none; }
@@ -2522,7 +2639,7 @@ details summary { cursor: pointer; color: var(--ink-faint); font-size: 0.84rem; 
 .tabs button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .localization-tab section { margin-bottom: 1.4rem; }
 .family-count { margin-left: 0.5rem; font-size: 0.8rem; color: var(--ink-faint); }
-.lc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.9rem; }
+.lc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 0.9rem; }
 .lc-card header { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
 .params { margin-top: 0.5rem; font-size: 0.8rem; }
 .card select[multiple] { min-height: 150px; }
@@ -2635,7 +2752,7 @@ details summary { cursor: pointer; color: var(--ink-faint); font-size: 0.84rem; 
  * 说明文字在窄屏下换行，不做截断——它是「能不能回到同一张图」的依据，不能省。
  */
 .node-return { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.2rem 0 0.6rem; }
-.node-return .muted { font-size: 0.82rem; flex: 1 1 320px; }
+.node-return .muted { font-size: 0.82rem; flex: 1 1 12rem; }
 
 /*
  * 节点页的「AI 生成内容声明」（2026-10-13 加）：一行，标签 + 正文 + 撰写入口。
@@ -2690,38 +2807,10 @@ details summary { cursor: pointer; color: var(--ink-faint); font-size: 0.84rem; 
 
 @media (max-width: 860px) {
   .app-shell, .app-shell.sidebar-collapsed { --sidebar-width: 100%; grid-template-columns: 1fr; }
-  .sidebar {
-    position: relative; height: auto; overflow: visible; padding: 0.7rem 1rem;
-    border-right: none; border-bottom: 1px solid var(--line); box-shadow: 0 8px 26px -24px var(--accent-glow);
-  }
-  .sidebar-head, .sidebar-collapsed .sidebar-head { grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; gap: 0.6rem; }
   /*
-   * 窄屏：侧栏变成顶部整块，品牌面板的每一像素都直接吃首屏。
-   * 因此这里把它压成**一行**（胶囊 + 字标 + 站名），副标题让位——
-   * 按钮的样子（面板 + 「首页」胶囊）全留着，先前的竖排会给首屏白送四五十像素，
-   * 实测会让「数学对象」页的第一张卡掉出手机首屏（390×844：807px，测试里有断言）。
+   * 窄屏侧栏是 `<dialog>` 抽屉，不在文档流里；这里不再有「顶部整块侧栏」的压缩规则。
+   * 抽屉面板沿用桌面侧栏的内容与内部滚动，宽度、安全区与开合见 `.sidebar-drawer-panel`。
    */
-  .brand {
-    grid-auto-flow: column;
-    align-items: center;
-    justify-items: start;
-    gap: 0.5rem;
-    padding: 0.35rem 0.5rem;
-  }
-  .brand-wordmark { width: 92px; }
-  .brand-copy small { display: none; }
-  .brand strong { font-size: 0.95rem; }
-  .sidebar-collapsed .brand { justify-content: flex-start; align-items: center; }
-  .sidebar-collapsed .brand-wordmark { width: 92px; }
-  .sidebar-collapsed .brand-copy { display: block; }
-  .sidebar-collapsed .sidebar nav, .sidebar-collapsed .nav-secondary { display: none; }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; padding-top: 0.2rem; border-top: 1px solid var(--line); }
-  .sidebar .nav-item { flex: 1 1 9.5rem; justify-content: flex-start; padding-inline: 0.65rem; }
-  .sidebar .nav-item.active { box-shadow: inset 3px 0 0 var(--accent); }
-  .nav-secondary { padding-top: 0; border-top: none; }
-  .nav-secondary .nav-item { width: 100%; }
-  /* 窄屏侧栏变成可展开的顶部导航；系统状态与署名收起，署名由页脚承担。 */
-  .sidebar-note, .sidebar-author { display: none; }
   .workspace { padding: 1.2rem 1rem 3rem; }
   .site-footer { padding: 0.9rem 1rem 1.4rem; }
   .topbar { position: static; padding: 0.8rem 1rem; flex-direction: column; align-items: flex-start; }
@@ -2754,9 +2843,9 @@ details summary { cursor: pointer; color: var(--ink-faint); font-size: 0.84rem; 
    * 页面**需要**滚动才能看完。
    */
   .app-shell.is-network { height: auto; overflow: visible; }
-  .app-shell.is-network .main-column { height: auto; min-height: 100vh; }
+  .app-shell.is-network .main-column { height: auto; min-height: 100vh; min-height: 100dvh; }
   .app-shell.is-network .workspace { flex: 0 0 auto; min-height: 0; }
-  .network-canvas-full { position: relative; inset: auto; height: 46vh; border: 1px solid var(--line); border-radius: 14px; }
+  .network-canvas-full { position: relative; inset: auto; height: 46vh; min-height: 220px; border: 1px solid var(--line); border-radius: 14px; }
   /*
    * 「已恢复」提示条也进这一档（2026-10-13 加）：窄屏的画布是 46vh 的卡片，
    * 绝对定位的浮层会盖住卡片内容；与 HUD、未解析提示、图例同一条规则——回到文档流里当普通一行。
@@ -3051,11 +3140,34 @@ button, .button { min-height: 40px; }
 /* --- 导航与顶栏 --- */
 .topbar-crumbs { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .nav-primary .nav-item { font-weight: 550; }
+.nav-group { display: flex; flex-direction: column; gap: 0.25rem; }
+.nav-group + .nav-group { margin-top: 0.35rem; }
+.nav-group-title {
+  margin: 0.2rem 0 0.05rem 0.55rem; font-size: 0.66rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-faint); font-weight: 600;
+}
 .nav-secondary-title {
   margin: 0 0 0.25rem 0.55rem; font-size: 0.72rem; letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--ink-faint);
 }
-.sidebar-collapsed .nav-secondary-title { display: none; }
+.sidebar-collapsed .nav-secondary-title,
+.sidebar-collapsed .nav-group-title { display: none; }
+.sidebar-collapsed .nav-group + .nav-group {
+  margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--line);
+}
+
+/* 顶栏的窄屏导航按钮：放在现有标题行内，不新增一整行高度。 */
+.sidebar-menu-button {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 44px; height: 44px; min-height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink-soft);
+}
+.sidebar-menu-button:hover { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.sidebar-menu-button svg {
+  width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
 
 /* --- 我的学习：标签页 --- */
 .tab-bar { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
@@ -3126,12 +3238,15 @@ button, .button { min-height: 40px; }
 /* 选书行：书名按钮（展开七程）+ 「整条路径」（一键导入，不用先展开）。 */
 .example-book-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* 悬浮卡锚在这一行上：鼠标进到任一个按钮或卡片里，简介都不闪断。 */
-.example-book-wrap { position: relative; display: flex; align-items: stretch; gap: 0.35rem; }
+/* 2026-12-04：`min-width: 0` + 允许内部折行——书名按钮与「导入」按钮原先都不收缩，
+ * 320px 下这一行比学科列宽出 16px（`/plan` 实测），整页跟着横向滚动。 */
+.example-book-wrap { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.35rem; min-width: 0; }
 .example-book {
   display: flex; flex-direction: column; gap: 0.1rem; align-items: flex-start;
   font: inherit; text-align: left; cursor: pointer; color: inherit;
   border: 1px solid var(--line); background: var(--surface-2);
   border-radius: 0.6rem; padding: 0.4rem 0.75rem;
+  min-width: 0;
   transition: border-color 120ms ease, background 120ms ease;
 }
 /* 形态上与书名按钮分开：虚线框 + 浅底，一眼看出它是「导入」而不是「展开」。 */
@@ -3343,20 +3458,18 @@ select, input, textarea { max-width: 100%; }
 }
 
 /* ==========================================================================
-   首页五幕叙事：现状 → 路径 → 方法 → 体验 → 愿景
-   --------------------------------------------------------------------------
-   桌面端是一块按幕数算出的滚动区（每幕约 110svh），舞台在可视区里固定；
-   滚动进度只更新本组件内部的 CSS 变量与 React 状态，不触碰站点其他部分。
-   窄屏或「减少动态效果」时切成自然滚动的五幕，保证所有文案与图形都能完整看到。
-   固定舞台这一侧的高度是硬约束：第一幕条目最多，字号在下面单独收敛，
-   并由 tests/home-narrative.mjs 在多个视口量一次溢出。
+   首页六幕叙事
    ========================================================================== */
 
 .home-story {
   --home-story-top: 64px;
+  --home-story-masthead: 65px;
+  --home-story-copy-width: 46rem;
+  --home-story-side-min: 11rem;
+  --hs-copy-half: calc(var(--home-story-copy-width) / 2);
+  --hs-band-px: max(0px, calc(50% - var(--hs-copy-half)));
   position: relative;
   isolation: isolate;
-  /* 五段各自成段，页面总高由段落高度决定，不再按幕数算一块长滚动区。 */
   min-height: 0;
   margin: -1.8rem -2rem 0;
   background:
@@ -3367,7 +3480,7 @@ select, input, textarea { max-width: 100%; }
   overflow: clip;
 }
 
-/* 一层极细坐标纸纹理把五幕连成同一个空间；mask 只让它在边缘出现，不干扰正文。 */
+/* 淡化网格的中央区域，保留边缘纹理。 */
 .home-story::before {
   content: '';
   position: absolute;
@@ -3383,10 +3496,7 @@ select, input, textarea { max-width: 100%; }
   mask-image: linear-gradient(90deg, #000 0%, transparent 28% 72%, #000 100%);
 }
 
-/*
- * 报头全程吸顶：五段滚过去时，「现在在第几幕、本幕播到哪儿了」一直在。
- * 播放进度条贴在下缘，滚轮正在播动画时它是唯一可见的反馈。
- */
+/* 桌面报头吸顶，底边细线显示全篇进度。 */
 .home-story-masthead {
   position: sticky;
   top: var(--home-story-top);
@@ -3419,7 +3529,8 @@ select, input, textarea { max-width: 100%; }
   height: 100%;
   background: linear-gradient(90deg, #c4b5fd, #67e8f9 58%, #f0abfc);
   box-shadow: 0 0 18px rgba(103, 232, 249, 0.78);
-  transition: width 0.12s linear;
+  transform: scaleX(var(--home-story-progress));
+  transform-origin: left;
 }
 
 .home-story-brand h1 {
@@ -3574,14 +3685,10 @@ select, input, textarea { max-width: 100%; }
   --act-color-2: var(--cyan);
   position: relative;
   isolation: isolate;
-  /*
-   * 段高略高于可见区（+6svh）：滚到某一段的顶端时，下一幕的正文不会探进视口，
-   * 「每一幕在自己的位置上」这件事才成立。页面总高因此约 6.4 屏（六幕）。
-   */
-  min-height: calc(100svh - var(--home-story-top, 64px) + 6svh);
+  min-height: calc(100svh - var(--home-story-top) - var(--home-story-masthead));
   display: grid;
   place-items: center;
-  padding: 0 clamp(1.4rem, 5vw, 5rem);
+  padding: clamp(1.5rem, 3svh, 2.5rem) 1rem;
   scroll-margin-top: calc(var(--home-story-top, 64px) + 6px);
   overflow: hidden;
   background:
@@ -3633,7 +3740,6 @@ select, input, textarea { max-width: 100%; }
     radial-gradient(620px 420px at 16% 42%, color-mix(in srgb, var(--act-color) 18%, transparent), transparent 74%),
     radial-gradient(520px 380px at 87% 62%, color-mix(in srgb, var(--act-color-2) 14%, transparent), transparent 75%);
   filter: blur(12px) saturate(1.15);
-  transform: scale(var(--act-glow-scale));
   transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .home-story-pointer-light {
@@ -3690,22 +3796,10 @@ select, input, textarea { max-width: 100%; }
   opacity: 0.28;
   background: radial-gradient(circle, color-mix(in srgb, var(--act-color) 24%, white) 0 3%, transparent 4% 18%, color-mix(in srgb, var(--act-color) 18%, transparent) 19% 20%, transparent 21% 100%);
   filter: blur(0.2px);
-  transform: translateY(-50%) scale(var(--act-core-scale));
+  transform: translateY(-50%);
   animation: home-core-breathe 6s ease-in-out infinite;
 }
 .home-story-section:nth-child(even) .home-story-orbit-core { left: auto; right: 14%; }
-.home-story-coordinate {
-  position: absolute;
-  left: clamp(1.2rem, 3vw, 3rem);
-  bottom: clamp(1rem, 3vh, 2rem);
-  color: color-mix(in srgb, var(--act-color) 58%, var(--ink-faint));
-  font-family: var(--mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.18em;
-  writing-mode: vertical-rl;
-  opacity: 0.66;
-}
-.home-story-section:nth-child(even) .home-story-coordinate { left: auto; right: clamp(1.2rem, 3vw, 3rem); }
 .home-story-signal-field { position: absolute; inset: 0; }
 .home-story-signal-field i {
   position: absolute;
@@ -3743,43 +3837,14 @@ select, input, textarea { max-width: 100%; }
   48% { opacity: 0.72; transform: scale(1.35); }
 }
 
-/* 段内的文字：正常流里的居中一列，压在图形层与柔光罩之上。 */
-/*
- * 这一幕的版心宽度（2026-10 改）：42rem → 50rem。
- *
- * 限宽其实一直在这条规则上（不在 .home-story-copy-stage）——第一版改错了地方，
- * 量出来还是 672px 才发现。这里与 .home-story-copy-stage 一起放宽，两处必须一致。
- */
 .home-story-section > .home-story-act {
   position: relative;
-  inset: auto;
   z-index: 2;
-  width: min(100%, 46rem);
+  width: min(100%, var(--home-story-copy-width));
+  min-width: 0;
   text-align: center;
-  align-items: center;
-}
-/* 进入视口时淡入（每条段各来一次），不做交叉淡入。 */
-.home-story:not(.is-flow) .home-story-section > .home-story-act {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
-}
-.home-story:not(.is-flow) .home-story-section > .home-story-act.in-view { opacity: 1; transform: none; }
-
-.home-story-grid {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  /*
-   * 单列居中：文字在视觉中心，图形层绝对定位铺满整个舞台、退到文字背后。
-   * 两列时代的「正文栏 / 图形栏」比例约束（0.92fr : 0.9fr）随之取消。
-   */
-  display: grid;
-  place-items: center;
-  padding: 0 clamp(1.4rem, 5vw, 5rem) clamp(1rem, 3vh, 2rem);
 }
 
-/* 图形层：铺满段、居中放大，作为文字的背景（不参与布局、不接指针）。 */
 .home-story-visual-stage {
   position: absolute;
   inset: 0;
@@ -3804,389 +3869,151 @@ select, input, textarea { max-width: 100%; }
   z-index: 0;
 }
 
-.home-story-visual-layer .home-story-scene,
-.home-story-label-layer .home-story-scene {
-  /*
-   * 按高度撑满并溢出（128%）：图形比文字块明显更大，才像背景而不是插图；
-   * 溢出得更多一点，是为了让构图的重心能整体让到正文列之外（见下面的 data-scene-side）。
-   *
-   * 居中用「绝对定位 + translate(-50%,-50%)」而不是网格居中：
-   * 图形比容器宽时，网格的 center 对齐在溢出方向上按起点对齐（实测整体偏右 127px），
-   * 而这里要求**无论溢出多少都严格同心**——背景比文字块宽是常态。
-   */
+/* 大图形按舞台高度延伸，侧栏图文使用自己的安全边界。 */
+.home-story-visual-layer .home-story-scene {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  width: max-content;
+  width: auto;
+  height: 125%;
+  aspect-ratio: 720 / 560;
   max-width: none;
-  height: 128%;
   margin: 0;
-  /*
-   * 背景角色下把图形的颜色「提起来」：原来的描边是淡紫（--line 系），
-   * 在浅底上几乎看不见。这里只动饱和度与对比度，不改色相——
-   * 色相承载语义（紫＝认知、青＝工具、金＝教材），提饱和不会把它搅乱。
-   */
-  filter: saturate(1.26) contrast(1.1) drop-shadow(0 26px 36px color-mix(in srgb, var(--act-color) 14%, transparent));
+  opacity: 0.92;
 }
-.home-story-visual-layer .home-story-scene svg,
-/*
- * 文字层单独的场景尺寸（2026-10 改）。
- *
- * 两层共用 128% 时，场景总宽约 1283px，加上 7% 的位移之后最右侧的标签仍然被屏幕切掉
- * （实测第四幕有 3 条出屏：「删掉会怎样」「关键反例」「解释结论怎么塌」）。
- * 文字层改用 108%：总宽约 1083px，位移 ±7%（漂移 ±4%）时整幅都在屏幕内，留出约 80px 余量。
- *
- * 2026-10（A3-17）又发现一档：场景高度按百分比撑开时，**宽度由 viewBox 的宽高比决定**
- * （720/560 的场景在 1182×996 的舞台上算出 1307px 宽，比舞台还宽 125px），
- * 于是贴着场景右缘的标签照样出屏（实测第四幕仍有 2 条）。现在两层尺寸都钉住：
- * 宽 92%、高 102%，SVG 在框内等比缩放——左右各留 4% 余量，位移只有 ±2%，
- * 任何宽度下整幅文字都在屏幕内。
- * 字号不靠放大场景得到，而是由 .home-story-label-layer 里的 font-size 直接给（渲染后约 33px，
- * 比改版前的约 27px 更大）——这正是用户要的「字大一点、往中间放放」。
- */
-.home-story-label-layer .home-story-scene { height: 102%; width: 108%; }
-.home-story-label-layer .home-story-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
-/*
- * 中心与四周的分工（2026-10 重做）。
- *
- * 正文是居中一列，因此每一幕的图形整体往左或往右让出去，并且**缓慢地在中心与四周之间往返**：
- * 图形擦过中心时是短暂的、有意的遮挡（柔光罩就在那一条带上），而不是长期压在文字下面。
- * 交替左右还让相邻两幕的构图不重样。
- */
-/*
- * 两层**分家**（2026-10 改）：形状层可以出屏，文字层不许。
- *
- * 用户截图里的问题是第四幕（图形在右）右侧的几个标签被屏幕切掉一半。
- * 原因是两层共用同一个 ±24% 的位移：场景被推出去，最右/最左的标签就跟着出屏。
- * 现在形状层继续让到 ±15%（图形出屏只是构图，不影响阅读），
- * 文字层只让 ±7%——标签因此留在屏幕内，而且更靠近中间（用户要求的「往中间放放」）。
- */
+.home-story-visual-layer .home-story-scene svg { width: 100%; height: 100%; }
+
 .home-story-visual-layer[data-scene-side='left'] .home-story-scene {
-  transform: translate(-50%, -50%) translateX(-12%);
+  transform: translate(-58%, -50%);
   animation: story-drift-left 26s ease-in-out infinite;
 }
+
 .home-story-visual-layer[data-scene-side='right'] .home-story-scene {
-  transform: translate(-50%, -50%) translateX(12%);
+  transform: translate(-42%, -50%);
   animation: story-drift-right 26s ease-in-out infinite;
 }
-.home-story-label-layer[data-scene-side='left'] .home-story-scene {
-  transform: translate(-50%, -50%) translateX(-2%);
-  animation: story-label-drift-left 26s ease-in-out infinite;
-}
-.home-story-label-layer[data-scene-side='right'] .home-story-scene {
-  transform: translate(-50%, -50%) translateX(2%);
-  animation: story-label-drift-right 26s ease-in-out infinite;
-}
+
 @keyframes story-drift-left {
-  0%, 100% { transform: translate(-50%, -50%) translateX(-12%); }
-  50% { transform: translate(-50%, -50%) translateX(-7%); }
+  0%, 100% { transform: translate(-58%, -50%); }
+  50% { transform: translate(-54%, -50%); }
 }
+
 @keyframes story-drift-right {
-  0%, 100% { transform: translate(-50%, -50%) translateX(12%); }
-  50% { transform: translate(-50%, -50%) translateX(7%); }
-}
-/* 文字层的漂移幅度更小：它要一直留在屏幕里。 */
-@keyframes story-label-drift-left {
-  0%, 100% { transform: translate(-50%, -50%) translateX(-2%); }
-  50% { transform: translate(-50%, -50%) translateX(-1%); }
-}
-@keyframes story-label-drift-right {
-  0%, 100% { transform: translate(-50%, -50%) translateX(2%); }
-  50% { transform: translate(-50%, -50%) translateX(1%); }
+  0%, 100% { transform: translate(-42%, -50%); }
+  50% { transform: translate(-46%, -50%); }
 }
 
-/*
- * 背景角色下把场景自带的两行大标题隐去：那两行由幕自己的文案承担，
- * 同一块版面上两套标题（幕的 kicker/title 与场景的 kicker/title）字号一大就互相打架。
- *
- * 其余小字**不在这里画**：它们由 `.home-story-label-layer` 单独一层承担（见下），
- * 那一层用舞台对齐的遮罩把正文列整条挡掉，于是动画文字只出现在四周。
- */
-.home-story-visual-layer .story-title,
-.home-story-visual-layer .story-kicker { opacity: 0; }
-.home-story-visual-layer text { opacity: 0; }
-
-/*
- * 文字层：只画场景里的文字，形状全部透明；两层共用同一套位移与漂移，标签跟着自己的图形走。
- * 关键在遮罩——它是**与舞台对齐**的（不随场景漂移），因此「正文列那一条带」永远被挡住：
- * 动画文字只可能出现在四周，被前景文字压住这件事从几何上就不可能发生。
- * 遮罩的透明区（12%–88%）比柔光罩的满白区更宽，保证留下来的标签也不在被洗淡的范围内。
- */
-.home-story-label-layer {
+.home-story-wordmark {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  /*
-   * 渐变淡出，且**跟着带宽走**（2026-10 改，TODO A3-17）。
-   *
-   * 旧版把 17%–83% 写死：那是在 1440（带宽 18.9%）下选的，换到 1280（带宽 14%）
-   * 就会让 14%–17% 这一段的标签**清晰可见却压在正文列上**（实测第四幕 3 条）。
-   * 现在透明区从 `--hs-band` 开始，而 `--hs-band` =（舞台宽 − 正文列宽）/ 2，
-   * 由组件量出来（见 HomeNarrative 的 measureBand），因此遮罩边界与正文列边界是同一条。
-   * 屏幕边缘 0.5%–2.5% 另留一段淡出：贴近边的标签渐隐，不会被硬切。
-   */
-  --hs-band-solid: max(2.5%, calc(var(--hs-band, 17%) - 9%));
-  --hs-band-soft: max(3.5%, calc(var(--hs-band, 17%) - 5%));
-  -webkit-mask-image: linear-gradient(90deg,
-    transparent 0 0.5%,
-    #000 5.5%,
-    #000 var(--hs-band-solid),
-    rgba(0, 0, 0, 0.55) var(--hs-band-soft),
-    transparent var(--hs-band-soft) calc(100% - var(--hs-band-soft)),
-    rgba(0, 0, 0, 0.55) calc(100% - var(--hs-band-soft)),
-    #000 calc(100% - var(--hs-band-solid)),
-    #000 calc(100% - 5.5%),
-    transparent calc(100% - 0.5%) 100%);
-  mask-image: linear-gradient(90deg,
-    transparent 0 0.5%,
-    #000 5.5%,
-    #000 var(--hs-band-solid),
-    rgba(0, 0, 0, 0.55) var(--hs-band-soft),
-    transparent var(--hs-band-soft) calc(100% - var(--hs-band-soft)),
-    rgba(0, 0, 0, 0.55) calc(100% - var(--hs-band-soft)),
-    #000 calc(100% - var(--hs-band-solid)),
-    #000 calc(100% - 5.5%),
-    transparent calc(100% - 0.5%) 100%);
-}
-.home-story-label-layer .home-story-scene .story-title,
-.home-story-label-layer .home-story-scene .story-kicker { opacity: 0; }
-/*
- * 带宽不够时，场景自带的 SVG 文字**整层不显示**（2026-10 加，TODO A3-17）。
- *
- * 为什么不是「再缩小一点」：场景是固定画布的插图，它的文字块宽 80–120px，
- * 而 1280 下带宽只剩 143px、1240 下只剩 123px——不足以让一个文字块既躲开屏幕边、
- * 又躲开正文列（实测第四幕 3 条压正文、3 条被硬切）。与其把字缩到读不清，
- * 不如让**四周带标签**接管动画文字：它们的尺寸由带宽算出来，任何宽度都放得下。
- * 判定阈值 200px 是量出来的：1440 下带宽 223px 时装得下，1280 下 143px 装不下。
- */
-.home-story[data-band='narrow'] .home-story-label-layer .home-story-scene text { display: none; }
-.home-story-label-layer .home-story-scene path,
-.home-story-label-layer .home-story-scene rect,
-.home-story-label-layer .home-story-scene circle,
-.home-story-label-layer .home-story-scene line,
-.home-story-label-layer .home-story-scene ellipse,
-.home-story-label-layer .home-story-scene polygon,
-.home-story-label-layer .home-story-scene polyline { opacity: 0; }
-/*
- * 标签字号（2026-10 改）：用户要求「动画里的字搞大一点」。
- * 场景是按插图尺寸写的（caption 17px、small 17px），退到背景后偏小；
- * 这里只在**文字层**里放大一档（1.32 倍），形状层不受影响，插图本身也不改。
- */
-.home-story-label-layer .home-story-scene text { opacity: 0.95; font-size: 22px; }
-.home-story-label-layer .home-story-scene .story-small { font-size: 20px; }
-.home-story-label-layer .home-story-scene .story-caption { font-size: 21px; }
-
-/*
- * 每幕的大字词：动画里**按设计放在四周**的文字。
- *
- * 位置固定在与图形相对的一侧带里（`data-side`），因此与正文列不重叠；
- * 字号足够大、颜色足够深，读得清——它不是水印，是这一幕的「幕名」。
- * 进出场由行内 style 的 opacity / translateX 驱动（跟着本幕进度走），这里只管排版与配色。
- */
-.home-story-ghost-word {
-  position: absolute;
-  top: 50%;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  z-index: 0;
-  font-family: var(--serif, var(--sans));
-  /*
-   * 字号由**带宽**决定（2026-10 改，TODO A3-17）：大字词必须整条落在带宽里，
-   * 否则 1280 下它会压住正文列（实测 5 幕全中）。0.25 这个系数是量出来的：
-   * 「01 现状」这类四字词渲染宽度 ≈ 字号 × 3.2，而可用宽度 = 带宽 − 1.6rem 内边距。
-   * 宽屏（带宽 ≥ 220px）下仍取 3.4rem 上限，与改版前一致。
-   */
-  font-size: clamp(1rem, calc(var(--hs-band-px, 220px) * 0.25), 3.4rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-  pointer-events: none;
-  color: var(--stage-ink);
-  text-shadow: 0 2px 22px var(--stage-glow), 0 1px 3px var(--stage-glow-strong), 0 0 28px color-mix(in srgb, var(--act-color) 16%, transparent);
-  transition: opacity 220ms linear, filter 220ms ease;
-  /* 再上一道保险：即使字号被浏览器夹住，也不许越过正文列的边界。 */
-  max-width: calc(50% - var(--hs-copy-half, 368px) - 1.6rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/*
- * 定位以**正文列边缘**为基准，不再用 4vw 的固定偏移：
- * 左带上的大字词把它的**右边缘**钉在正文列左侧（`right: 50% + 半列宽`），
- * 右带上的把**左边缘**钉在正文列右侧。带宽变窄时它贴着正文列外侧站，永远压不上去。
- */
-.home-story-ghost-word[data-side='right'] {
-  left: calc(50% + var(--hs-copy-half, 368px) + 0.8rem);
-  justify-content: flex-start;
-  text-align: left;
-}
-.home-story-ghost-word[data-side='left'] {
-  right: calc(50% + var(--hs-copy-half, 368px) + 0.8rem);
-}
-/*
- * 「主题」幕的带内图记（2026-10-04 加，同日先改成字标、再改成**中右的渐隐水印**）。
- *
- * 用户圈了位置：字标放在**中右那块**（约舞台宽的 40%–81%、垂直中心约 45% 舞台高），
- * 大小填满那个圈——这一格已经从「四周带里的封面字」变成**正文背后的水印**。
- *
- * 于是这里三件事：
- *
- * 1. **定位不再贴右缘**：`left: 46%`、`top: 45%`（`translateY(-50%)` 由行内样式给，
- *    与各幕共用的进度动画一点没变）。选择器必须带 `[data-side]`——基础规则
- *    `[data-side='right']` 是 (0,2,1)，比 `.is-mark`（0,2,0）更具体，不带就把 `left` 让回去了。
- *    46% 起、宽 50%（1440×1000 下约 591px）：右端伸到柔光罩之外那一条（柔光罩只护住
- *    舞台的 16%–84%），因此「S」收笔那一段是**清楚**的；左边大半落在柔光罩下（白 0.9），
- *    只剩约一成的颜色——水印的浓淡递进就是这么来的。
- * 2. **尺寸按舞台宽取**（`50%`，上限 `60rem`），并解除基础规则里那条
- *    `max-width`——它是「不许越过正文列」的保险，而水印**就是要横过正文列**。
- * 3. **保留左端渐隐**（`--mark-solid` / `--mark-fade`）：水印从左淡入，不与正文抢注意力。
- *    可读性由层序兜着：水印在视觉舞台里（z-index 0），柔光罩 1、正文 2 都压在它上面。
- */
-.home-story-ghost-word.is-mark[data-side='right'] {
-  left: 46%;
-  right: auto;
-}
-.home-story-ghost-word.is-mark {
-  --mark-solid: 0.7;
-  --mark-fade: 1;
-  /* 水印横过正文列是设计本身，因此不裁、也不受那条 `max-width` 约束。 */
-  max-width: none;
-  overflow: visible;
   top: 45%;
-  width: min(50%, 60rem);
-  letter-spacing: 0;
-  text-shadow: none;
-  justify-content: flex-start;
+  left: 46%;
+  width: min(48%, 60rem);
+  transform: translateY(-50%);
+  opacity: 0.85;
+  pointer-events: none;
 }
-/*
- * 镜像（左带）：目前没有幕用到，写在这里是为了「哪天有幕把图记放到左带」时不至于静默出错。
- */
-.home-story-ghost-word.is-mark[data-side='left'] {
-  left: 6%;
-  right: auto;
-}
-.home-story-ghost-mark {
+
+.home-story-wordmark img {
   display: block;
   width: 100%;
   height: auto;
-  -webkit-mask-image: linear-gradient(to left, #000 0 calc(var(--mark-solid) * 100%), transparent calc(var(--mark-fade) * 100%));
-  mask-image: linear-gradient(to left, #000 0 calc(var(--mark-solid) * 100%), transparent calc(var(--mark-fade) * 100%));
-  /* 与末幕的徽记同一套柔影：浅底上让标志「浮」起来，而不是贴在背景上。 */
-  filter: drop-shadow(0 18px 30px rgba(76, 29, 149, 0.26));
-}
-.home-story-ghost-word.is-mark[data-side='left'] .home-story-ghost-mark {
-  -webkit-mask-image: linear-gradient(to right, #000 0 calc(var(--mark-solid) * 100%), transparent calc(var(--mark-fade) * 100%));
-  mask-image: linear-gradient(to right, #000 0 calc(var(--mark-solid) * 100%), transparent calc(var(--mark-fade) * 100%));
-}
-/*
- * 舞台左上角的角标（「主题」幕：紫色徽记，2026-10-04 加；同日按用户圈的位置放大）。
- *
- * **位置**：`left: 7%`、垂直中心约 26% 舞台高——用户圈的那块（左上、偏内一点）。
- * `top` 不能从段落顶端起算：首屏自动居中之后段落顶端落在**吸顶报头下面**，
- * 报头底边离段落顶端 `报头高 / 2 + 3svh`（1440×1000 实测 63px，1280×720 实测 55px）。
- * 组件把报头高写进 `--home-story-masthead`，这里按同一条式子起算再加 2.6rem 余量：
- * 角标因此永远在报头之下，不会被挡住。
- *
- * **尺寸**：与用户圈的圈相仿——`min(27% 舞台宽, 20rem, 38vh − 5rem)`。
- * 1440×1000 下约 300px（27% 舞台宽是 319，被第三项收到 300）；前两项管上限，
- * 第三项管**矮窗口**：它保证角标下缘停在左侧那摞关键词（垂直居中）之上，
- * 不至于在 1280×720 / 1440×780 这类窗口里盖住「知识节点化」几条。
- *
- * **可读性**：先一圈白色柔光再投紫影（两层 drop-shadow）——左上角也有图形层经过，
- * 白晕让徽记从网络线上跳出来。
- */
-.home-story-corner-mark {
-  position: absolute;
-  left: 7%;
-  top: calc(var(--home-story-masthead, 66px) / 2 + 3svh + 2.6rem);
-  width: min(27%, 20rem, calc(38vh - 5rem));
-  height: auto;
-  pointer-events: none;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--stage-surface) 90%, transparent)) drop-shadow(0 20px 34px rgba(76, 29, 149, 0.24));
-}
-.home-story-ghost-number {
-  font-size: 0.5em;
-  font-weight: 650;
-  letter-spacing: 0.18em;
-  color: color-mix(in srgb, var(--act-color) 68%, var(--stage-ink));
-  opacity: 0.9;
+  mask-image: linear-gradient(to left, #000 0 64%, transparent 100%);
 }
 
-/*
- * 四周带标签（2026-10 加，TODO A3-19）：
- * 每幕 3–5 条关键词，位置**由带宽决定**（左带 / 右带各占 `--hs-band`），
- * 因此换宽度不会进正文列，也不会被屏幕切掉。它们与场景自带的 SVG 文字分工不同：
- * 这里保证「每幕都有 3–5 条清晰可见的动画文字」，场景文字是纹理。
- */
-.home-story-band-labels {
+.home-story-corner-mark {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--hs-band, 17%);
+  top: clamp(1rem, 3svh, 2.6rem);
+  left: clamp(1rem, 4%, 4rem);
+  width: min(20%, 13rem, max(4.5rem, calc(24svh - 5.25rem)));
+  height: auto;
+  filter: drop-shadow(0 12px 22px color-mix(in srgb, var(--stage-surface) 70%, transparent));
+}
+
+/* 图形与关键词共用一行的位移和透明度。 */
+.home-story-annotation-list {
+  position: relative;
+  display: grid;
+  gap: clamp(0.45rem, 1.1svh, 0.85rem);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(0.5rem, 1.4vh, 1.1rem);
-  z-index: 0;
+}
+
+.home-story:not(.is-flow) .home-story-annotations {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: min(19rem, calc(var(--hs-band-px) - 2rem));
+  transform: translateY(-50%);
+}
+
+.home-story:not(.is-flow) .home-story-annotations[data-side='left'] {
+  left: max(1rem, calc((var(--hs-band-px) - 19rem) / 2));
+}
+
+.home-story:not(.is-flow) .home-story-annotations[data-side='right'] {
+  right: max(1rem, calc((var(--hs-band-px) - 19rem) / 2));
+}
+
+.home-story-annotation-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--act-color) 62%, var(--ink));
+  stroke-width: 1.25;
+  opacity: 0.55;
   pointer-events: none;
 }
-.home-story-band-labels[data-side='left'] {
-  left: 0;
-  align-items: flex-start;
-  padding-left: clamp(0.7rem, 1.5vw, 1.6rem);
-  text-align: left;
-}
-.home-story-band-labels[data-side='right'] {
-  right: 0;
-  align-items: flex-end;
-  padding-right: clamp(0.7rem, 1.5vw, 1.6rem);
-  text-align: right;
-}
-.home-story-band-label {
-  font-family: var(--serif, var(--sans));
-  font-size: clamp(0.78rem, calc(var(--hs-band-px, 220px) * 0.072), 1.05rem);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--stage-ink);
-  /* 每条的底色是一层极浅的柔光：带宽很窄时文字仍读得清（宽带上它几乎看不见）。 */
-  background: linear-gradient(90deg,
-    color-mix(in srgb, var(--stage-surface) 90%, transparent), color-mix(in srgb, var(--stage-surface) 62%, transparent) 72%, color-mix(in srgb, var(--stage-surface) 0%, transparent));
-  border-radius: 999px;
-  padding: 0.22rem 0.7rem 0.22rem 0.55rem;
-  box-shadow: 0 1px 12px color-mix(in srgb, var(--stage-surface) 85%, transparent);
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 窄屏（固定舞台已换成自然滚动）：四周带随之取消，标签进了正文流。 */
-@media (max-width: 1200px), (max-height: 700px) {
-  .home-story-band-labels { display: none; }
-}
-/*
- * 窄屏（≤1200px 或 ≤700px 高）与「减少动效」下，固定舞台整体不渲染，
- * 因此**没有**大字词、没有四周带标签、也没有场景文字层——
- * 这条路径上「文字不入正文列」是结构上成立的（页面只按自然流排正文与静态插图），
- * 验收在 tests/home-narrative.mjs 的窄屏一节逐条核对。
- * 旧版曾在这里给大字词单独缩小字号（1.15rem），那条规则已经是死代码，2026-10 随 A3-16 删除。
- */
 
-/*
- * 柔光罩：**只管正文列那一条带**，不再盖住整块舞台（2026-10 重做）。
- *
- * 旧版是一个铺满舞台的径向渐变，中心 96% 白：中心恰好是动画所在，
- * 于是「背景动画」被自己的柔光罩洗掉了。用户的两条意见（颜色看不清、文字被挡）
- * 都指向这同一层。
- *
- * 现在它是正文列宽的一条竖带（左右各留 2.6rem 的软边），峰值不透明度写在
- * `--home-story-scrim-alpha` 里，测试直接读这个变量核对「既是白的、又不至于看不见」。
- */
+.home-story-annotation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.35rem, 0.65vw, 0.75rem);
+  padding: 0.375rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--act-color) 35%, var(--line));
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--stage-surface) 92%, var(--act-color));
+  color: var(--ink);
+}
+
+.home-story-annotation-figure {
+  display: block;
+  width: clamp(2rem, 3.25vw, 3.1rem);
+  height: auto;
+  color: color-mix(in srgb, var(--act-color) 62%, var(--ink));
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: color-mix(in srgb, var(--stage-surface) 85%, var(--act-color));
+}
+
+.home-story-annotation-label {
+  min-width: 0;
+  font-size: clamp(max(14px, 0.875rem), 0.77rem + 0.24vw, 1.05rem);
+  font-weight: 650;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+.home-story-compact-art {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 40rem);
+  margin: 1.5rem auto 0;
+}
+
+.home-story-compact-art .home-story-annotations { margin-top: 0.8rem; }
+
+@media (min-width: 560px) {
+  .home-story-compact-art .home-story-annotation-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .home-story-scrim {
   position: absolute;
   top: 0;
@@ -4236,55 +4063,6 @@ select, input, textarea { max-width: 100%; }
     rgba(255, 255, 255, 0) 78%);
   box-shadow: none;
   backdrop-filter: none;
-  /*
-   * 「自然浮现」：整块文字从微微下沉 + 模糊 + 透明，走到清晰。
-   * 只动 opacity / transform / filter，不动布局；`both` 让它在进场前保持起始态。
-   */
-  animation: home-copy-emerge 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-/*
- * 文字浮现：**只动 opacity 与 transform**（2026-10-05，安卓流畅度）。
- *
- * 原来还从 `blur(7px)` 收上来——首页一次挂六幕，19 个文字块会在载入时同时做模糊动画，
- * 而 `filter` 的每一帧都要把那块文字重新栅格化一遍（实测载入阶段的任务时间因此多约 180ms，
- * 安卓上就是首屏一顿）。位移 14px 已经在讲「从下面浮起来」，模糊那一点观感不值这个代价。
- */
-@keyframes home-copy-emerge {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-/* 六条现状依次浮现（每张卡 60ms 的错位），顺序感来自实际排布而不是额外装饰。 */
-.home-story-point { animation: home-copy-emerge 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.home-story-point:nth-child(1) { animation-delay: 90ms; }
-.home-story-point:nth-child(2) { animation-delay: 150ms; }
-.home-story-point:nth-child(3) { animation-delay: 210ms; }
-.home-story-point:nth-child(4) { animation-delay: 270ms; }
-.home-story-point:nth-child(5) { animation-delay: 330ms; }
-.home-story-point:nth-child(6) { animation-delay: 390ms; }
-.home-story-boundary,
-.home-story-actions { animation: home-copy-emerge 620ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 450ms; }
-/* 减少动态效果：不做浮现，直接是终态（全局的 .home-story 规则也会兜住这一条）。 */
-@media (prefers-reduced-motion: reduce) {
-  .home-story-act-copy,
-  .home-story-point,
-  .home-story-boundary,
-  .home-story-actions { animation: none; opacity: 1; transform: none; filter: none; }
-}
-
-/* 文字层：居中一列，压在柔光罩之上。 */
-/*
- * 正文列宽度（2026-10 改）：42rem → 50rem。
- *
- * 用户的原话是「主要内容太居中显得紧凑且两边空，往两边扩散大点」。
- * 第一幕还被单独限到 35rem（比这一列更窄），两处一起放宽，
- * 六条现状因此从「窄栏里挤两列」变成舒展的两列。
- */
-.home-story-copy-stage {
-  position: relative;
-  z-index: 2;
-  min-width: 0;
-  width: min(100%, 46rem);
-  height: 100%;
 }
 
 /*
@@ -4298,19 +4076,6 @@ select, input, textarea { max-width: 100%; }
   justify-content: center;
   align-items: center;
   text-align: center;
-}
-
-/*
- * 合成层提示只给**有鼠标的设备**（2026-10-05，安卓流畅度）。
- *
- * 宽屏安卓平板（≥1200px 宽）走的仍是固定舞台这条形态，于是这六个大合成层照旧挂着：
- * 一幕在平板上约 800×1400 CSS px，DPR 2 就是 1600×2800×4B ≈ 18 MB，六个上百 MB。
- * 安卓平板的栅格内存一紧就掉图块——这正是第七轮报的「滚动时整页发白」的机制之一，
- * 也是相机/滚动动画一顿一顿的来源。触屏上不留这层，靠 `transform` 本身照样能合成。
- */
-@media (hover: hover) {
-  .home-story-act,
-  .home-story-visual-layer { will-change: opacity, transform; }
 }
 
 .home-story-act-copy { max-width: 100%; width: 100%; }
@@ -4367,7 +4132,6 @@ select, input, textarea { max-width: 100%; }
   opacity: 0.36;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--act-color) 22%, transparent), transparent 70%);
   filter: blur(13px);
-  transform: scaleX(var(--act-glow-scale));
 }
 
 .home-story-body { max-width: 37rem; }
@@ -4530,7 +4294,6 @@ select, input, textarea { max-width: 100%; }
   .home-story:not(.is-flow) .home-story-point-detail { font-size: 0.82rem; line-height: 1.38; }
   .home-story:not(.is-flow) .home-story-boundary { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.55; }
   /* 署名在侧栏一直可见，这一档先让位给入口与正文。 */
-  .home-story:not(.is-flow) .home-story-act.is-final .byline { display: none; }
 }
 
 /* 场景画布的基础尺寸：窄屏（自然滚动）时按容器宽铺满；桌面背景层在下面单独覆盖。 */
@@ -4556,50 +4319,6 @@ select, input, textarea { max-width: 100%; }
   letter-spacing: 0.04em;
 }
 
-/* 当前幕底部的节奏提示：播放时是滚轮脉冲，播完后文字切换成“进入下一幕”。 */
-.home-story-stage-cue {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(0.7rem, 2.2vh, 1.4rem);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: color-mix(in srgb, var(--act-color) 56%, var(--ink-faint));
-  font-size: 0.67rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  opacity: 0;
-  transform: translate(-50%, 8px);
-  transition: opacity 240ms ease, transform 240ms ease;
-  pointer-events: none;
-}
-.home-story-section[data-active='true'] .home-story-stage-cue { opacity: 0.9; transform: translate(-50%, 0); }
-.home-story-cue-wheel {
-  position: relative;
-  width: 1.05rem;
-  height: 1.55rem;
-  border: 1px solid color-mix(in srgb, var(--act-color) 48%, transparent);
-  border-radius: 999px;
-}
-.home-story-cue-wheel i {
-  position: absolute;
-  top: 0.28rem;
-  left: 50%;
-  width: 3px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--act-color);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--act-color) 68%, transparent);
-  transform: translateX(-50%);
-  animation: home-wheel-pulse 1.55s ease-in-out infinite;
-}
-@keyframes home-wheel-pulse {
-  0% { opacity: 0; transform: translate(-50%, 0); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, 0.48rem); }
-}
-
 .home-story-foot {
   display: flex;
   align-items: center;
@@ -4610,8 +4329,6 @@ select, input, textarea { max-width: 100%; }
   letter-spacing: 0.1em;
 }
 .home-story-foot-line { flex: 1; height: 1px; background: var(--line); }
-/* 「浮现只播一次」的说明（TODO A3-18）：是设计说明，不抢主文案的注意力。 */
-.home-story-foot-note { color: var(--ink-faint); }
 .home-story-foot span:last-child { color: var(--accent); }
 
 /*
@@ -4662,27 +4379,15 @@ select, input, textarea { max-width: 100%; }
 .home-story .byline { margin-top: 0.7rem; }
 .home-learning-entry { outline: none; }
 
-/* 固定舞台在桌面上只显示当前幕；窄屏/减动效时改为四段自然滚动。 */
-.home-story-act-mobile-visual { display: none; }
 
 .home-story.is-flow {
   min-height: 0;
-  margin: -1.2rem -1rem 0;
   background:
     radial-gradient(540px 360px at 0% 4%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%),
     radial-gradient(480px 340px at 100% 26%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 72%),
     var(--stage-base-flow);
 }
 
-.home-story.is-flow .home-story-sticky {
-  position: relative;
-  top: auto;
-  height: auto;
-  min-height: 0;
-  display: block;
-  overflow: visible;
-  padding-bottom: 1.4rem;
-}
 
 .home-story.is-flow .home-story-masthead {
   position: static;
@@ -4695,16 +4400,15 @@ select, input, textarea { max-width: 100%; }
   backdrop-filter: none;
 }
 .home-story.is-flow .home-story-brand h1 { font-size: 0.76rem; }
-.home-story.is-flow .home-story-progress { display: none; }
-.home-story.is-flow .home-story-playbar { display: none; }
-.home-story.is-flow .home-story-grid { display: block; padding: 0 1rem; }
-/* 自然滚动形态：五段照旧顺序排布，但段高由内容决定、不占满一屏，滚轮也不拦。 */
+/* 紧凑版的段高由正文和插图共同决定。 */
 .home-story.is-flow .home-story-section {
   min-height: 0;
   display: block;
-  padding: 0 1rem;
+  padding: 0 1rem 2rem;
   scroll-margin-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--act-color) 18%, var(--line));
 }
+.home-story.is-flow .home-story-section:last-child { border-bottom: 0; }
 .home-story.is-flow .home-story-section > .home-story-act,
 .home-story.is-flow .home-story-act {
   position: relative;
@@ -4714,11 +4418,9 @@ select, input, textarea { max-width: 100%; }
   opacity: 1 !important;
   transform: none !important;
   z-index: 2;
-  padding: 3rem 0 2rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--act-color) 18%, var(--line));
+  padding: 2.25rem 0 0;
   text-align: left;
 }
-.home-story.is-flow .home-story-act:last-child { border-bottom: 0; }
 .home-story.is-flow .home-story-act-copy { max-width: none; }
 .home-story.is-flow .home-story-act h2 { font-size: clamp(1.75rem, 8vw, 2.55rem); }
 /* 自然滚动形态下卡片铺满单栏；手机一列，稍宽的两列。 */
@@ -4729,7 +4431,6 @@ select, input, textarea { max-width: 100%; }
 }
 .home-story.is-flow .home-story-act-mobile-visual {
   display: block;
-  margin-top: 1.5rem;
   padding: 0.4rem;
   border: 1px solid color-mix(in srgb, var(--act-color) 22%, transparent);
   border-radius: 24px;
@@ -4737,76 +4438,17 @@ select, input, textarea { max-width: 100%; }
   box-shadow: 0 28px 54px -46px color-mix(in srgb, var(--act-color) 64%, transparent);
   overflow: hidden;
 }
-.home-story.is-flow .home-story-visual-stage { display: none; }
 .home-story.is-flow .home-story-foot { display: none; }
 .home-story.is-flow .home-story-scene { max-width: none; }
 .home-story.is-flow .home-story-mark { width: 72px; max-width: 72px; }
-.home-story.is-flow .home-story-coordinate { display: none; }
 .home-story.is-flow .home-story-orbit { opacity: 0.24; }
 .home-story.is-flow .home-story-orbit-core { opacity: 0.16; }
 
-/*
- * 自然滚动形态下这些幕**没有** opacity / transform 动画（那是桌面固定舞台的事，
- * 见上面 `:not(.is-flow)` 那几条），所以 `will-change` 在这里一点用都没有，只是白占合成层。
- *
- * 代价不小：一幕在平板上约 800×1400 CSS px，DPR 2 就是 1600×2800×4B ≈ **18 MB**，
- * 六幕一起就是上百 MB 的栅格内存——Android 平板的显存一紧就掉图块，
- * 表现正是「滚动时整页发白」（2026-10-05，小米平板 + Edge 报的）。
- */
-.home-story.is-flow .home-story-act { will-change: auto; }
-
-/*
- * 星点、光圈、呼吸核只在**看得见的那一幕**里动（2026-10-05）。
- *
- * 窄屏是自然滚动，六幕的装饰层会一直跑：手机上只是费电，平板上会参与上面那个
- * 「滚动时发白」——把常驻动画从 6 份压到 1 份。标记由 `useInView`（阈值 0.22）给，
- * 滚进来就恢复，观感不变。
- *
- * 用 `:has()` 是因为装饰层是那一幕的**兄弟**（在它前面），兄弟选择器选不到前面。
- * 认不出 `:has()` 的浏览器整条规则不生效——退化成改之前的样子，不会坏。
- *
- * 标记挂在**图形元素**上而不是 `<article>` 上（2026-10-05，安卓流畅度）：
- * 实测切一次 `.home-story-act` 的类要 8.75ms 样式重算（它的子树 612 个元素、
- * 且 `.home-story-act.X .home-story-scene` 这类后代选择器会要求整棵子树重新匹配），
- * 切在同一个小元素上只要 0.25ms。一次全程滚动有十来次切换，省下的是每幕一次的可感卡顿。
- */
-.home-story.is-flow .home-story-section:has(.home-story-scene:not(.is-shown)) .home-story-atmosphere * {
+/* 只让视口中心对应的一幕运行常驻装饰。 */
+.home-story-section:not([data-active]) .home-story-atmosphere *,
+.home-story-section:not([data-active]) .home-story-visual-stage *,
+.home-story-section:not([data-active]) .home-story-mark img {
   animation-play-state: paused;
-}
-
-/*
- * 同一条纪律在**固定舞台**形态里也成立（2026-10-05，安卓流畅度）。
- *
- * 六段各自成段、一次只看得见一段，可另外五段的装饰层与图形层照样在跑
- * （12 条轨道漂移、6 个呼吸核、54 颗星点、12 个场景层的漂移）。
- * 逐项实测（1280×800 触屏，脚本化滚一趟首页，p50 帧间隔，预算 16.6ms）：
- *
- * | 关掉什么 | p50 | >32ms 的帧 |
- * |---|---|---|
- * | 什么都不关（基线） | 24.3ms | 14 |
- * | 固定舞台图形层 | 12.0ms | 0 |
- * | 六幕装饰层 | 12.5ms | 1 |
- * | 两个都关（+报头不吸顶、去掉报头模糊） | 6.1ms | 0 |
- *
- * 这里用 `data-active` 把看不见的那些幕挂起——它本来就有（桌面形态下每段各一个）。
- * 滚回来时从暂停处继续：那些漂移本来就是 18–24 秒一个来回，看不出接缝。
- * 窄屏的对应规则在上面那条（`is-shown`，标记挂在图形元素上）。
- */
-.home-story:not(.is-flow) .home-story-section:not([data-active]) .home-story-atmosphere *,
-.home-story:not(.is-flow) .home-story-section:not([data-active]) .home-story-visual-stage * {
-  animation-play-state: paused;
-}
-
-/* 移动端图形的进入动画：只影响当前进入视口的幕，离开后不保留状态。
-   同样把标记挂在图形自己身上（理由见上一条）。 */
-.home-story-act-mobile-visual .home-story-scene {
-  opacity: 0.72;
-  transform: translateY(10px);
-  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.home-story-act-mobile-visual .home-story-scene.is-shown {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4818,22 +4460,13 @@ select, input, textarea { max-width: 100%; }
   }
 }
 
-/* --- SVG 场景：只使用主题令牌，图形全部是教学组织示意 ---
-   场景画布固定 720×560，实际渲染宽度取决于图形栏（实测 250–520px），
-   所以单位字号乘 0.35–0.72 才是屏幕上的字。下面这套字号是按**屏上可读**定的：
-   最小的一档 17 单位 ≈ 屏上 9–12px，标题 30 单位 ≈ 16–21px。
-   改动这些数值时请一起量屏上字号（tests/home-narrative.mjs 有断言）。 */
+/* SVG 场景使用主题令牌。图文关键词由 HTML 排版。 */
 .story-backdrop {
   fill: color-mix(in srgb, var(--act-color, var(--accent)) 5%, color-mix(in srgb, var(--stage-surface) 78%, transparent));
   stroke: color-mix(in srgb, var(--act-color, var(--accent)) 24%, var(--line));
   stroke-width: 1;
   filter: drop-shadow(0 24px 34px color-mix(in srgb, var(--act-color, var(--accent)) 10%, transparent));
 }
-.story-kicker { fill: var(--accent); font-size: 18.5px; font-weight: 650; letter-spacing: 0.1em; }
-.story-title { fill: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
-.story-small { fill: var(--ink-faint); font-size: 17px; }
-.story-centered { text-anchor: middle; }
-.story-caption { fill: var(--ink-soft); font-size: 17px; }
 
 .story-book-cover { fill: color-mix(in srgb, var(--stage-surface) 88%, transparent); stroke: color-mix(in srgb, var(--act-color, var(--accent)) 24%, var(--line-strong)); stroke-width: 1.2; }
 .story-book-page { fill: var(--surface-2); }
@@ -4841,33 +4474,22 @@ select, input, textarea { max-width: 100%; }
 /* 三本教材里同一行内容：重合的部分用同一强调色标出来。 */
 .story-book-line.is-shared { stroke: var(--accent); stroke-width: 2; }
 .story-book-tab { fill: var(--accent-soft); stroke: var(--accent-line); stroke-width: 0.8; }
-.story-book-label { fill: var(--accent-strong); font-size: 18px; font-weight: 600; }
-.story-book-name { fill: var(--ink-soft); font-size: 18px; font-weight: 650; }
 
 .story-route { fill: none; stroke-width: 3; stroke-linecap: round; }
 .story-route-fixed { stroke: var(--line-strong); }
 .story-route-node { fill: color-mix(in srgb, var(--stage-surface) 92%, transparent); stroke: color-mix(in srgb, var(--act-color, var(--accent)) 42%, var(--accent-line)); stroke-width: 2; }
 /* 被排在既定顺序后面、学习者却想先弄懂的那一点。 */
 .story-route-node.is-target { fill: var(--warm-soft); stroke: var(--amber-line); stroke-width: 2.6; }
-.story-route-number { fill: var(--ink-soft); font-size: 17px; font-weight: 600; text-anchor: middle; }
 .story-marker-line { fill: none; stroke: var(--accent-line); stroke-width: 1.4; stroke-dasharray: 6 7; }
 .story-personal-marker rect { fill: color-mix(in srgb, var(--stage-surface) 86%, transparent); stroke-width: 1.5; }
-.story-personal-marker text { fill: var(--ink); font-size: 17px; font-weight: 600; }
 .story-personal-marker.is-green rect { stroke: var(--green); }
-.story-personal-marker.is-green text { fill: var(--green); }
 .story-personal-marker.is-brand rect { stroke: var(--accent); }
-.story-personal-marker.is-brand text { fill: var(--accent-strong); }
 .story-personal-marker.is-cyan rect { stroke: var(--cyan); }
-.story-personal-marker.is-cyan text { fill: var(--cyan); }
 
 .story-highlight rect { fill: var(--surface); stroke-width: 1.5; }
-.story-highlight text { fill: var(--ink); font-size: 17px; font-weight: 600; }
 .story-highlight.is-brand rect { stroke: var(--accent); }
-.story-highlight.is-brand text { fill: var(--accent-strong); }
 .story-highlight.is-cyan rect { stroke: var(--cyan); }
-.story-highlight.is-cyan text { fill: var(--cyan); }
 .story-highlight.is-ember rect { stroke: var(--ember); }
-.story-highlight.is-ember text { fill: var(--ember); }
 .story-highlight-line,
 .story-converge-line { fill: none; stroke: var(--accent-line); stroke-width: 1.35; stroke-dasharray: 5 6; }
 .story-highlight.is-cyan .story-highlight-line,
@@ -4877,24 +4499,13 @@ select, input, textarea { max-width: 100%; }
 
 .story-center-halo { fill: var(--accent-soft); }
 .story-center-disc { fill: var(--surface); stroke: var(--accent); stroke-width: 2.6; }
-.story-center-title { fill: var(--accent-strong); font-size: 19px; font-weight: 700; }
-.story-center-subtitle { fill: var(--ink-faint); font-size: 17px; }
 
 .story-chain-card { fill: color-mix(in srgb, var(--stage-surface) 90%, transparent); stroke: color-mix(in srgb, var(--act-color, var(--accent)) 44%, var(--accent-line)); stroke-width: 1.4; }
-.story-chain-index { fill: var(--accent); font-size: 17px; font-weight: 700; letter-spacing: 0.06em; }
-.story-chain-label { fill: var(--ink); font-size: 24px; font-weight: 650; }
 .story-chain-arrow { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
 .story-side-card { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.1; }
 .story-side-card.is-warm { fill: var(--warm-soft); stroke: var(--amber-line); }
-.story-side-title { fill: var(--ink-soft); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
-.story-side-item { fill: var(--ink); font-size: 19px; font-weight: 600; }
-.story-side-item.is-warm { fill: var(--amber); }
-.story-side-note { fill: var(--ink-faint); font-size: 17px; }
 .story-side-arrow { fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 4 5; }
 .story-outer-card { fill: var(--surface-2); stroke: var(--accent-line); stroke-width: 1.2; stroke-dasharray: 6 5; }
-.story-outer-title { fill: var(--ink-soft); font-size: 18.5px; font-weight: 650; }
-.story-outer-note { fill: var(--ink-faint); font-size: 17px; }
-.story-bottom-note { fill: var(--accent-strong); font-size: 17px; font-weight: 600; letter-spacing: 0.04em; }
 
 .story-space-edge { stroke: var(--line-strong); stroke-width: 1; }
 .story-space-node { fill: color-mix(in srgb, var(--stage-surface) 90%, transparent); stroke: color-mix(in srgb, var(--act-color, var(--accent)) 40%, var(--accent-line)); stroke-width: 1.3; }
@@ -4903,12 +4514,9 @@ select, input, textarea { max-width: 100%; }
 .story-study-route.is-cyan { stroke: var(--cyan); }
 .story-route-start.is-brand { fill: var(--accent); }
 .story-route-start.is-cyan { fill: var(--cyan); }
-.story-route-label { fill: var(--ink-soft); font-size: 18px; font-weight: 600; }
 .story-goal-halo { fill: var(--accent-soft); }
 .story-goal-disc { fill: var(--surface); stroke: var(--accent); stroke-width: 2.8; }
 .story-goal-spark { fill: var(--accent); opacity: 0.16; }
-.story-goal-title { fill: var(--accent-strong); font-size: 19px; font-weight: 700; }
-.story-goal-note { fill: var(--ink-faint); font-size: 17px; }
 
 /*
  * 「主题」幕自己的三类图形（2026-10-04 加）：网络、节点、原点。
@@ -4938,6 +4546,7 @@ select, input, textarea { max-width: 100%; }
 }
 
 @media (max-width: 860px) {
+  .home-story { margin: -1.2rem -1rem 0; }
   .home-story-masthead { align-items: flex-start; }
   .home-story-masthead-actions { gap: 0.6rem; }
   .home-story-skip { min-height: 2.75rem; }
@@ -5711,6 +5320,7 @@ select, input, textarea { max-width: 100%; }
 }
 
 /* Private Obsidian libraries */
+.library-page { display: flex; flex-direction: column; gap: 1.2rem; }
 .library-toolbar .button { margin: .25rem .4rem .25rem 0; }
 .library-workspace { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .library-index, .library-reader { min-width: 0; }
@@ -5739,7 +5349,13 @@ select, input, textarea { max-width: 100%; }
 .vault-missing { opacity: .75; text-decoration: underline dotted; }
 .vault-ambiguous .link-button { margin: .25rem; }
 .related-vault-notes .muted { font-size: .85rem; }
-@media (max-width: 800px) { .library-workspace { grid-template-columns: 1fr; } .library-note-tree { max-height: 30vh; } .library-reader .card-actions { flex-wrap: wrap; } }
+/*
+ * 2026-12-04：索引栏 `minmax(220px, 300px)` 在 861–1024 会吃满 300px，阅读区只剩 223–386px
+ * （实测 861 / 900 / 1024 分别是 223 / 262 / 386），一页正文被挤成一条。1100 与 `.node-layout`
+ * 同一档收成单列；800 那档继续管树高与按钮换行。
+ */
+@media (max-width: 1100px) { .library-workspace { grid-template-columns: 1fr; } .library-note-tree { max-height: 40vh; } }
+@media (max-width: 800px) { .library-note-tree { max-height: 30vh; } .library-reader .card-actions { flex-wrap: wrap; } }
 
 /* ==========================================================================
    第一百零九轮：暗色主题
@@ -5997,3 +5613,109 @@ html[data-theme='dark'] .home-story-act-copy {
 .scale-row-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
 .scale-detail-members { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.8rem; }
 .scale-detail-members code { font-size: 0.72rem; }
+
+/* ==========================================================================
+   第一百一十二轮：屏幕尺寸适配（2026-12-04）
+   --------------------------------------------------------------------------
+   范围：320px 手机 → 3440px 超宽屏、横竖屏、鼠标与触屏、200% 文字缩放。
+   只改版式，不动内容、接口与 M/L/E 边界。
+
+   四件事：
+
+   1. **宽屏版心居中**。`.workspace` 是 `width: 100%` + `max-width: 1500px` 的块，
+      原先左贴侧栏；3440px 上右缘之后空出 1682px（实测），读起来像「页面只画了一半」。
+      网络页（`.workspace.is-network`）**不在此列**：画布铺满是用户明确要的
+      （见 `tests/network-fullbleed.mjs`），宽屏画布策略仍按 TODO E10 未决。
+
+   2. **触屏目标 44px**。README 早就写着「窄屏主要控件 44px」，但 `.locale-option`
+      （34px）与 `.mcs-view-switch button`（30px）是类选择器，压过了媒体查询里的
+      `button, .button { min-height: 44px }`；顶栏下拉（30–33px）根本没被那条通例覆盖。
+      这里按类选择器补，不改那条通例（它的 40/34px 桌面档不变）。
+
+   3. **手机顶栏不折两行**。390px 下顶栏原先 145px（两行 34px 控件），首屏让给了设置项。
+      改成一行 + 横滑，与 `.app-shell.is-network`、`.mcs-workspace` 已有的做法一致。
+
+   4. **窄屏细节**：AI 生成声明收紧内边距（**不折叠、不下移**，理由见 `NodePage.tsx`
+      那段「为什么在最上面」）、学科选书列在 320px 收成单列、「导入整条路径」允许折行。
+
+   断点数字：组件侧来自 `web/src/breakpoints.ts`；本文件的字面量清单由
+   `tests/responsive.test.mjs` 核对，浏览器矩阵见 `tests/responsive-page.mjs`。
+   ========================================================================== */
+
+/* 宽屏：正文页版心居中；页脚跟同一版心。 */
+.workspace:not(.is-network),
+.site-footer { margin-inline: auto; }
+
+/*
+ * 画布页：铺满主列，>1500px 也不收窄。
+ *
+ * `.workspace` 的 `max-width: 1500px` 对画布页从来就不合适：`/mcs` 早就在
+ * `mcs-space.css` 里单独写了 `max-width: none`，`/network` 没有——2560px 实测画布
+ * 只有 1500 宽、右侧空出 802px 页面底色，看起来像画布被裁掉一半。
+ * 这里把两页收进同一条规则（`network-fullbleed.mjs` 的「画布铺满」在 1440 档，
+ * 本轮的 `responsive-page.mjs` 在 2560 档各量一次）。
+ */
+.workspace.is-network { max-width: none; }
+
+/* 触屏：外壳级控件不小于 44px（`pointer: coarse` 覆盖宽屏平板）。 */
+@media (max-width: 860px), (pointer: coarse) {
+  .locale-option,
+  .mcs-view-switch button,
+  .theme-picker select,
+  .reading-mode-picker select,
+  .profile-picker select { min-height: 44px; }
+  /* 导航与折叠键同属「主要控件」：原先 40px / 32px，手指要瞄。 */
+  .nav-item { min-height: 44px; }
+  .sidebar-toggle { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  /* 顶栏收成一行：横滑而不是折行，省下的是首屏高度。 */
+  .topbar { padding: 0.6rem 0.8rem; gap: 0.4rem; }
+  .topbar-side {
+    width: 100%; flex-wrap: nowrap; overflow-x: auto;
+    justify-content: flex-start; gap: 0.35rem; padding-bottom: 2px;
+  }
+  .topbar-side > * { flex-shrink: 0; }
+  .profile-picker select { max-width: 10rem; }
+  /* 节点页：声明仍排在正文之前，只收紧内边距。 */
+  .ai-declaration { padding: 0.6rem 0.75rem; }
+  /* 选书：学科名与书名在 320px 上各占一行，不再互相挤。 */
+  .example-discipline { grid-template-columns: minmax(0, 1fr); }
+  .example-book-import { white-space: normal; }
+  /* 「各个角度的切入口」：标签原先 nowrap，长标签在 320px 上把整行顶出 9px（实测右缘 329）。 */
+  .angle-chip { max-width: 100%; }
+  .angle-chip-label { white-space: normal; }
+}
+
+/* ==========================================================================
+   第一百一十三轮：首页叙事舞台在大屏铺满主列（2026-12-04）
+   --------------------------------------------------------------------------
+   用户在大屏截图里指出「两边留了两条黑带」：`.workspace` 的 1500px 版心
+   对首页并不合适——首页不是阅读页，它是一整块叙事舞台。2420px 视口实测：
+   主列 2162px，版心 1500px 居中，舞台只剩 1468px，左右各空 331px；
+   而那两条正是页面底色，和舞台的紫黑渐变接出一条硬边。
+
+   处理：首页的工作区不吃版心，舞台因此从侧栏右缘铺到视口右缘。
+   正文列为 46rem（`--home-story-copy-width`）。边带以主栏实际宽度为基准，
+   主栏放不下两侧图文时切换到紧凑版。
+
+   只影响 `>1758px`（258px 侧栏 + 1500px 版心）的视口；更窄的屏幕上
+   版心本来就不生效，逐像素不变。验收：`tests/home-narrative.mjs`
+   与 `tests/responsive-page.mjs` 的 2560px 一组。
+   ========================================================================== */
+
+.workspace.is-home { max-width: none; }
+/*
+ * 舞台铺满主列后，图形层的圆角背景板会在大屏上露进舞台内部：
+ * 实测 2200px 时它的右缘 2126 落在舞台（258–2200）里，2420px 时 2237 落在 258–2420 里，
+ * 看上去像又一条竖边。2050px 以下背景板本来就把舞台整个盖住，不露边；
+ * 2050px 以上把它隐去，只留图形本身（它与四周带的渐变本来也不需要这块板）。
+ */
+@media (min-width: 2050px) {
+  .home-story-visual-layer .story-backdrop { fill: transparent; stroke: transparent; filter: none; }
+}
+
+.guide-switch { display: flex; gap: .4rem; width: min(100%, 66rem); margin: 1rem auto 0; padding: 0 1rem; border-bottom: 1px solid var(--line); }
+.guide-switch a { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem 1rem; color: var(--ink-soft); text-decoration: none; border-bottom: 2px solid transparent; }
+.guide-switch a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }

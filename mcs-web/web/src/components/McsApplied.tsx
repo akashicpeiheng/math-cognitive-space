@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useMediaQuery } from '../useMediaQuery';
+import { BREAKPOINT, mediaMax } from '../breakpoints';
 import { McsModeSwitch } from './McsModeSwitch';
 import {
   APPLIED_BOOK,
@@ -59,7 +60,7 @@ export function McsApplied() {
   const { pick, locale } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
-  const narrow = useMediaQuery('(max-width: 860px)');
+  const narrow = useMediaQuery(mediaMax(BREAKPOINT.tablet));
   const params = new URLSearchParams(location.search);
   const filter = readFilter(params);
   const counts = useMemo(() => appliedCounts(), []);

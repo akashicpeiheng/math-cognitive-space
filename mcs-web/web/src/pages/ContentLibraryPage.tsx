@@ -50,10 +50,15 @@ export function MathObjectPage() {
   if(result.error)return <main className="page"><p role="alert">{formatError(result.error)}</p></main>;
   if(result.loading||!result.data)return <main className="page" role="status">{pick({zh:'正在读取对象…',en:'Loading object…'})}</main>;
   const {object:o,readings,lean,correspondence}=result.data;
+  const request=new URLSearchParams({object:o.id,version:o.version,formalHash:o.formalHash});
+  const researchLink=<Link data-testid="research-object" className="button ghost" to={hrefFor('/lab')+'?'+request}>
+    {pick({zh:'在前沿研究中打开',en:'Open in the research lab'})}
+  </Link>;
   if(isMaster)return <main className="page content-library master-node-page" data-reading-mode="master">
     <McsReturnLink/>
     <Link to={hrefFor('/objects')}>{pick({zh:'← 形式对象与阅读节点',en:'← Objects and reading nodes'})}</Link><h1>{o.title}</h1>
     <p className="master-page-meta"><code>{o.id}</code> · {o.version} · {pick(labels)[o.scale]} · {pick({zh:'结构已检查；证据状态按声明登记',en:'Structure checked; evidence status as registered per declaration'})}</p>
+    {researchLink}
     {result.data.master?<MasterContent view={result.data.master}/>:null}
     {o.id.startsWith('obj:tdg:')&&<><Link to={hrefFor(caseNetworkHref())}>{pick({zh:'案例网络',en:'Case network'})}</Link><ul>{readings.map(n=><li key={n.id}><Link to={hrefFor(nodeHref(n.id))}>{n.title}</Link></li>)}</ul></>}
   </main>;
@@ -62,6 +67,7 @@ export function MathObjectPage() {
     <McsReturnLink/>
     <h1>{o.title}</h1><p>{pick(labels)[o.scale]} · {pick({zh:'结构检查通过；数学证据单独查看',en:'Structure checked; mathematical evidence is reported separately'})}</p>
     {o.id.startsWith('obj:tdg:')&&<p><Link to={hrefFor(networkReturnHref(o.id,'zh')??caseNetworkHref())}>{pick({zh:'返回案例网络',en:'Return to the case network'})}</Link></p>}
+    {researchLink}
     <section className="panel"><h2>{pick({zh:'精确内容',en:'Formal content'})}</h2>
       {o.normalizedContext.bound?.length?<p>{pick({zh:'下列表达保留继承的变量绑定；类型按最近绑定者在前排列。',en:'These expressions retain inherited variable bindings, with the nearest binder first.'})} <code>{o.normalizedContext.bound.join(', ')}</code></p>:null}
       {o.declarations.map(d=><div key={d.id} id={d.id}><h3>{d.id} · {d.type}</h3><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}><code>{d.source}</code></pre><p>{d.status} · {pick({zh:'构造次数',en:'Construction count'})} {d.constructionCount}</p></div>)}

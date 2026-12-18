@@ -58,7 +58,7 @@ def out(value):
 /** 起 python 跑一段以 KERNEL_PRELUDE 开头的脚本，payload 走 stdin。 */
 function pythonKernel(body, payload) {
   return new Promise((resolvePromise, rejectPromise) => {
-    const child = execFile('python', ['-c', `${KERNEL_PRELUDE}\n${body}`], {
+    const child = execFile(process.env.MCS_WEB_PYTHON || 'python', ['-c', `${KERNEL_PRELUDE}\n${body}`], {
       cwd: REPO_ROOT, windowsHide: true, maxBuffer: 8 * 1024 * 1024, timeout: 60000,
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
     }, (error, stdout, stderr) => {

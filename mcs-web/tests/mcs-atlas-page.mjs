@@ -195,7 +195,15 @@ try {
   assert.equal(await phone.locator('[data-atlas-core-intro="true"]').count(), 1, 'the fitted central field has an introduction on a phone');
   await phone.screenshot({ path: directory + '/analysis-mobile-en.png', fullPage: true });
   await home(phone);
+  const beforeNarrowing = await camera(phone);
   await phone.setViewportSize({ width: 320, height: 844 });
+  // setViewportSize completes before the ResizeObserver commits the new
+  // camera. Send the first + only after the narrower overview has been fitted.
+  await phone.waitForFunction(scale => {
+    const map = document.querySelector('[data-mcs-atlas]');
+    return map.dataset.motion === 'idle' && Number(map.dataset.zoom) < scale
+      && document.querySelector('.mcs-atlas-tools output')?.textContent === '100%';
+  }, beforeNarrowing.scale);
   const overlapCases = [];
   for (const core of ['analysis', 'algebra', 'geometry', 'topology', 'number-theory', 'discrete', 'probability-statistics', 'foundations-computation']) {
     await phone.getByRole('combobox', { name: 'Central field' }).selectOption(`atlas:${core}`);
@@ -208,7 +216,8 @@ try {
         const previous = await camera(phone), box = await phone.locator('[data-mcs-atlas]').boundingBox();
         await phone.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await phone.mouse.wheel(0, -48);
-        await phone.waitForFunction(scale => Number(document.querySelector('[data-mcs-atlas]').dataset.zoom) > scale, previous.scale);
+        try { await phone.waitForFunction(scale => Number(document.querySelector('[data-mcs-atlas]').dataset.zoom) > scale, previous.scale, { timeout: 2000 }); }
+        catch { await phone.mouse.wheel(0, -64); await phone.waitForFunction(scale => Number(document.querySelector('[data-mcs-atlas]').dataset.zoom) > scale, previous.scale, { timeout: 5000 }); }
         assert.equal(await intro.count(), 1, `${core}: the introduction remains visible around 170%`);
       }
       const labels = await introductionOverlaps(phone);

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
 
 function fixture(t, publicLayout = false) {
   const dir = mkdtempSync(join(tmpdir(), 'mcs-export-test-'));
@@ -14,7 +15,10 @@ function fixture(t, publicLayout = false) {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, content);
   };
-  put('mcs-web/scripts/export-open-source.mjs', readFileSync(new URL('../scripts/export-open-source.mjs', import.meta.url), 'utf8'));
+  for (const name of ['export-open-source.mjs', 'approved-candidates.mjs']) {
+    put('mcs-web/scripts/' + name, readFileSync(new URL('../scripts/' + name, import.meta.url), 'utf8'));
+  }
+  put('mcs-web/scripts/candidate-allowlist.json', JSON.stringify({schema: 1, packages: []}));
   for (const path of ['validation/certification', 'arxiv', 'publication', 'cases', 'edition', 'lean']) {
     put('mcs-foundations/' + path + '/README.md');
   }
@@ -39,6 +43,7 @@ test('export excludes build caches and local credentials, retains official paper
     'mcs-foundations/arxiv/package-staging/package/main.tex',
     'mcs-foundations/edition/main.aux', 'mcs-foundations/edition/main.out',
     'mcs-foundations/edition/main.toc', 'mcs-foundations/edition/main.synctex.gz',
+    'mcs-web/.DS_Store', 'mcs-content/.DS_Store', 'mcs-web/web/Thumbs.db',
     'mcs-web/.env.local', 'mcs-web/.env.production', 'mcs-web/config.local.json',
     'mcs-web/runtime/user.sqlite3', 'mcs-web/credentials.json',
     'mcs-web/.vercel/project.json', 'mcs-web/web/dist/index.html',
@@ -149,4 +154,140 @@ test('the local deny list blocks a matching term and reports itself unchecked wh
   const report = JSON.parse(readFileSync(f.out + '.export-report.json', 'utf8'));
   assert.equal(report.disclosuresChecked, true);
   assert.equal(report.disclosures.length, 1);
+});
+
+const policyFile = 'mcs-web/scripts/candidate-allowlist.json';
+const sample = 'mcs-content/candidates/example';
+function candidateFixture(t) {
+  const f = fixture(t);
+  const git = (...args) => execFileSync('git', ['-C', f.repo, ...args], { encoding: 'utf8' }).trim();
+  git('init', '--quiet');
+  git('config', 'core.autocrlf', 'false');
+  function approve() {
+    git('add', '--', sample);
+    const tree = git('write-tree');
+    const commit = git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+      '-c', 'commit.gpgsign=false', 'commit-tree', tree, '-m', 'fixture');
+    const version = {id: 'example', commit, tree: git('rev-parse', commit + ':' + sample)};
+    f.put(policyFile, JSON.stringify({schema: 1, packages: [version]}));
+    return version;
+  }
+  f.put(sample + '/README.md', 'approved\n');
+  f.put(sample + '/nodes/阅读.md', 'approved content\n');
+  f.put(sample + '/nodes.md', 'sibling file\n');
+  const version = approve();
+  return {...f, approve, version};
+}
+
+test('网站继续更新，新增候选和包内草稿均不导出，批准版整包保留且可以离线再导出', t => {
+  const f = candidateFixture(t);
+  f.put('mcs-web/web/src/App.tsx', 'updated');
+  f.put('mcs-content/candidates/next/note.md', 'unapproved');
+  f.put(sample + '/README.md', 'draft');
+  f.put(sample + '/nodes/unreviewed.md', 'draft');
+  rmSync(join(f.repo, sample, 'nodes/阅读.md'));
+  const result = f.run();
+  assert.equal(result.status, 0, result.stderr);
+  const verify = out => {
+    assert.equal(readFileSync(join(out, 'mcs-web/web/src/App.tsx'), 'utf8'), 'updated');
+    assert.equal(readFileSync(join(out, sample, 'README.md'), 'utf8'), 'approved\n');
+    assert.equal(readFileSync(join(out, sample, 'nodes/阅读.md'), 'utf8'), 'approved content\n');
+    assert.equal(existsSync(join(out, sample, 'nodes/unreviewed.md')), false);
+    assert.equal(existsSync(join(out, 'mcs-content/candidates/next')), false);
+  };
+  verify(f.out);
+  const report = JSON.parse(readFileSync(f.out + '.export-report.json')).candidates;
+  assert.deepEqual(report.skipped, ['next']);
+  assert.deepEqual(report.packages[0], {...f.version, source: 'pinned-git', files: 3,
+    changes: ['README.md', 'nodes/unreviewed.md', 'nodes/阅读.md']});
+  assert.equal(readFileSync(join(f.repo, sample, 'README.md'), 'utf8'), 'draft');
+  const again = join(f.dir, 'again');
+  const rerun = spawnSync(process.execPath, [join(f.out, 'mcs-web/scripts/export-open-source.mjs'), '--out', again]);
+  assert.equal(rerun.status, 0, rerun.stderr.toString());
+  verify(again);
+
+  const next = f.approve();
+  assert.notEqual(next.tree, f.version.tree);
+  const approved = join(f.dir, 'updated');
+  assert.equal(f.run(approved).status, 0);
+  assert.equal(readFileSync(join(approved, sample, 'README.md'), 'utf8'), 'draft');
+  assert.equal(existsSync(join(approved, sample, 'nodes/阅读.md')), false);
+});
+
+test('批准包在本地缺失时可以整包恢复，缺少可信来源时停止', t => {
+  const f = candidateFixture(t);
+  rmSync(join(f.repo, sample), { recursive:true });
+  const result = f.run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(f.out, sample, 'README.md'), 'utf8'), 'approved\n');
+  f.put(sample + '/README.md', 'changed');
+  f.put(policyFile, JSON.stringify({schema:1, packages:[{...f.version, tree:'0'.repeat(40)}]}));
+  const out = join(f.dir, 'incomplete');
+  const invalid = f.run(out);
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /找不到已批准.*example/);
+  assert.equal(existsSync(join(out, sample)), false);
+  assert.equal(existsSync(out + '.export-report.json'), false);
+});
+
+test('缺失或无效的白名单不允许宽松导出', t => {
+  const f = candidateFixture(t);
+  const attempt = () => {
+    const output = f.run();
+    assert.notEqual(output.status, 0);
+    assert.equal(existsSync(join(f.out, sample)), false);
+  };
+  rmSync(join(f.repo, policyFile));
+  attempt();
+  for (const packages of [null, [f.version,f.version], [{...f.version,id:'../escape'}], [{...f.version,commit:'main'}]]) {
+    f.put(policyFile, JSON.stringify({schema:1,packages}));
+    attempt();
+  }
+});
+
+test('候选包内不接受目录联接', t => {
+  const f = candidateFixture(t);
+  try {
+    symlinkSync(f.dir, join(f.repo, sample, 'external'), process.platform === 'win32' ? 'junction' : 'dir');
+  } catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) return t.skip('system cannot create a link');
+    throw error;
+  }
+  const result = f.run();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /拒绝导出符号链接或目录联接/);
+});
+
+test('云端运行包只收录批准版本，不重新带入本地草稿', t => {
+  const f = candidateFixture(t);
+  f.put('mcs-web/scripts/build-vercel-runtime.mjs', readFileSync(new URL('../scripts/build-vercel-runtime.mjs', import.meta.url), 'utf8'));
+  for (const name of ['cloud-runner.mjs', 'plan-worker.mjs', 'network-check-worker.mjs', 'snapshot.mjs', 'extensions.mjs'])
+    f.put('mcs-web/server/' + name, '// fixture\n');
+  f.put('mcs-web/package.json', '{"type":"module"}');
+  f.put('mcs-web/node_modules/mdast-util-from-markdown/package.json', '{"name":"mdast-util-from-markdown","version":"1.0.0","dependencies":{}}');
+  f.put('mcs-web/node_modules/mdast-util-from-markdown/index.js', 'export {};\n');
+  f.put('mcs-web/node_modules/@noble/hashes/package.json', '{"name":"@noble/hashes","version":"2.5.0","dependencies":{}}');
+  f.put('mcs-web/node_modules/@noble/hashes/sha2.js', 'export {};\n');
+  f.put('mcs-web/core/example.mjs', '// fixture\n');
+  f.put('mcs-web/shared/example.mjs', '// fixture\n');
+  f.put('mcs-web/data/example.mjs', '// fixture\n');
+  f.put('mcs-foundations/validation/certification/example.py', '# fixture\n');
+  f.put('mcs-foundations/lean/example.lean', '-- fixture\n');
+  f.put('mcs-foundations/lean/registrations.json', '{"registrations":[]}');
+  f.put(sample + '/README.md', 'draft');
+  f.put(sample + '/nodes/new.md', 'unapproved');
+  f.put('mcs-content/candidates/next/note.md', 'unapproved');
+  const build = () => spawnSync(process.execPath, [join(f.repo, 'mcs-web/scripts/build-vercel-runtime.mjs')], { encoding: 'utf8' });
+  const result = build();
+  assert.equal(result.status, 0, result.stderr);
+  const bundle = JSON.parse(gunzipSync(readFileSync(join(f.repo, 'mcs-web/dist/cloud-runtime.json.gz')), 'utf8'));
+  const files = new Map(bundle.files.map(item => [item.path, Buffer.from(item.content, 'base64').toString('utf8')]));
+  assert.equal(files.has('mcs-web/node_modules/@noble/hashes/sha2.js'), true);
+  assert.equal(files.get(sample + '/README.md'), 'approved\n');
+  assert.equal(files.get(sample + '/nodes/阅读.md'), 'approved content\n');
+  assert.equal(files.has(sample + '/nodes/new.md'), false);
+  assert.equal(files.has('mcs-content/candidates/next/note.md'), false);
+  assert.equal(files.has(sample + '/nodes.md'), true);
+  f.put(policyFile, JSON.stringify({schema:1, packages:[{...f.version, tree:'0'.repeat(40)}]}));
+  assert.notEqual(build().status, 0);
 });

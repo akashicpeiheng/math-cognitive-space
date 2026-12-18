@@ -331,7 +331,10 @@ export class McsDatabase {
       throw new McsError(CODES.CONFLICT, `档案 revision 冲突：期望 ${draft.baseRevision}，当前 ${profile.revision}`, 409, { expected: draft.baseRevision, current: Number(profile.revision) });
     }
     const viewId = `view-${randomUUID()}`;
-    const time = nowIso();
+    const latest = await this.driver.get('SELECT MAX(updated_at) AS latest FROM network_views WHERE profile_id = ?', [profileId]);
+    let time = nowIso();
+    const prior = latest?.latest ? Date.parse(String(latest.latest)) : 0;
+    if (prior && Date.parse(time) <= prior) time = new Date(prior + 1).toISOString();
     await this.driver.transaction(async () => {
       await this.driver.run('INSERT INTO network_views(view_id, profile_id, name, payload_json, created_at, updated_at, revision) VALUES (?, ?, ?, ?, ?, ?, 1)',
         [viewId, profileId, draft.name, JSON.stringify(draft.payload), time, time]);

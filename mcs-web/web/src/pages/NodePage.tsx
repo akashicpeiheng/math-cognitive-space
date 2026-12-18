@@ -585,9 +585,6 @@ function NormalNodePage() {
         </section>
       )}
       <RelatedVaultNotes nodeId={decoded} />
-      <Link className="button small" to={hrefFor('/library/write/new?' + new URLSearchParams({ node: decoded, title: node.title }))}>
-        {pick({ zh: '围绕此节点写笔记', en: 'Write a note about this node' })}
-      </Link>
       <header className="node-header card">
         <div className="node-header-top">
           <span className="construct" title={node.construct}>{labels.constructLabel(node.construct)}</span>
@@ -613,6 +610,14 @@ function NormalNodePage() {
           */}
           <Link className="button ghost" to={hrefFor(`/authoring?node=${encodeURIComponent(node.id)}&mode=new`)}>{pick(TEXT.createFromThis)}</Link>
           <Link className="button ghost" to={hrefFor(`/authoring?node=${encodeURIComponent(node.id)}&mode=check`)}>{pick(TEXT.checkFormal)}</Link>
+          {/*
+            写笔记（2026-12-04 从页头之上并进来）：它和上面四个按钮是同一层「这一页能做什么」，
+            原先单挂在页头之外，在 320px 上白占一行 40px + 间距，把标题又往下推一截。
+            href 与可访问名保持原样，`tests/writing-page.mjs` 仍按文字找得到它。
+          */}
+          <Link className="button ghost" to={hrefFor('/library/write/new?' + new URLSearchParams({ node: decoded, title: node.title }))}>
+            {pick({ zh: '围绕此节点写笔记', en: 'Write a note about this node' })}
+          </Link>
         </div>
         {learnerActions}
       </header>

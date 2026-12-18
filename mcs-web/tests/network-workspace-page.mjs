@@ -30,8 +30,13 @@ try {
   });
   const noteKeys = library.files.filter(f => f.kind === 'note').map(f => `note:browser:${encodeURIComponent(library.id)}:${encodeURIComponent(f.id)}`);
   const ids = ['top:space', 'jiang:field-axioms', ...noteKeys];
-  await page.goto(server.origin + '/network?nodes=' + encodeURIComponent(ids.join(',')), { waitUntil: 'networkidle' });
-  await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
+  // Chrome may keep the index worker request open for the life of the page.
+  // Wait for both the exact node set and the edge produced by that worker.
+  await page.goto(server.origin + '/network?nodes=' + encodeURIComponent(ids.join(',')), { waitUntil: 'load' });
+  await page.waitForFunction(expected => {
+    const keys = [...document.querySelectorAll('.network-node')].map(node => node.dataset.node);
+    return keys.length === expected.length && expected.every(key => keys.includes(key));
+  }, ids);
   await page.waitForFunction(() => [...document.querySelectorAll('.network-edge')].some(e => e.getAttribute('data-kind') === 'noteReference'));
   console.log('mixed graph ready');
   for (const id of ids.slice(0, 2)) {
@@ -189,10 +194,19 @@ try {
   assert.equal(focusAfterClick.outlineStyle, 'none', `点击之后不该有方框：${JSON.stringify(focusAfterClick)}`);
   assert.ok(focusAfterClick.dotSelected, `选中视觉应当在圆点自己身上：${JSON.stringify(focusAfterClick)}`);
   console.log('click draws no focus box');
-  const readLink = page.locator('a[href*="/library?"][href*="from=network"]').first();
+  const readLink = page.locator('a[href*="/profile?"][href*="from=network"]').first();
+  const noteTarget = new URL(await readLink.getAttribute('href'), server.origin);
+  assert.equal(noteTarget.pathname, '/profile');
+  assert.equal(noteTarget.searchParams.get('tab'), 'library');
+  assert.equal(noteTarget.searchParams.get('storage'), 'browser');
+  assert.equal(noteTarget.searchParams.get('vault'), library.id);
+  assert.ok(library.files.some(file => file.id === noteTarget.searchParams.get('note')), 'link identifies an imported note');
   await readLink.click(); await page.locator('.library-reader article').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('note'), noteTarget.searchParams.get('note'));
   await page.getByRole('link', { name: '回到网络视图', exact: true }).click();
   await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
+  assert.equal(new URL(page.url()).pathname, '/network');
+  assert.deepEqual(new Set(await page.locator('.network-node').evaluateAll(nodes => nodes.map(node => node.dataset.node))), new Set(ids), 'return restores the same mixed graph');
   // Fresh navigation restores the same mixed node set from the session draft.
   await page.goto(server.origin + '/'); await page.goto(server.origin + '/network');
   await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
@@ -200,6 +214,20 @@ try {
   await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
   await page.locator('.network-node[data-node-source="vault"]').first().focus(); await page.locator('.network-hover-info').waitFor();
   assert.match(await page.locator('.network-hover-info').innerText(), /Meaning in mathematical theory|Links to/);
+  await page.keyboard.press('Escape');
+  await page.locator('.network-node[data-node-source="vault"] .network-dot').first().click({ force: true });
+  const enReadLink = page.locator('a[href*="/en/profile?"][href*="from=network"]').first();
+  const enTarget = new URL(await enReadLink.getAttribute('href'), server.origin);
+  assert.equal(enTarget.searchParams.get('tab'), 'library');
+  assert.equal(enTarget.searchParams.get('vault'), library.id);
+  assert.ok(library.files.some(file => file.id === enTarget.searchParams.get('note')));
+  await enReadLink.click();
+  await page.locator('.library-reader article').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('note'), enTarget.searchParams.get('note'));
+  await page.getByRole('link', { name: 'Back to the network', exact: true }).click();
+  await page.waitForFunction(count => document.querySelectorAll('.network-node').length === count, ids.length);
+  assert.equal(new URL(page.url()).pathname, '/en/network');
+  assert.deepEqual(new Set(await page.locator('.network-node').evaluateAll(nodes => nodes.map(node => node.dataset.node))), new Set(ids), 'English return restores the same mixed graph');
   assert.deepEqual(errors, []);
   console.log('✓ mixed sources, note references, dot coordinates, transferable hover, keyboard, private checks, minimal frozen submission, session restore and English');
 } catch (error) {

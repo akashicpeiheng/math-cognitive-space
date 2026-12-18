@@ -18,6 +18,6 @@ export function RelatedVaultNotes({ nodeId }: { nodeId: string }) {
   if (!notes.length && !error) return null;
   return <section className="card related-vault-notes"><h2>{pick({ zh: '我的相关笔记', en: 'My related notes' })}</h2>
     {error && <p className="error">{error}</p>}
-    <ul>{notes.map(n => <li key={`${n.storage}:${n.vaultId}:${n.file.id}`}><Link to={hrefFor('/library?' + new URLSearchParams({ vault: n.vaultId, storage: n.storage, note: n.file.id }))}>{n.file.title ?? n.file.path}</Link> <span className="muted">{n.vaultName} · {n.storage === 'browser' ? pick({ zh: '浏览器', en: 'browser' }) : pick({ zh: '账号', en: 'account' })}</span></li>)}</ul>
+    <ul>{notes.map(n => <li key={`${n.storage}:${n.vaultId}:${n.file.id}`}><Link to={hrefFor('/profile?' + new URLSearchParams({ tab: 'library', vault: n.vaultId, storage: n.storage, note: n.file.id }))}>{n.file.title ?? n.file.path}</Link> <span className="muted">{n.vaultName} · {n.storage === 'browser' ? pick({ zh: '浏览器', en: 'browser' }) : pick({ zh: '账号', en: 'account' })}</span></li>)}</ul>
   </section>;
 }

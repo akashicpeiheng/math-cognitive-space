@@ -10,7 +10,7 @@
  * `witness` / `theory_sha256` / `proof_sha256` 一律用 `codec.mjs` 的 kernel 口径摘要。
  */
 
-import { digest, KERNEL_VERSION, MAX_STEPS } from './codec.mjs';
+import { digest, KERNEL_VERSION, MAX_STEPS } from './portable-codec.mjs';
 import {
   All, And, App, B, C, Eq, FormalError, Iff, Imp, L, V, arr, close, deepEqual, ensureSig,
   formulaFv, formulaOk, fresh, fsub, inferTerm, lift, need, objectFv, openBody, parameters,

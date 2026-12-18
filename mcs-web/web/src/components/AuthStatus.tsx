@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { authErrorMessage, useAuth } from '../auth';
 import { useI18n } from '../i18n';
-import { useProfileContext } from '../state';
 
 /**
  * 页头的账号状态（2026-10 加）。
@@ -25,6 +24,8 @@ const COPY = {
     signingOut: '退出中…',
     signOut: '退出',
     signIn: '登录',
+    signOutFailed: '退出未完成，请重试。',
+    identityUnknown: '登录状态未知：',
   },
   en: {
     adminSuffix: ' (admin)',
@@ -32,12 +33,13 @@ const COPY = {
     signingOut: 'Signing out…',
     signOut: 'Sign out',
     signIn: 'Sign in',
+    signOutFailed: 'Sign-out did not complete. Please try again.',
+    identityUnknown: 'Sign-in status unknown: ',
   },
 } as const;
 
 export function AuthStatus() {
   const auth = useAuth();
-  const { refreshProfiles } = useProfileContext();
   const { locale, hrefFor } = useI18n();
   const text = COPY[locale];
   const [busy, setBusy] = useState(false);
@@ -50,13 +52,17 @@ export function AuthStatus() {
     setBusy(true);
     setProblem(null);
     try {
-      await auth.logout();
-      try { await refreshProfiles(); } catch { /* 退出后档案拉不到是预期内的：401 由守卫处理。 */ }
+      if (!await auth.logout()) setProblem(text.signOutFailed);
     } catch (error) {
       setProblem(authErrorMessage(error));
     } finally {
       setBusy(false);
     }
+  }
+
+  // 退出接口成功后，会话重查仍可能失败；此时不能继续把旧邮箱当作当前身份。
+  if (auth.error) {
+    return <div className="auth-status-bar"><span className="error auth-status-error" role="alert">{text.identityUnknown}{auth.error}</span></div>;
   }
 
   const email = auth.user && typeof auth.user.email === 'string' && auth.user.email ? auth.user.email : null;

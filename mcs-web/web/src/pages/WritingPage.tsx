@@ -47,7 +47,7 @@ function NewWritingNote() {
     void api<{ node: { title: string } }>(`/ontology/nodes/${encodeURIComponent(id)}`, { signal: controller.signal }).then(result => { if (!controller.signal.aborted) setTitle(result.node.title); }).catch(() => {});
     return () => controller.abort();
   }, [params]);
-  return <div className="page writing-page"><Link to={hrefFor('/library')}>{pick(C.back)}</Link><h1>{pick(C.new)}</h1><p className="writing-lead">{pick(C.guideLead)}</p>
+  return <div className="page writing-page"><Link to={hrefFor('/profile?tab=library')}>{pick(C.back)}</Link><h1>{pick(C.new)}</h1><p className="writing-lead">{pick(C.guideLead)}</p>
     <form className="card writing-new-form" onSubmit={event => { event.preventDefault(); if (busy) return; setBusy(true); setError(''); void createWritingDraft({ title, type, roles, depth, audience, locale, nodeIds: node.trim() ? [node.trim()] : [] }).then(d => navigate(hrefFor('/library/write/' + d.id))).catch(e => setError(formatError(e))).finally(() => setBusy(false)); }}>
       <label>{pick(C.name)}<input autoFocus value={title} onChange={e => setTitle(e.target.value)} /></label>
       <label>{pick(C.kind)}<select aria-label={pick(C.kind)} value={type} onChange={e => setType(e.target.value as WritingType)}>{WRITING_TYPES.map(t => <option key={t.id} value={t.id}>{pick(t.title)}</option>)}</select></label>
@@ -173,19 +173,20 @@ function DraftWorkspace({ draftId }: { draftId: string }) {
     finally { if (identity === userGeneration.current && mounted.current) setBusy(false); }
   }
 
-  if (!draft) return <div className="page writing-page"><Link to={hrefFor('/library')}>{pick(C.back)}</Link><p role="status">{loaded ? error : pick(C.loading)}</p></div>;
+  if (!draft) return <div className="page writing-page"><Link to={hrefFor('/profile?tab=library')}>{pick(C.back)}</Link><p role="status">{loaded ? error : pick(C.loading)}</p></div>;
   const status = metadata.statuses[active.id], applicability = metadata.applicability[active.id];
   const visibleSections = metadata.sections, optionalSections = WRITING_SECTIONS.filter(s => !visibleSections.some(v => v.id === s.id));
   const openSection = (id: string) => { update({ activeSection: id }); setMode('chapter'); setDrawer(null); };
   const chapterButton = (s: typeof WRITING_SECTIONS[number]) => <button key={s.id} className={`writing-chapter-button ${s.id === active.id ? 'selected' : ''}`} aria-current={s.id === active.id ? 'step' : undefined} onClick={() => openSection(s.id)}><span>{pick(s.title)}</span><small>{metadata.applicability[s.id] === 'applicable' ? pick(STATUS_LABELS[metadata.statuses[s.id]]) : pick(APPLICABILITY_LABELS[metadata.applicability[s.id]])}</small></button>;
   return <div className="page writing-page">
-    <Link to={hrefFor('/library')}>{pick(C.back)}</Link>
+    <Link to={hrefFor('/profile?tab=library')}>{pick(C.back)}</Link>
+    <Link to={hrefFor('/prompts')}>{pick({ zh: '提示词与模板', en: 'Prompts and templates' })}</Link>
     <header className="writing-header"><div><h1>{pick(C.title)}</h1><p>{draft.title}</p></div><div className="card-actions">
       <button className="button primary" disabled={busy || writingBlocked.current} onClick={() => void save()}>{pick(busy ? C.saving : C.save)}</button>
       <button className="button" onClick={() => download(markdown, draft.title)}>{pick(C.download)}</button>
       <button className="button" onClick={()=>setShareExcerpt(window.getSelection()?.toString()??'')}>{pick({zh:'选取文字用于投稿',en:'Select text for a contribution'})}</button>
       <button className="button" disabled={busy || !vaults.cloudAllowed} title={!vaults.cloudAllowed ? pick(C.uploadLogin) : undefined} onClick={() => void upload()}>{pick(C.upload)}</button>
-      <Link className="button ghost" to={hrefFor(`/library?vault=${draft.vaultId}&note=${draft.fileId}&storage=browser`)}>{pick(C.back)}</Link>
+      <Link className="button ghost" to={hrefFor('/profile?' + new URLSearchParams({ tab: 'library', vault: draft.vaultId, note: draft.fileId, storage: 'browser' }))}>{pick(C.back)}</Link>
     </div></header>
     {shareExcerpt!==null&&<section className="card"><label>{pick({zh:'将要带入投稿台的公开摘录（可粘贴或删改）',en:'Public excerpt to take to the contribution desk (paste or edit)'})}<textarea value={shareExcerpt} onChange={e=>setShareExcerpt(e.target.value)}/></label><div className="card-actions">
       <button onClick={()=>setShareExcerpt(null)}>{pick({zh:'取消',en:'Cancel'})}</button><button disabled={!shareExcerpt.trim()} onClick={()=>navigate(hrefFor('/contribute'),{state:{privateDraft:true,excerpt:shareExcerpt}})}>{pick({zh:'仅带入这段文字',en:'Use this excerpt'})}</button></div></section>}

@@ -12,6 +12,7 @@ import { EXAMPLE_SETS_BY_LOCALE, type ExampleSet } from '../example-paths';
 import { deriveDirection, optionBasis } from '../direction';
 import type { GraphRelation } from '../learning';
 import { useMediaQuery } from '../useMediaQuery';
+import { BREAKPOINT, mediaMax } from '../breakpoints';
 import { useI18n } from '../i18n';
 // `useLabels` 住在 `i18n/useLabels.tsx`：`labels.ts` 是纯数据表，不准 import React。
 import { useLabels } from '../i18n/useLabels';
@@ -852,7 +853,7 @@ export function PlanPage() {
    * 窄屏（≤860px，与 `styles.css` 的 `.example-pages` 断点同一档）把范例入口条排到表单之后：
    * 手机上入口条排在最前会把规划表单推到 1500px 之下（实测），那是把主页功能埋掉。
    */
-  const narrowPlanPage = useMediaQuery('(max-width: 860px)');
+  const narrowPlanPage = useMediaQuery(mediaMax(BREAKPOINT.tablet));
 
   /**
    * 沿路线阅读：把这条路线的事件顺序存进本次会话，然后从第一步的节点开始读。
