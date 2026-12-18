@@ -51,14 +51,13 @@ Chrome / Edge / Chromium，或在 CI 里设 `MCS_WEB_REQUIRE_BROWSER=1`（见「
 
 浏览器打开 http://127.0.0.1:3784。
 
-macOS 可双击仓库根目录的 [启动MCS本地网站.command](../启动MCS本地网站.command)：缺少依赖时会先安装，然后重新构建前端、停止本工作区旧的本地服务、后台启动并在就绪后打开首页。源码更新后再双击一次即可；[停止MCS本地网站.command](../停止MCS本地网站.command) 停止后台服务。终端等价入口是 `node scripts/open-local.mjs`（加 `--no-open` 不打开浏览器）和 `node scripts/open-local.mjs stop`。
+macOS 和 Linux 可在 `mcs-web/` 运行以下命令。启动时会检查依赖、构建前端并打开本机首页。
 
-双击仓库根目录的 [打开MCS网站.cmd](../打开MCS网站.cmd) 打开正式站。传入 `local` 可打开本机工作台。启动器检查本机端口的 MCS 健康接口；服务就绪后打开首页，再次双击可复用服务。
+    node scripts/open-local.mjs
+    node scripts/open-local.mjs --no-open
+    node scripts/open-local.mjs stop
 
-    .\打开MCS网站.cmd                      # 打开公网正式站
-    .\打开MCS网站.cmd local -NoBrowser     # 启动或确认本机服务
-    .\打开MCS网站.cmd cloud                # 打开公网正式站
-    .\打开MCS网站.cmd legacy               # 查阅归档单文件版
+Windows 可在 `mcs-web/` 使用 `pwsh -File scripts/open.ps1`，加 `-NoBrowser` 时只启动服务。公网入口为 [MCS 正式站](https://mathcognitivespace.com)。
 
 [前沿研究台](http://127.0.0.1:3784/lab)（`/lab`、`/research`，英文加 `/en`）提供私人草稿、形式定义分支、逐条件和证明步骤的依赖追踪、下游结论反查、运算表与梯度研究、证明复核和理论整理。在「形式推导」里可用 1 至 3 个元素的有限解释检查显式前提。研究资产可由 ZIP、只读工作目录或一次性目录选择带回。打包时或在提示词库搜「研究」均可生成九类任务提示词。详见[前沿研究使用说明与验收](docs/前沿研究.md)。
 
