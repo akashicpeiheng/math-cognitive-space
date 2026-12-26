@@ -17,7 +17,7 @@ import { resolve, sep } from 'node:path';
 import { McsError, CODES, isMcsError } from '../shared/errors.mjs';
 import {
   PROTOCOL, normalizePlanRequest, normalizeLocalizationRequest, normalizeEvent,
-  normalizeNote, normalizeProfileDraft, normalizeTutorTurn, validateImportBundle,
+  normalizeNote, normalizeProfileDraft, validateImportBundle,
   envelope, errorEnvelope, assert, canonicalString,
   // 保存视图要用：边源清单（与前端 DEFAULT_FAMILIES 同名同序的权威副本）。
   EDGE_FAMILIES,
@@ -184,7 +184,7 @@ async function tryModule(specifier) {
   try { return await optionalModule(specifier); } catch { return null; }
 }
 
-export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJobs, tutor, config, ontologySource = null, auth = null, cloud = null }) {
+export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJobs, config, ontologySource = null, auth = null, cloud = null }) {
   /*
    * 本体快照：请求**进入时**取一次，整个请求用同一个实例。
    *
@@ -364,7 +364,7 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
    * 权限表：一条路由一行，`access` 取 `public` / `user` / `admin`。
    *
    * - `public`：无需登录。只给「公共本体与它的派生结果」这类**只读或纯计算**的接口；
-   * - `user`：要登录，且只能碰自己的对象（档案、任务、辅导会话）；
+   * - `user`：要登录，且只能碰自己的对象（档案、任务）；
    * - `admin`：要登录且身份是管理员。公共内容的入库、发布、撤回、备份恢复都在这里。
    *
    * 顺序即优先级：先匹配到的规则生效，所以具体路径写在通配路径前面。
@@ -403,12 +403,8 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     { method: 'GET', pattern: /^\/api\/v2\/vault-capabilities$/, access: 'public' },
     { method: '*', pattern: /^\/api\/v2\/(me\/(network-relations|relation-submissions)|network-relation-checks)(\/.*)?$/, access: 'user' },
     { method: '*', pattern: /^\/api\/v2\/me\/vaults(\/.*)?$/, access: 'user' },
-    // —— 辅导会话：要登录，会话按账号归属
-    { method: 'POST', pattern: /^\/api\/v2\/tutor\/sessions$/, access: 'user' },
-    { method: ['GET', 'POST'], pattern: /^\/api\/v2\/tutor\/(sessions|turns)\/[^/]+(\/turns)?$/, access: 'user' },
     // —— 运行状态与维护视图：运维面，只给管理员
     { method: 'GET', pattern: /^\/api\/v2\/maintenance\/[a-z]+$/, access: 'admin' },
-    { method: 'GET', pattern: /^\/api\/v2\/tutor\/status$/, access: 'public' },
     // —— 全站备份与恢复：只有管理员
     { method: '*', pattern: /^\/api\/v2\/(backup|restore)$/, access: 'admin' },
     // —— 公共内容入库 / 发布 / 撤回：只有管理员
@@ -465,13 +461,6 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     return job;
   }
 
-  /** 辅导会话归属：会话 id 由辅导适配器生成，归属记在认证库里。 */
-  async function requireTutorSession(identity, id) {
-    if (!AUTHENTICATED) return;
-    if (!identity?.user) throw new McsError(CODES.AUTH_REQUIRED, '请先登录再使用此功能。', 401);
-    await auth.store.requireOwner('tutor', id, identity.user.id);
-  }
-
   /** 认领新对象。本机模式下不记归属（没有账号可记）。 */
   async function claimOwnership(identity, kind, id) {
     if (!AUTHENTICATED || !id) return;
@@ -510,7 +499,6 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     version: '0.1.0',
     ontology: ontology.stats(),
     db: await db.stats(),
-    tutor: await tutor.health(),
     runtime: { node: process.version, platform: process.platform, pid: process.pid, uptime: Math.round(process.uptime()) },
   }));
 
@@ -1141,45 +1129,6 @@ export function createApi({ getOntology, ontology: ontologyRef, db, jobs, leanJo
     const allowed = resolve(config.backupDir) + sep;
     if (!target.startsWith(allowed)) throw new McsError(CODES.BAD_REQUEST, '只能从本机备份目录恢复。');
     return await db.restoreFrom(target);
-  });
-
-  /*
-   * 辅导状态：本站自己的适配器 + **桥接是否在跑**。
-   *
-   * 两套 DeepTutor 集成并存是事实（本站内适配器做上下文注入、事件落 E；
-   * mcs-bridge 是经过核查的那一套，带 MCP 工具与事件登记）。状态里必须同时给出两边，
-   * 否则使用者会以为只有一套，甚至把两套的结论混着用。
-   */
-  route('GET', /^\/api\/v2\/tutor\/status$/, async () => ({ ...(await tutor.health()), bridge: await tutor.bridgeStatus() }));
-  route('POST', /^\/api\/v2\/tutor\/sessions$/, async ({ body, ontology, identity }) => {
-    checkVersion(body, undefined, ontology);
-    assert(typeof body.profileId === 'string', CODES.BAD_REQUEST, '需要 profileId');
-    assert(typeof body.nodeId === 'string', CODES.BAD_REQUEST, '需要 nodeId');
-    ontology.node(body.nodeId);
-    const session = tutor.createSession({ profileId: body.profileId, nodeId: body.nodeId, mode: body.mode ?? 'explain', maxChars: body.maxChars ?? 16000 });
-    await claimOwnership(identity, 'tutor', session?.session?.id ?? session?.id);
-    return session;
-  });
-  route('GET', /^\/api\/v2\/tutor\/sessions\/([^/]+)$/, async ({ params, identity }) => {
-    await requireTutorSession(identity, params[0]);
-    return tutor.getSession(params[0]);
-  });
-  route('POST', /^\/api\/v2\/tutor\/sessions\/([^/]+)\/turns$/, async ({ params, body, identity }) => {
-    await requireTutorSession(identity, params[0]);
-    const turn = normalizeTutorTurn(body);
-    return tutor.startTurn(params[0], turn);
-  });
-  route('GET', /^\/api\/v2\/tutor\/turns\/([^/]+)$/, async ({ params, identity }) => {
-    /*
-     * 回合归属看它属于哪个会话：回合 id 与会员 id 是两套编号，
-     * 只查回合自身的归属会漏掉「拿着别人回合 id 直接读」这条路。
-     */
-    if (AUTHENTICATED) {
-      const turn = tutor.getTurn(params[0]);
-      const sessionId = turn?.turn?.sessionId ?? turn?.sessionId;
-      if (sessionId) await requireTutorSession(identity, sessionId);
-    }
-    return tutor.getTurn(params[0]);
   });
 
   /* ==========================================================================

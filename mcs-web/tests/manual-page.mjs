@@ -12,7 +12,7 @@ function check(name, condition, detail = '') {
  *
  * 这一套断言只盯**可执行的契约**，不判断文案好不好：
  *
- * 1. 五个入口（侧栏「按需查阅」首位、开始学习页顶部、网站介绍页、手册首屏两个页内入口）；
+ * 1. 五个入口（侧栏次级导航首位、开始学习页顶部、网站介绍页、手册首屏两个页内入口）；
  * 2. 九个章节的锚点都真的落到元素上（目录链接与 id 一一对应），带 `#锚点` 直达时
  *    章节停在吸顶栏之下而不是被压住；
  * 3. 英文手册的站内链接全带 `/en`（分工手册 §1 同一条规矩），正文无未译中文；
@@ -81,7 +81,7 @@ try {
   check('右侧目录的每条链接都能落到元素上（没有断锚点）',
     shape.toc.length === SECTION_IDS.length && shape.tocMissingTargets.length === 0,
     JSON.stringify({ count: shape.toc.length, missing: shape.tocMissingTargets }));
-  check('侧栏「按需查阅」首位是介绍与手册',
+  check('侧栏次级导航首位是介绍与手册',
     shape.navSecondaryFirstLabel === '介绍与手册' && shape.navSecondaryFirstHref === '/manual',
     JSON.stringify({ label: shape.navSecondaryFirstLabel, href: shape.navSecondaryFirstHref }));
   check('学习主导航包含当前的四个入口', shape.primaryCount === 4, String(shape.primaryCount));
@@ -104,7 +104,7 @@ try {
    * 计数用「至少」而不是「正好」：手册是与功能一起长的文档，新增一条进阶入口或
    * 一条 FAQ 不该让这套验收变红（结构契约由锚点与表格断言守护）。
    */
-  check('进阶入口与常见问题都渲染了', shape.advancedCards >= 5 && shape.faqCount >= 6,
+  check('进阶入口与常见问题都渲染了', shape.advancedCards === 4 && shape.faqCount >= 6,
     JSON.stringify({ advanced: shape.advancedCards, faq: shape.faqCount }));
   check('跟案例一节给出五个真实落点',
     TUTORIAL_LINKS.every((href) => shape.tutorialLinks.includes(href)),

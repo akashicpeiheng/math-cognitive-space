@@ -9,7 +9,6 @@ import { AuthoringDatabase } from './authoring-db.mjs';
 import { createAuth, validateAuthConfig } from './auth.mjs';
 import { assertDeploymentSafety, isAllowedHost, securityHeaders } from './deployment.mjs';
 import { createApi } from './api.mjs';
-import { TutorAdapter } from './tutor.mjs';
 import { CloudExtensions } from './cloud-extensions.mjs';
 import { CloudJobs } from './cloud-jobs.mjs';
 import { CloudLeanJobs } from './cloud-lean-jobs.mjs';
@@ -70,8 +69,7 @@ async function initialize() {
       return commit({ ...ctx, ...stage, config: stageConfig, replayTransport }, request);
     }),
   };
-  const tutor = new TutorAdapter({ config, ontology: getOntology(), db });
-  const api = createApi({ getOntology, db, jobs, leanJobs, tutor, config, ontologySource: extensions.source, auth, cloud });
+  const api = createApi({ getOntology, db, jobs, leanJobs, config, ontologySource: extensions.source, auth, cloud });
   const handle = async (req, res) => {
     for (const [name,value] of Object.entries(securityHeaders(config))) res.setHeader(name,value);
     res.setHeader('Cache-Control', 'private, no-store');

@@ -57,6 +57,3 @@ services:
       # 第一版不走邮箱发信：注册与找回如实回 503，登录走 GitHub。
       - key: MCS_WEB_AUTH_EMAIL_ENABLED
         value: '0'
-      # 站点没有 DeepTutor 就不接：界面会如实显示"未连接"。
-      - key: MCS_WEB_TUTOR_ENABLED
-        value: '0'

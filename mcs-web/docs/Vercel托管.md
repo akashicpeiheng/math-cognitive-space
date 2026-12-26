@@ -32,7 +32,6 @@ vercel deploy --target preview
 需要配置原认证服务、会话密钥、管理员 ID、公网来源及 `MCS_WEB_LEAN_SNAPSHOT`。
 数据库连接串由 Marketplace 按环境注入；不要把它们写进代码或构建产物。
 生产保留既有会话密钥；预览使用独立密钥。正式域名继续使用原 OAuth 回调地址。
-本机 DeepTutor 未运行时不要配置回环代理；当前公开部署沿用原来的关闭状态。
 
 ## 验证与边界
 

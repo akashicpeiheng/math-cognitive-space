@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatError, useApi } from '../api';
 import { useI18n } from '../i18n';
+import { useAuth } from '../auth';
 import { StatusBadge } from '../components/StatusBadge';
 import { ConnectionNote } from '../connection-notes';
 import { ScalingExplanationView } from '../components/ScalingExplanation';
@@ -177,14 +178,14 @@ const MAINT_TEXT: { zh: MaintText; en: MaintText } = {
       notation: '记号与类型',
       legality: '合法本体条件',
       relations: '关系运算',
-      authoring: '自动关联',
+      authoring: '关联工具说明',
     },
     heading: '网站维护',
     leadPrefix: '这一页放的是',
     leadStrongA: '这个网站自身的维护材料',
     leadMid: '：专稿分章与 arXiv 投稿包的只读清单、专稿定义与实现入口的逐条对照、36 个局部化算子、证据义务、基本类型与合法本体条件、关系运算，以及把对象写成形式表达并自动找关系的',
     leadStrongB: '自动关联',
-    leadSuffix: '入口。要改写数学定义、检验猜想或整理私人研究，请打开「前沿研究」。',
+    leadSuffix: '入口。要改写数学定义、检验猜想或整理私人研究，请打开「新的创造」。',
     boundary: '定义存在不等于可判；接口名称不签发结论。清单按仓库当前状态实时读取，改动文件后刷新即可。',
     loading: '加载中…',
     sep: '，',
@@ -330,14 +331,14 @@ const MAINT_TEXT: { zh: MaintText; en: MaintText } = {
       notation: 'Notation and types',
       legality: 'Legal-ontology conditions',
       relations: 'Relation algebra',
-      authoring: 'Relation discovery',
+      authoring: 'Discovery guide',
     },
     heading: 'Maintenance',
     leadPrefix: 'This page holds ',
     leadStrongA: 'the maintenance material of the site itself',
     leadMid: ': a read-only listing of the monograph chapters and the arXiv submission package, a clause-by-clause comparison of the monograph’s definitions with their implementation entries, the 36 localization operators, evidence obligations, base types and legal-ontology conditions, relation algebra, and the ',
     leadStrongB: 'relation discovery',
-    leadSuffix: ' entry that writes objects as formal expressions and finds relations automatically. Open the research lab to vary definitions, test conjectures and organize private studies.',
+    leadSuffix: ' entry that writes objects as formal expressions and finds relations automatically. Open New creations to vary definitions, test conjectures and organize private studies.',
     boundary: 'A definition existing is not the same as it being decidable; an interface name issues no conclusion. The listings are read live from the repository, so refresh after changing files.',
     loading: 'Loading…',
     sep: ', ',
@@ -524,7 +525,7 @@ function AuthoringEntryTab() {
     coverage?: Array<{ case: string; nodes: number; specs: number; missing: string[] }>;
     extension?: { activeRevision: string | null; revisions: number; nodes: number };
   }>('/formal/catalog');
-  const { pick, isPending, t } = useI18n();
+  const { pick, isPending, t, hrefFor } = useI18n();
   const text = pick(MAINT_TEXT);
   const tab = text.authoring;
   const pendingProps = (value: string | null | undefined) => (
@@ -540,8 +541,8 @@ function AuthoringEntryTab() {
         {tab.body}
       </p>
       <div className="card-actions">
-        <Link className="button primary" to="/authoring">{tab.open}</Link>
-        <Link className="button ghost" to="/nodes">{tab.pickObject}</Link>
+        <Link className="button primary" to={hrefFor('/authoring')}>{tab.open}</Link>
+        <Link className="button ghost" to={hrefFor('/nodes')}>{tab.pickObject}</Link>
       </div>
 
       <dl className="facts compact">
@@ -619,6 +620,7 @@ interface SourcesView {
   thesis: {
     path: string;
     available: boolean;
+    revised?: Array<SourceEntry & {number:string; title:string}>;
     chapters: Array<SourceEntry & { number: string; title: string }>;
     docs: Array<{ name: string; path: string; entries: SourceEntry[] }>;
   };
@@ -665,14 +667,23 @@ interface SourcesView {
  * 不会因为写死一份列表而在改动之后开始说谎。绝对路径不下发，这里显示的都是仓库相对路径。
  */
 function SourcesTab() {
-  const sources = useApi<SourcesView>('/maintenance/sources');
-  const { pick, fmtDate, isPending, t } = useI18n();
+  const { mode, user, error } = useAuth();
+  const allowed = mode === 'local' || user?.role === 'admin';
+  const sources = useApi<SourcesView>(allowed ? '/maintenance/sources' : null);
+  const { pick, fmtDate, isPending, t, hrefFor } = useI18n();
   const text = pick(MAINT_TEXT);
   const tab = text.sources;
   const pendingProps = (value: string | null | undefined) => (
     isPending(value) ? { className: 'i18n-pending', title: t('i18n.pendingTitle') } : {}
   );
-  if (sources.loading) return <p>{tab.loading}</p>;
+  if (error) return <p role="alert">{error}</p>;
+  if (!mode || sources.loading) return <p>{tab.loading}</p>;
+  if (!allowed) return (
+    <p className="notice">{pick({
+      zh: '这份资料清单仅供管理员查阅。你仍可切换到「专稿覆盖」「记号与类型」或「关系运算」。',
+      en: 'Only admins can read this inventory. You can still explore coverage, notation and relation algebra.',
+    })}</p>
+  );
   if (sources.error) return <p className="error">{formatError(sources.error)}</p>;
   const data = sources.data;
   if (!data) return null;
@@ -692,6 +703,14 @@ function SourcesTab() {
       </div>
 
       <div className="card">
+        {!!data.thesis.revised?.length&&<>
+          <h2>{pick({zh:'修订专著',en:'Revised monograph'})}<span className="family-count">{tab.chapters(data.thesis.revised.length)}</span></h2>
+          <p><code>mcs-foundations/book/chapters</code> · {pick({zh:'按研究问题重排，旧编号及证据见附录。',en:'Reordered by question. See appendices for prior numbering and evidence.'})}</p>
+          <table className="data-table"><thead><tr><th>{tab.headers.chapter}</th><th>{tab.headers.title}</th><th>{tab.headers.file}</th><th>{tab.headers.size}</th></tr></thead>
+            <tbody>{data.thesis.revised.map(x=><tr key={x.path}><td>{x.number}</td><td>{x.title}</td><td><code>{x.name}</code></td><td>{size(x.bytes)}</td></tr>)}</tbody>
+          </table>
+          <p>{pick({zh:'以下保留原专稿的文件清单。',en:'Original files follow.'})}</p>
+        </>}
         <h2>{tab.thesisTitle}<span className="family-count">{tab.chapters(data.thesis.chapters.length)}</span></h2>
         <p className="muted">
           {tab.thesisNote(data.thesis.path)}
@@ -770,7 +789,7 @@ function SourcesTab() {
                     </td>
                     <td>
                       {entry.nodeId
-                        ? <Link to={`/nodes/${encodeURIComponent(entry.nodeId)}`}><code>{entry.nodeId}</code></Link>
+                        ? <Link to={hrefFor('/nodes/' + encodeURIComponent(entry.nodeId))}><code>{entry.nodeId}</code></Link>
                         : <span className="muted">{tab.noNode(entry.kind ?? '')}</span>}
                     </td>
                     <td className="muted">

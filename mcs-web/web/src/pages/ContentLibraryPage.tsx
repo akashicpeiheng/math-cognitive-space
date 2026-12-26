@@ -1,3 +1,4 @@
+import { InventEntry } from '../studio/Entry';
 import { Link, useParams } from 'react-router-dom';
 import { useApi,formatError } from '../api';
 import { useI18n } from '../i18n';
@@ -30,6 +31,7 @@ export function ContentLibraryPage() {
   const error=objects.error??nodes.error;
   return <main className="page content-library"><h1>{pick({zh:'形式对象与阅读节点',en:'Formal objects and reading nodes'})}</h1>
     <Link to={hrefFor('/contribute')}>{pick({zh:'贡献对象或阅读节点',en:'Contribute an object or reading node'})}</Link>
+    <InventEntry kind="link"/>
     <ContentCaseEntry/>
     {!isMaster&&<p>{pick({zh:'对象固定数学内容，节点组织阅读与理解。本试点包括右单位律、左乘映射与单射性；正文目前为中文。',en:'Objects fix mathematical content; nodes organize reading. This pilot covers right identities, left multiplication and injectivity. The pilot text is currently in Chinese.'})}</p>}
     {error?<p role="alert">{formatError(error)}</p>:null}
@@ -52,7 +54,7 @@ export function MathObjectPage() {
   const {object:o,readings,lean,correspondence}=result.data;
   const request=new URLSearchParams({object:o.id,version:o.version,formalHash:o.formalHash});
   const researchLink=<Link data-testid="research-object" className="button ghost" to={hrefFor('/lab')+'?'+request}>
-    {pick({zh:'在前沿研究中打开',en:'Open in the research lab'})}
+    {pick({zh:'在「新的创造」中打开',en:'Open in New creations'})}
   </Link>;
   if(isMaster)return <main className="page content-library master-node-page" data-reading-mode="master">
     <McsReturnLink/>
@@ -96,10 +98,12 @@ export function LearningNodePage() {
     <McsReturnLink/>
     <Link to={hrefFor('/objects')}>{pick({zh:'← 形式对象与阅读节点',en:'← Objects and reading nodes'})}</Link><h1>{node.title}</h1>
     <p className="master-page-meta"><code>{node.id}</code> · Master</p>{result.data.master?<MasterContent view={result.data.master}/>:null}
+    <InventEntry kind="node" node={node.id} version={node.version}/>
     {node.case==='topology-dg'&&<><ContentLearning key={node.id} node={node} versions={result.data}/><ul>{objects.map(o=><li key={o.id}><Link to={hrefFor(objectHref(o.id))}>{o.title}</Link></li>)}</ul></>}
   </main>;
   return <main className="page content-library"><Link to={hrefFor('/objects')}>{pick({zh:'← 形式对象与阅读节点',en:'← Objects and reading nodes'})}</Link>
     <McsReturnLink/>
+    <InventEntry kind="node" node={node.id} version={node.version}/>
     {node.case==='topology-dg'&&<><p>{pick({zh:'当前正文语言：中文',en:'Current reading language: Chinese'})}</p><p><Link to={hrefFor(networkReturnHref(node.id,'zh')??caseNetworkHref('L'))}>{pick({zh:'返回案例网络',en:'Return to the case network'})}</Link></p><ContentLearning key={node.id} node={node} versions={result.data}/></>}
     <section className="panel"><h2>{pick({zh:'本篇目标',en:'Learning goals'})}</h2><ul>{node.goals.map(goal=><li key={goal}>{goal}</li>)}</ul></section>
     <Markdown>{node.body}</Markdown>

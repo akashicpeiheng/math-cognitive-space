@@ -43,6 +43,7 @@ export function useExplore(mode:'atlas'|'objects'|'build'){
   const [hover,hint]=useState<{id:string,x:number,y:number}|null>(null)
   const [menu,popup]=useState<typeof hover>(null)
   const [line,mark]=useState(0)
+  const [relationFocus,focusRelation]=useState('')
   const [past,history]=useState<Snapshot[]>([])
   const scroll=useRef(s.scroll)
   const patch=(change:Partial<Snapshot>)=>set(prev=>({...prev,...change}))
@@ -53,20 +54,20 @@ export function useExplore(mode:'atlas'|'objects'|'build'){
   const result=useMemo(()=>evaluate(db,s.filters,s.anchor||active),[db,s.filters,s.anchor,active])
   const selected=new Set(s.selected)
   const reader=db.byId.get(s.reader)
-  const close=()=>{patch({reader:'',document:'',sheet:'half'});mark(0);scroll.current=0}
-  function open(id:string,tab='body',focus=0,options:{preserveSelection?:boolean}={}){
+  const close=()=>{patch({reader:'',document:'',sheet:'half'});mark(0);focusRelation('');scroll.current=0}
+  function open(id:string,tab='body',focus=0,options:{preserveSelection?:boolean,relationId?:string}={}){
     const n=db.byId.get(id)
     if(!n){notify(t('引用已失效','Missing reference'));return}
     if(s.reader&&s.reader!==id)history(a=>[...a.slice(-39),snapshot()])
     const document=n.scale?n.readings.find(k=>k.from===id)?.to??id:id
-    scroll.current=0;mark(focus);hint(null);popup(null)
+    scroll.current=0;mark(focus);focusRelation(options.relationId??'');hint(null);popup(null)
     patch({reader:id,document,tab,...(options.preserveSelection?{}:{selected:[id]}),panel:'',query:'',sheet:s.sheet==='full'?'full':'half',scroll:0})
   }
   function back(){
     const prev=past.at(-1)
-    if(prev){history(a=>a.slice(0,-1));scroll.current=prev.scroll;mark(0);set(prev)}
+    if(prev){history(a=>a.slice(0,-1));scroll.current=prev.scroll;mark(0);focusRelation('');set(prev)}
   }
-  function multi(id:string){hint(null);patch({selected:toggle(s.selected,id),panel:'selection',reader:'',query:''})}
+  function multi(id:string){hint(null);focusRelation('');patch({selected:toggle(s.selected,id),panel:'selection',reader:'',query:''})}
   function filter(key:string,value:string){
     const values=toggle(s.filters[key]??[],value)
     patch({filters:{...s.filters,[key]:values},...(key==='prereq'?{anchor:values.length?s.anchor||active:''}:{})})
@@ -102,7 +103,7 @@ export function useExplore(mode:'atlas'|'objects'|'build'){
       if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test((e.target as Element)?.tagName)){
         e.preventDefault();patch({panel:'search'});requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(matchMedia(mediaMax(BREAKPOINT.phone)).matches?'.x-phone-search input':'.x-search input')?.focus())
       }
-      if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open], .mcs-workspace:not(.mcs-atlas-workspace) .mcs-notice'))return
+      if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open], [data-field-guide], .mcs-workspace:not(.mcs-atlas-workspace) .mcs-notice'))return
       if(document.querySelector('.mcs-workspace:not(.mcs-atlas-workspace) .mcs-inspector') && !document.querySelector('.x-reader, .x-panel'))return
       if(menu)popup(null)
       else if(preview.length)stage([])
@@ -126,7 +127,7 @@ export function useExplore(mode:'atlas'|'objects'|'build'){
       patch({reader:reader?.id??'',selected:s.selected.filter(id=>db.byId.has(id))})
     }
   },[response.data])
-  return {s,set,restore:(value:Snapshot)=>{const next=restore(value);scroll.current=next.scroll;set(next)},patch,close,reader,open,active,selected,filter,distribute,db,response,result,t,pick,locale,label,name,hrefFor,
-    multi,stage,preview,events,menu,popup,hover,hint,suppress,line,mark,immersive,setImmersive,note,notify,link,setLink,scroll,snapshot,back,past,currentBuild,mode}
+  return {s,set,restore:(value:Snapshot)=>{const next=restore(value);scroll.current=next.scroll;focusRelation('');set(next)},patch,close,reader,open,active,selected,filter,distribute,db,response,result,t,pick,locale,label,name,hrefFor,
+    multi,stage,preview,events,menu,popup,hover,hint,suppress,line,mark,relationFocus,immersive,setImmersive,note,notify,link,setLink,scroll,snapshot,back,past,currentBuild,mode}
 }
 export type Explorer=ReturnType<typeof useExplore>

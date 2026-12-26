@@ -164,16 +164,6 @@ async function startPublicServer(provider, { sqlite=false }={}) {
       adminUserIds: ['user-admin'],
       emailEnabled: false,
     },
-    tutor: {
-      enabled: false,
-      adapter: 'deeptutor-1.5',
-      baseUrl: 'http://127.0.0.1:1',
-      frontendUrl: 'http://127.0.0.1:1',
-      authTokenEnv: 'MCS_WEB_TEST_MISSING_TOKEN',
-      timeoutMs: 500,
-      healthTimeoutMs: 200,
-      liveVerified: false,
-    },
   };
   const handle = await startServer({ config, authProvider: provider, learnerPool: pg });
   return {
@@ -352,6 +342,38 @@ test('公网模式：用户共用连接备注，账号隔离与 CSRF', async () 
   } finally { await server.cleanup(); }
 });
 
+test('网站维护与自动关联入口公开，资料清单和写入权限仍由服务端控制', async () => {
+  const provider = new StubProvider();
+  provider.add('user-a', 'a@example.com');
+  provider.add('user-admin', 'admin@example.com');
+  const server = await startPublicServer(provider);
+  try {
+    const { specs } = await import('../data/formal/registry.mjs');
+    const spec = specs.find(item => item.node.startsWith('group:') && item.statement?.source);
+    assert.ok(spec);
+    for (const [email, restricted] of [[null, 401], ['a@example.com', 403], ['admin@example.com', null]]) {
+      const client = new Client(server.origin);
+      if (email) assert.equal((await client.login(email)).status, 200);
+      else await client.openSession();
+      for (const path of ['/ontology/coverage', '/formal/catalog']) {
+        assert.equal((await client.request('/api/v2' + path)).status, 200, path);
+      }
+      const check = await client.request('/api/v2/formal/validate', { method: 'POST', body: { spec } });
+      assert.equal(check.status, 200);
+      assert.equal(check.payload.data.ok, true);
+      for (const path of ['/maintenance/sources', '/authoring/drafts', '/authoring/revisions']) {
+        assert.equal((await client.request('/api/v2' + path)).status, restricted ?? 200, path);
+      }
+      if (restricted) {
+        for (const path of ['/authoring/drafts', '/relation-discovery/jobs', '/authoring/publications']) {
+          const res = await client.request('/api/v2' + path, { method: 'POST', body: {} });
+          assert.equal(res.status, restricted, path);
+        }
+      }
+    }
+  } finally { await server.cleanup(); }
+});
+
 test('公网模式：入库、发布、备份恢复只有管理员能做', async () => {
   const provider = new StubProvider();
   provider.add('user-a', 'a@example.com');
@@ -464,7 +486,6 @@ test('本机模式：账号层不改变任何行为（身份是本机管理员�
     publicOrigin: null,
     allowedHosts: [],
     auth: { mode: 'none', provider: null, url: null, publishableKey: null, sessionKey: null, adminUserIds: [], emailEnabled: true },
-    tutor: { enabled: false, adapter: 'deeptutor-1.5', baseUrl: 'http://127.0.0.1:1', frontendUrl: 'http://127.0.0.1:1', authTokenEnv: 'MCS_WEB_TEST_MISSING_TOKEN', timeoutMs: 500, healthTimeoutMs: 200, liveVerified: false },
   };
   const server = await startServer({ config });
   try {

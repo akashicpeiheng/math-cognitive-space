@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { InventEntry } from '../studio/Entry';
 import { Link } from 'react-router-dom';
 import { formatError, useApi } from '../api';
 import { useProfileContext } from '../state';
@@ -333,16 +334,12 @@ const TEXT = {
 
   /* —— 给研究者 / 系统状态 / 最近事件 —— */
   forResearchers: { zh: '给研究者', en: 'For researchers' },
-  forResearchersNote: { zh: '带着一个问题或定义进入研究台，增删条件，检查受影响的推导，保留反例和未决问题。', en: 'Start with a question or a definition. Change the assumptions, trace affected proofs and keep counterexamples and open questions.' },
-  openLab: { zh: '打开研究台', en: 'Open the research bench' },
+  forResearchersNote: { zh: '带着一个问题或定义进入「新的创造」，增删条件，检查受影响的推导，保留反例和未决问题。', en: 'Start with a question or a definition. Change the assumptions, trace affected proofs and keep counterexamples and open questions.' },
+  openLab: { zh: '打开「新的创造」', en: 'Open New creations' },
   systemStatus: { zh: '系统状态', en: 'System status' },
   ontologyVersion: { zh: '本体版本', en: 'Ontology version' },
   registeredNodes: { zh: '登记节点', en: 'Registered nodes' },
   learningEvents: { zh: '学习事件', en: 'Learning events' },
-  tutorEntry: { zh: '辅导入口', en: 'Tutoring entry' },
-  tutorConnected: { zh: '已连通并验证', en: 'Connected and verified' },
-  tutorReachable: { zh: '后端可达，未验证', en: 'Backend reachable, not verified' },
-  tutorDisconnected: { zh: '未连接', en: 'Not connected' },
   connecting: { zh: '正在连接本机服务…', en: 'Connecting to the local service…' },
   recentEvents: { zh: '最近学习事件', en: 'Recent learning events' },
   currentProfile: { zh: (name: string) => `当前档案：${name}`, en: (name: string) => `Current profile: ${name}` },
@@ -843,6 +840,7 @@ export function StartPage() {
 
       {/* 回访者先看到自己的下一步；新访客先看到「从问题进入」。 */}
       {returning && continueCard}
+      <InventEntry/>
       {casesSection}
       {anglesSection}
       {!returning && continueCard}
@@ -861,7 +859,6 @@ export function StartPage() {
               <div><dt>{pick(TEXT.ontologyVersion)}</dt><dd><code>{health.ontology.contentHash.slice(0, 20)}…</code></dd></div>
               <div><dt>{pick(TEXT.registeredNodes)}</dt><dd>{String((health.ontology.counts as { nodes?: number }).nodes ?? '—')}</dd></div>
               <div><dt>{pick(TEXT.learningEvents)}</dt><dd>{health.db.events}</dd></div>
-              <div><dt>{pick(TEXT.tutorEntry)}</dt><dd><StatusBadge status={health.tutor.available ? 'passed' : 'not_run'} label={health.tutor.available ? (health.tutor.liveVerified ? pick(TEXT.tutorConnected) : pick(TEXT.tutorReachable)) : pick(TEXT.tutorDisconnected)} /></dd></div>
             </dl>
           ) : <p>{pick(TEXT.connecting)}</p>}
         </div>
@@ -930,11 +927,11 @@ const ENTRY_MODES: Array<{ id: string; to: string; copy: Pair<{ title: string; d
     id: 'evidence',
     to: '/lab',
     copy: {
-      zh: { title: '从一个猜想出发', detail: '用运算表、梯度方程或形式推导检验想法，打包证据，接着研究。', cta: '打开研究台' },
+      zh: { title: '从一个猜想出发', detail: '用运算表、梯度方程或形式推导检验想法，打包证据，接着研究。', cta: '打开「新的创造」' },
       en: {
         title: 'Start with a conjecture',
         detail: 'Try an operation table, gradient equation or formal derivation. Export the evidence and resume later.',
-        cta: 'Open the research bench',
+        cta: 'Open New creations',
       },
     },
   },

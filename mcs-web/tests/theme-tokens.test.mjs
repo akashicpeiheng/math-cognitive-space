@@ -213,14 +213,10 @@ test('applyTheme 把结果与偏好都写到根元素上', () => {
  */
 const ALLOWED_LITERALS = new Map([
   ['.brand-cta', '主题色实心底上的白字（底是 --accent-fill 渐变）'],
-  ['.nav-badge', '品牌渐变上的白字'],
   [".start-question[data-current='true'] .start-question-index", '品牌渐变上的白字'],
-  ['.tutor-brand', '品牌渐变上的白字'],
-  ['.tutor-guide li.is-current .tutor-guide-index', '品牌渐变上的白字'],
   ['.recommend-filter .chip.on', '主题色实心底上的白字'],
   ['.recommend-filter .chip.method.on', '方法色实心底上的白字'],
   ['.locale-option.active', '主题色实心底上的白字'],
-  ['.nav-badge-dot', '彩色圆点外的白色光圈（装饰性高光）'],
   ['.start-chooser', '渐变的最后一段是 alpha 0（全透明），颜色本身不起作用'],
   ['button.primary::after', '主按钮上的高光层（叠在品牌渐变上）'],
   ['button.primary:active::after', '主按钮按下时的内阴影与高光（叠在品牌渐变上）'],

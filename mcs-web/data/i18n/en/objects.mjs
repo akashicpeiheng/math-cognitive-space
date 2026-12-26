@@ -358,13 +358,6 @@ export default {
       tests: ['tests/core.test.mjs: type parsing'],
       boundary: 'The notation table covers only the fragment used on this site; it does not replace the complete index of the monograph.',
     },
-    'D.5': {
-      module: 'Optional DeepTutor tutoring',
-      definitions: ['the separation of duties between Adapt and Loc', 'external events and version constraints'],
-      implementation: ['server/tutor.mjs: health check, context packing, session and event adaptation', 'the verified WS transport shape of mcs-bridge/deeptutor.mjs'],
-      tests: ['tests/tutor.test.mjs: disconnection paths, context boundaries, event deduplication'],
-      boundary: 'If the real model integration has not been run in this round, it must be shown as not verified; tutoring feedback does not modify M and does not automatically confirm mastery.',
-    },
     'D.1': {
       module: 'Personal database, backup and restore',
       definitions: ['the state and observation interfaces of the external model E'],

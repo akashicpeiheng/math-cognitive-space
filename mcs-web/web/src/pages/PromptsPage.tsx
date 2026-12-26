@@ -33,7 +33,7 @@ function Workbench({ scope }: { scope: string }) {
   const plan = entry.noteType ? planNote(entry.noteType, draft) : undefined;
   const split = !!plan && draft.split;
   const noSections = plan?.included.length === 0;
-  const layoutKey = [entry.id, locale, draft.depth, draft.typeId, draft.section, draft.scale,
+  const layoutKey = [entry.id, locale, draft.depth, draft.typeId, draft.invention, draft.section, draft.scale,
     plan?.included.map(s => s.id).join(','), split, draft.batch, plan?.round].join('/');
   const count = useMemo(() => {
     let length = 0;

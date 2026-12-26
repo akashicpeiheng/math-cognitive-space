@@ -82,7 +82,6 @@ test('失败信封的 recoverable 与 retryable 是两件事，且按码逐条�
     [CODES.BAD_REQUEST, true],
     [CODES.EVIDENCE_RESOURCE, true],
     [CODES.UNKNOWN_NODE, true],
-    [CODES.TUTOR_UNAVAILABLE, true],
     [CODES.ONTOLOGY_INVALID, false],
     [CODES.INTERNAL, false],
   ];
@@ -97,4 +96,24 @@ test('失败信封的 recoverable 与 retryable 是两件事，且按码逐条�
   const fallback = errorEnvelope(new Error('boom'));
   assert.equal(fallback.error.recoverable, false);
   assert.equal(fallback.error.retryable, false);
+});
+
+test('上下文打包保留公式、边界与最小个人状态', () => {
+  const context = buildNodeContext(ontology, 'limit:bridge', {
+    maxChars: 20000,
+    personalState: { profileId: 'p1', revision: 2, confirmed: ['bg:real:metric'], unknown: [], misconceptions: [] },
+  });
+  assert.equal(context.ontology_version, ontology.version);
+  assert.ok(context.content_markdown.includes('$') || context.content_markdown.includes('\\('));
+  assert.ok(context.boundary.length > 0);
+  assert.equal(context.personal_state.profile_id, 'p1');
+  assert.ok(!JSON.stringify(context).includes('"events"'));
+});
+
+test('预算不足以保留边界时抛出可报告的 CONTEXT 错误', () => {
+  assert.throws(() => buildNodeContext(ontology, 'limit:bridge', { maxChars: 300 }), (error) => {
+    assert.equal(error.code, 'EVIDENCE_RESOURCE_EXHAUSTED');
+    assert.ok(error.details.minimum_chars > 300);
+    return true;
+  });
 });

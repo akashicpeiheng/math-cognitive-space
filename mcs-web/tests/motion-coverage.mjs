@@ -27,7 +27,7 @@ function check(name, condition, detail = '') {
  * 为什么用 CSSOM 而不是正则：本文件里大量规则是单行写的（`{ animation-delay: 90ms; }`），
  * 手写解析很容易把选择器归错（第一版探针就是这么错的）。
  */
-const PAGES = ['/', '/start', '/plan', '/network', '/nodes', '/tutor', '/maintenance', '/intro'];
+const PAGES = ['/', '/start', '/plan', '/network', '/nodes', '/manual', '/authoring', '/maintenance', '/intro'];
 const MODES = { '一次性入场': '入场动画在 reduce 下应当直接呈现终态', '循环装饰': '循环装饰在 reduce 下应当关掉', 'React 降级': '整块在 reduce 下不渲染，CSS 另有关闭规则' };
 
 const cssText = readFileSync(resolve(MCS_WEB_ROOT, 'web/src/styles.css'), 'utf8');

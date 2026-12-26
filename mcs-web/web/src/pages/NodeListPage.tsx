@@ -104,8 +104,8 @@ const TEXT = {
     en: 'This is a registration convention of this site, not missing data: definitions live in the payload and body of concept nodes (the template supports Definition, but a definition is never a standalone node); representations are written as ',
   },
   absentBodyTail: {
-    zh: ' 子记录（研究台的「形式语言装备」与节点页都能看到）； 项写在签名的常元与各节点的类型环境里。约定全文见 README 的「构造类型的登记约定」。',
-    en: ' sub-records inside a node (visible both in the research bench’s “formal-language equipment” and on the node page); terms live in the signature’s constants and in each node’s type environment. The full convention is in the README section “构造类型的登记约定”.',
+    zh: ' 子记录，可以在节点页的「表征」中查看。项写在签名的常元与各节点的类型环境里。约定全文见 README 的「构造类型的登记约定」。',
+    en: ' sub-records in the node’s Representations section. Terms live in the signature’s constants and in each node’s type environment. The full convention is in the README section “构造类型的登记约定”.',
   },
   absentRoleLead: { zh: '　这几种角色也没有节点承担：', en: ' No node carries these roles either: ' },
   /* 句末标点也要按语种给：英文里落一个「。」是中文标点串进英文句子。 */

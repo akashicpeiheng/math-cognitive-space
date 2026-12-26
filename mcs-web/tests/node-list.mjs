@@ -32,7 +32,7 @@ try {
   // 先造一个档案并标记一个节点已读：学习状态芯片要有东西可显示。
   const profile = await jsonCall(server.origin, '/api/v2/profiles', { method: 'POST', body: { name: '列表页验收档案', kind: 'test' } });
   const profileId = profile.payload?.data?.profile?.id;
-  // 来源类型只接受 browser / deeptutor / import / system / user（shared/contracts.mjs）。
+  // 来源类型只接受 browser / import / system / user（shared/contracts.mjs）。
   const readEvent = await jsonCall(server.origin, `/api/v2/profiles/${profileId}/events`, {
     method: 'POST',
     body: { eventId: 'nl-read-1', kind: 'view', nodeId: 'limit:limit-ed', payload: { context: 'read' }, source: { kind: 'user', ref: 'node-list-test' } },

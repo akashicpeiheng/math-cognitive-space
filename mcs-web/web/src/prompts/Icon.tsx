@@ -11,6 +11,7 @@ const paths = {
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
   reset: 'M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6',
   list: 'M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1',
+  spark: 'M12 2.5 14.3 9.7 21.5 12 14.3 14.3 12 21.5 9.7 14.3 2.5 12 9.7 9.7 12 2.5Z',
 };
 export function Icon({ name }: { name: keyof typeof paths }) {
   return <svg className="pw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"

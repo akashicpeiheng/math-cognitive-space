@@ -31,16 +31,5 @@
     "adminUserIds": [],
     "emailEnabled": true
   },
-  "authFile": "runtime/auth.sqlite3",
-
-  "tutor": {
-    "enabled": true,
-    "adapter": "deeptutor-1.5",
-    "baseUrl": "http://127.0.0.1:8001",
-    "frontendUrl": "http://localhost:3782",
-    "authTokenEnv": "DEEPTUTOR_AUTH_TOKEN",
-    "timeoutMs": 180000,
-    "healthTimeoutMs": 2500,
-    "liveVerified": false
-  }
+  "authFile": "runtime/auth.sqlite3"
 }

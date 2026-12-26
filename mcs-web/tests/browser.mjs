@@ -76,7 +76,7 @@ try {
   check('侧栏可收成图标栏', sidebarCompact.collapsed && sidebarCompact.width < sidebarBefore * 0.5, JSON.stringify({ sidebarBefore, ...sidebarCompact }));
   check('收缩状态可访问且会记住',
     sidebarCompact.expanded === 'false' && sidebarCompact.saved === 'true'
-    && sidebarCompact.labelledLinks >= 9 && sidebarCompact.titledLinks === 0,
+    && sidebarCompact.labelledLinks === 8 && sidebarCompact.titledLinks === 0,
     JSON.stringify(sidebarCompact));
   await page.locator('.sidebar-toggle').click();
   await page.waitForTimeout(280);
@@ -2162,8 +2162,8 @@ try {
   // 研究台移出主导航但仍可达
   await page.goto(server.origin + '/lab', { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
-  check('研究台仍在 /lab 可达（辅助导航里现在叫「前沿研究」）',
-    (await page.locator('h1').first().innerText()).includes('研究台'));
+  check('/lab 打开「新的创造」',
+    (await page.locator('h1').first().innerText()) === '新的创造');
   check('研究条目未进入主导航', (await page.locator('.nav-item:not(.secondary)[href$="/lab"], .nav-item:not(.secondary)[href$="/maintenance"]').count()) === 0);
   await page.goto(server.origin + '/maintenance', { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);

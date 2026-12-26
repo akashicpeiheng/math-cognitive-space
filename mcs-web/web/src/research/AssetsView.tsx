@@ -1,5 +1,6 @@
 import { useEffect,useMemo,useRef,useState } from 'react';
 import {ResearchText,WritingPreview} from './ResearchReading';
+import { ResearchReply,excerptQuestion } from '../studio/ResearchReply';
 import type { Seed } from '../../../shared/research-run.mjs';
 import { assetKey,assetKinds,type AssetKind,type ResearchAsset,type ResearchSnapshot } from './assets';
 import { dependencyGaps,scopeKeys,toBase64 } from './exchange-model';
@@ -16,7 +17,7 @@ function useKind(){
     note:t('札记','Note'),file:t('附件','File')};
   return (key:AssetKind)=>labels[key];
 }
-type Props={snapshot:ResearchSnapshot;previous?:ResearchAsset[];add:(a:ResearchAsset[])=>void;question:(key:string)=>void;
+type Props={localReplies?:boolean;snapshot:ResearchSnapshot;previous?:ResearchAsset[];add:(a:ResearchAsset[])=>void;question:(key:string)=>void;
   reuse:(seed:Seed,source:ResearchAsset)=>void;review:(a:ResearchAsset)=>void;exchange:()=>void;build:(a?:ResearchAsset)=>void;
   replay:(source:ResearchAsset,progress:(step:number)=>boolean)=>Promise<void>};
 const short=(k:string)=>k.slice(0,13)+'…@'+k.split('@').pop()?.slice(0,8);
@@ -68,10 +69,11 @@ function Author({snapshot,save,prior,close}:{snapshot:ResearchSnapshot;save:(a:R
   </div>;
 }
 
-export function AssetsView({snapshot,previous,add,question,reuse,review,exchange,build,replay}:Props){
+export function AssetsView({localReplies,snapshot,previous,add,question,reuse,review,exchange,build,replay}:Props){
   const t=useWords(),name=useKind();
   const [editing,edit]=useState<ResearchAsset|null>();
   const [search,find]=useState(''),[kind,setKind]=useState('');
+  const [replyTo,setReplyTo]=useState<{asset:ResearchAsset;question:ResearchAsset}>();
   const [focus,select]=useState('');
   const [compare,selectCompare]=useState('');
   const [total,limit]=useState(40);
@@ -98,6 +100,7 @@ export function AssetsView({snapshot,previous,add,question,reuse,review,exchange
   const alternatives=active?[...items,...older].filter(a=>a.id===active.id&&a!==active):[];
   const inspect=(a:ResearchAsset)=>{
     const s=replaySeed(a),log=transcript(a);
+    const origin=localReplies?excerptQuestion(a,index):undefined;
     return <div key={assetKey(a)} className="rr-asset-card rr-stack">
       <div><small>{name(a.kind)} · {a.evidence}</small><h3>{a.title}</h3></div>
       <code>{assetKey(a)}</code>
@@ -117,6 +120,8 @@ export function AssetsView({snapshot,previous,add,question,reuse,review,exchange
         {a.refs.map(k=>index.has(k)?<button className="rr-text-button" key={k} onClick={()=>{select(k);selectCompare('');}}>{index.get(k)?.title}</button>:<span className="rr-warning" key={k}>{k}</span>)}
       </div>}
       {!older.includes(a)&&<div className="rr-row">
+        {origin&&<button type="button" className="rr-button is-primary" data-testid="edit-reply"
+          onClick={()=>setReplyTo({asset:a,question:origin})}>{t('按选段写答复','Reply to selected excerpts')}</button>}
         {s&&<button className="rr-button is-primary" data-testid="use-asset" onClick={()=>reuse(s,a)}>{t('载入复算','Load for replay')}</button>}
         {log&&(step===undefined?<button className="rr-button is-primary" data-testid="replay-trace" onClick={()=>void play(a)}>
           {t('逐步重放','Replay all')} · {log.trace.length}</button>:<button className="rr-button" onClick={()=>{playing.current=false;}}>
@@ -127,6 +132,8 @@ export function AssetsView({snapshot,previous,add,question,reuse,review,exchange
       </div>}
     </div>;
   };
+  if(replyTo&&localReplies)return <ResearchReply {...replyTo} cancel={()=>setReplyTo(undefined)}
+    save={a=>{add([a]);select(assetKey(a));setReplyTo(undefined);}}/>;
   if(editing!==undefined)return <Author prior={editing??undefined} close={()=>edit(undefined)} snapshot={snapshot} save={a=>{add([a]);select(assetKey(a));if(a.kind==='question')question(assetKey(a));}}/>;
   return <div className="rr-stack">
     <div className="rr-row">

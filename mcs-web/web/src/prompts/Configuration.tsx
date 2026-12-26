@@ -96,7 +96,9 @@ export function Configuration({ entry, draft, saved, update, jump, plan }: {
   const patch = (fields: Partial<Draft>) => update(current => ({ ...current, ...fields }));
 
   function clear() {
-    if (Object.values(draft.values).some(Boolean) && !window.confirm(t('清空当前任务的输入并重置选项？', 'Clear this task and reset its options?'))) return;
+    const hasInput = Object.values(draft.values).some(Boolean)
+      || Object.values(draft.guidance ?? {}).some(byChapter => Object.values(byChapter).some(g => Boolean(g.note.trim())));
+    if (hasInput && !window.confirm(t('清空当前任务的输入并重置选项？', 'Clear this task and reset its options?'))) return;
     update(() => initialDraft);
     setAsk(false);
     setReset(r => r + 1);
@@ -121,6 +123,35 @@ export function Configuration({ entry, draft, saved, update, jump, plan }: {
             </button>)}
           </div>
         </div>
+      </div>}
+      {plan && <div className="pw-invention" data-active={draft.invention ? 'true' : undefined}>
+        <div className="pw-invention-head">
+          <div className="pw-invention-copy">
+            <div className="pw-invention-title">
+              <Icon name="spark" />
+              <strong>{t('发明模式', 'Invention mode')}</strong>
+              <span className="pw-invention-tag">
+                {draft.invention ? t('已开启', 'On') : t('可选增强', 'Optional')}
+              </span>
+            </div>
+            <p>{t(
+              '站在假想初创者角度，用无冗余的已有研究资产整合跨时代、跨学科动机，说明为何不得不构造该对象。',
+              'Write from a hypothetical founder’s viewpoint: use non-redundant research assets and cross-era, cross-field motives to show why constructing this object is required.',
+            )}</p>
+          </div>
+          <button type="button" className="pw-invention-switch" role="switch"
+            aria-checked={draft.invention}
+            aria-label={t('开启发明模式', 'Toggle invention mode')}
+            onClick={() => patch({ invention: !draft.invention })}>
+            <span className="pw-switch-track" aria-hidden="true"><span className="pw-switch-thumb" /></span>
+          </button>
+        </div>
+        {draft.invention && <div className="pw-invention-pillars">
+          <span>{t('假想初创者视角', 'Founder viewpoint')}</span>
+          <span>{t('无冗余研究资产', 'Non-redundant assets')}</span>
+          <span>{t('跨时代跨学科动机', 'Cross-era & cross-field')}</span>
+          <span>{t('历史作参考、标明重构', 'History as reference')}</span>
+        </div>}
       </div>}
       {entry.pickers?.includes('section') && <label>{t('选择章节', 'Choose a section')}
         <select aria-label={t('选择章节', 'Choose a section')} value={draft.section} onChange={event => patch({ section: event.target.value })}>

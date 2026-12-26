@@ -57,9 +57,10 @@ export function Reader({x,entry:n,locate,add,map,children}:{x:Explorer,entry:Ent
     const area=pane.current
     if(!area)return
     setToc(Array.from(area.querySelectorAll('.markdown :is(h1,h2,h3,h4)')).map(h=>h.textContent??''))
-    if(target&&lines.includes(target)&&!isMaster)go(area.querySelector('[data-passage="'+target+'"]'))
+    if(s.tab==='relations'&&x.relationFocus)go(area.querySelector('[data-focused-relation]'))
+    else if(target&&lines.includes(target)&&!isMaster)go(area.querySelector('[data-passage="'+target+'"]'))
     else if(loaded||!['body','formal'].includes(s.tab))area.scrollTop=scroll.current
-  },[loaded,doc.id,s.tab,isMaster,hash,target])
+  },[loaded,doc.id,s.tab,isMaster,hash,target,x.relationFocus])
   function switchTab(tab:string){scroll.current=0;patch({tab})}
   function follow(id:string){if(db.byId.has(id))x.open(id);else x.notify(t('引用失效','Unresolved link'))}
   const entryLink=(id:string)=><button className="x-link" key={id} onClick={()=>follow(id)}>{db.byId.get(id)?.title??id}</button>
@@ -118,7 +119,7 @@ export function Reader({x,entry:n,locate,add,map,children}:{x:Explorer,entry:Ent
         {n.readings.map(k=>entryLink(k.from===n.id?k.to:k.from))}
         {contracts.filter(r=>r.outputs.includes(n.id)).length>1&&<p>{t('各引入路线可替代，同一路线内前提共同成立。','Choose one route. All inputs within it are joint.')}</p>}
         {contracts.map(r=><section key={r.id}><small>{r.title} · {r.status}</small><div>{r.inputs.map((id,i)=><span key={id}>{i?' + ':''}{entryLink(id)}</span>)} → {r.outputs.map(entryLink)}</div></section>)}
-        {edges.filter(r=>r.kind!=='reading').map(r=><section key={r.id}><small>{x.label(r.kind)} · {r.status} {r.routeId}</small>
+        {edges.filter(r=>r.kind!=='reading').map(r=><section key={r.id} data-focused-relation={r.id===x.relationFocus?r.id:undefined}><small>{x.label(r.kind)} · {r.status} {r.routeId}</small>
           <div>{[...new Set([r.from,...r.premises??[]])].map((id,i)=><span key={id}>{i?' + ':''}{entryLink(id)}</span>)} → {entryLink(r.to)}</div>
           {r.scope&&<p>{r.scope}</p>}{r.direction!=null&&<small>{JSON.stringify(r.direction)}</small>}</section>)}
         {!edges.length&&!contracts.length&&t('暂无登记关系','No registered relations')}

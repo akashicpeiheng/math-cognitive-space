@@ -289,9 +289,9 @@ const SECTIONS_ZH: ManualSection[] = [
   },
   {
     id: 'advanced',
-    title: '进阶入口：方法、辅导、研究与维护',
-    problem: '学习主线之外还有几类入口：它们不属于日常学习，需要时再打开。',
-    entry: '侧栏「按需查阅」分组。',
+    title: '学习方法、创造与网站维护',
+    problem: '想试改数学定义，或检查表达式之间的关系，该从哪里开始？',
+    entry: '侧栏可打开「学习方法论」和「新的创造」。要查网站资料或检查形式表达，请在本页顶部选择「网站维护」或「自动关联」。',
   },
   {
     id: 'faq',
@@ -483,9 +483,9 @@ const SECTIONS_EN: ManualSection[] = [
   },
   {
     id: 'advanced',
-    title: 'Further entries: methods, tutoring, research and maintenance',
-    problem: 'Beyond the study line there are a few other entries; they are not part of daily study, so open them when you need them.',
-    entry: 'The “Look up as needed” group in the sidebar.',
+    title: 'Methods, new creations and maintenance',
+    problem: 'Where can I try a different definition or check how expressions are related?',
+    entry: 'Open Methodology or New creations in the sidebar. Choose Maintenance or Relation discovery at the top of this page to check sources or formal expressions.',
   },
   {
     id: 'faq',
@@ -546,15 +546,14 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
     advancedConditionPrefix: '使用条件：',
     advanced: [
       { title: '学习方法论', what: '每条原则的细致解析，以及本站笔记模板的设计依据。', condition: '无需账号。', to: '/method', label: '打开学习方法论' },
-      { title: '辅导', what: '把当前上下文交给辅导会话，追问一个节点上的问题。', condition: '需本机运行 DeepTutor（外部服务）；未连接时页面如实说明，不生成回复。', to: '/tutor', label: '打开辅导' },
-      { title: '前沿研究', what: '从形式对象新建私人研究，修改定义，追踪证明依赖，检验猜想并打包带走。', condition: '研究保存在当前浏览器。本机可复核证书。换设备前请导出研究包或私人备份。', to: '/lab', label: '打开研究台' },
-      { title: '网站维护', what: '专稿与 arXiv 清单、覆盖对照、合法本体条件等站点自身的维护材料。', condition: '公网模式下仅管理员；本机模式直接可用。', to: '/maintenance', label: '打开网站维护' },
-      { title: '自动关联', what: '把对象写成受形式语言约束的表达，自动发现关系、审阅后入库。', condition: '维护动作；只有走到最后一步「确认入库」才会改动公共内容。', to: '/authoring', label: '打开自动关联' },
+      { title: '新的创造', what: '从形式对象新建私人研究，修改定义，追踪证明依赖，检验猜想并打包带走。', condition: '研究保存在当前浏览器。本机可复核证书。换设备前请导出研究包或私人备份。', to: '/lab', label: '打开「新的创造」' },
+      { title: '网站维护', what: '专稿与 arXiv 清单、覆盖对照、合法本体条件等站点自身的维护材料。', condition: '覆盖对照可公开查看。公网的资料清单仅限管理员查阅。', to: '/maintenance', label: '打开网站维护' },
+      { title: '自动关联', what: '把对象写成受形式语言约束的表达，自动发现关系、审阅后入库。', condition: '任何人都可以校验形式表达。公网的关系发现与入库需要管理员权限。', to: '/authoring', label: '打开自动关联' },
     ],
     faq: [
       {
         q: '未登录能做什么？',
-        a: '游客可以浏览对象、组建网络、使用学习路线（目标与背景作为浏览器草稿保留），也可以在「我的学习 → 我的笔记库」创作、导入和阅读本地笔记。登录后才有账号私有笔记库、跨设备的档案保存与辅导会话。本机模式没有登录墙，只有一个本机身份。',
+        a: '游客可以浏览对象、组建网络、使用学习路线（目标与背景作为浏览器草稿保留），也可以在「我的学习 → 我的笔记库」创作、导入和阅读本地笔记。登录后才有账号私有笔记库、跨设备的档案保存。本机模式没有登录墙，只有一个本机身份。',
       },
       {
         q: '换设备以后，记录在哪里？',
@@ -575,10 +574,6 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
       {
         q: '在 Obsidian 里改过原文，网站还是旧的？',
         a: '本地副本不会自动跟随源文件：回「我的笔记库」点「重新扫描」，先看变更预览再导入。改名经唯一哈希匹配会延续原关联；源文件删除或改名不唯一时保留旧副本并标记，不自动合并。',
-      },
-      {
-        q: '辅导页显示未连接？',
-        a: 'DeepTutor 是独立的本机服务，不在本站进程里；未连接时辅导页如实说明状态，不生成任何回复。学习、网络、路线与研究台都不依赖它。',
       },
     ],
     sections: [...SECTIONS_ZH.slice(0,-1),...contributorSections(contributorZh),...SECTIONS_ZH.slice(-1)],
@@ -637,15 +632,14 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
     advancedConditionPrefix: 'Requirements: ',
     advanced: [
       { title: 'Methodology', what: 'A detailed treatment of each principle, and the design basis of this site’s note template.', condition: 'No account needed.', to: '/method', label: 'Open the methodology' },
-      { title: 'Tutoring', what: 'Hands the current context to a tutoring session for follow-up questions on one node.', condition: 'Needs DeepTutor running locally (an external service); while it is disconnected the page says so and produces no replies.', to: '/tutor', label: 'Open tutoring' },
-      { title: 'Research', what: 'Start a private study from a formal object, change a definition, trace dependencies, test conjectures and export your work.', condition: 'Studies live in this browser. Replay certificates locally and export a study or backup before switching devices.', to: '/lab', label: 'Open the research bench' },
-      { title: 'Maintenance', what: 'The site’s own maintenance material: monograph and arXiv lists, coverage comparisons, legal-ontology conditions.', condition: 'Admins only in public mode; available directly in local mode.', to: '/maintenance', label: 'Open maintenance' },
-      { title: 'Relation discovery', what: 'Writes objects as expressions in a restricted formal language, finds relations and reviews them before anything is filed.', condition: 'A maintenance action; the public content changes only at the final “confirm and file” step.', to: '/authoring', label: 'Open relation discovery' },
+      { title: 'New creations', what: 'Start a private study from a formal object, change a definition, trace dependencies, test conjectures and export your work.', condition: 'Studies live in this browser. Replay certificates locally and export a study or backup before switching devices.', to: '/lab', label: 'Open New creations' },
+      { title: 'Maintenance', what: 'The site’s own maintenance material: monograph and arXiv lists, coverage comparisons, legal-ontology conditions.', condition: 'Coverage is public. On the hosted site, only admins can read the source inventory.', to: '/maintenance', label: 'Open maintenance' },
+      { title: 'Relation discovery', what: 'Writes objects as expressions in a restricted formal language, finds relations and reviews them before anything is filed.', condition: 'Anyone can check an expression. On the hosted site, only admins can run discovery or publish results.', to: '/authoring', label: 'Open relation discovery' },
     ],
     faq: [
       {
         q: 'What can I do without signing in?',
-        a: 'Guests can browse objects, build networks, use learning routes (goals and background stay as a browser draft), and write, import and read local notes under “My learning → My note libraries”. Signing in adds the private account library, profiles that follow the account across devices, and tutoring sessions. Local mode has no sign-in wall at all — just the identity of this machine.',
+        a: 'Guests can browse objects, build networks, use learning routes (goals and background stay as a browser draft), and write, import and read local notes under “My learning → My note libraries”. Signing in adds the private account library and profiles that follow the account across devices. Local mode has no sign-in wall at all — just the identity of this machine.',
       },
       {
         q: 'Where do my records live after I switch machines?',
@@ -666,10 +660,6 @@ export const MANUAL_BY_LOCALE: { zh: ManualContent; en: ManualContent } = {
       {
         q: 'I edited the source notes in Obsidian but the site still shows the old text. Why?',
         a: 'The local copy never follows source files automatically: go back to “My note libraries”, press “Scan again”, review the change preview and import. A rename matched by unique hash keeps its links; when the source is missing or a match is ambiguous the old copy is kept and flagged, and nothing is merged automatically.',
-      },
-      {
-        q: 'The tutoring page says it is not connected.',
-        a: 'DeepTutor is a separate local service and does not live inside this site’s process; while it is disconnected the page reports that state and produces no replies. Study, networks, routes and the research bench do not depend on it.',
       },
     ],
     sections: [...SECTIONS_EN.slice(0,-1),...contributorSections(contributorEn),...SECTIONS_EN.slice(-1)],

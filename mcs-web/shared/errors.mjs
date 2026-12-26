@@ -40,17 +40,6 @@ export const CODES = {
   EVIDENCE_RESOURCE: 'EVIDENCE_RESOURCE_EXHAUSTED',
   SEARCH_LIMIT: 'SEARCH_LIMIT',
   JOB_CANCELLED: 'JOB_CANCELLED',
-  TUTOR_UNAVAILABLE: 'DEEPTUTOR_UNAVAILABLE',
-  /*
-   * 回合进行中连接断开：与「连不上」是两件事。
-   *
-   * 「连不上」= 请求根本没送出去，可以重试；「中途断了」= 模型可能已经在跑，
-   * 正确处置是到原会话核对，而不是重发。旧版把两者都报成 DEEPTUTOR_UNAVAILABLE，
-   * 等于把「不要重发」的情形说成「检查后端再试一次」。
-   */
-  TUTOR_INTERRUPTED: 'DEEPTUTOR_INTERRUPTED',
-  TUTOR_AUTH_REQUIRED: 'DEEPTUTOR_AUTH_REQUIRED',
-  TUTOR_LIVE_UNVERIFIED: 'DEEPTUTOR_LIVE_UNVERIFIED',
   IMPORT_INVALID: 'IMPORT_INVALID',
   NOT_FOUND: 'NOT_FOUND',
   INTERNAL: 'INTERNAL',
@@ -80,17 +69,11 @@ export const CODES = {
 /**
  * 「可恢复」判据（2026-10 加，TODO A4-30）。
  *
- * 第三十四轮的边界：失败信封只有 `retryable`，而它回答的是「同一个请求再发一次会不会成功」，
- * 回答不了「我改点什么就能过」。两套集成（站内适配器与 mcs-bridge）都需要后者，
- * 否则调用方只能把一切当成同一类失败：`DEEPTUTOR_UNAVAILABLE` 与
- * 「预算给小了」在信封上长得一模一样。
- *
- * 这里把语义定死：
  * - `recoverable = true`：**换一个请求**（改参数、换节点、稍后再试）可能成功；
  * - `recoverable = false`：服务端状态或本体坏了，同一类请求都会失败，得先修数据/配置；
  * - `retryable` 保持原义：**同一请求**稍后重试可能成功（与 recoverable 正交）。
  *
- * 判据按错误码逐条给出（不靠前缀猜），桥接侧有一份同样的表，两边由测试对齐。
+ * 按错误码逐条登记恢复条件。
  */
 export const RECOVERABLE_CODES = new Set([
   CODES.BAD_REQUEST,
@@ -108,10 +91,6 @@ export const RECOVERABLE_CODES = new Set([
   CODES.EVIDENCE_FAILED,
   CODES.SEARCH_LIMIT,
   CODES.JOB_CANCELLED,
-  CODES.TUTOR_UNAVAILABLE,
-  CODES.TUTOR_INTERRUPTED,
-  CODES.TUTOR_AUTH_REQUIRED,
-  CODES.TUTOR_LIVE_UNVERIFIED,
   CODES.IMPORT_INVALID,
   CODES.NOT_FOUND,
   /*

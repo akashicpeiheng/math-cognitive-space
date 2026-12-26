@@ -30,7 +30,7 @@ try {
   /* ---------------- 桌面 ---------------- */
   {
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 600 },
+      viewport: { width: 1440, height: 460 },
       colorScheme: 'light',
     });
     const page = await context.newPage();
@@ -106,7 +106,7 @@ try {
       };
     });
     check('深链接打开时当前项被滚入导航区视野',
-      activeVisibility.visible && activeVisibility.ariaCurrent === 'page', JSON.stringify(activeVisibility));
+      activeVisibility.visible && activeVisibility.ariaCurrent === 'page' && activeVisibility.activeText === '介绍与手册', JSON.stringify(activeVisibility));
 
     await page.goto(server.origin + '/start', { waitUntil: 'networkidle' });
     await page.waitForSelector('.sidebar-toggle');
@@ -125,7 +125,7 @@ try {
       collapsed.shell && collapsed.width === 84 && collapsed.expanded === 'false' && collapsed.saved === 'true',
       JSON.stringify(collapsed));
     check('图标轨所有导航链接有可访问名且不依赖原生 title',
-      collapsed.total >= 11 && collapsed.labelled === collapsed.total && collapsed.titled === 0, JSON.stringify(collapsed));
+      collapsed.total === 8 && collapsed.labelled === collapsed.total && collapsed.titled === 0, JSON.stringify(collapsed));
 
     const nodesLink = page.locator('.sidebar .nav-item[href="/start"]');
     await nodesLink.hover();
@@ -381,7 +381,7 @@ try {
       };
     });
     check('320px 抽屉内导航与关闭键 ≥44px、面板不超视口',
-      touchTargets.count >= 12 && touchTargets.small.length === 0 && touchTargets.panelWidth <= 320,
+      touchTargets.count === 9 && touchTargets.small.length === 0 && touchTargets.panelWidth <= 320,
       JSON.stringify(touchTargets));
 
     check('窄屏流程无控制台错误', consoleErrors.length === 0, consoleErrors.slice(0, 5).join(' | '));

@@ -28,23 +28,14 @@ type NavIconName =
   | 'plan'
   | 'profile'
   | 'manual'
-  | 'intro'
   | 'method'
-  | 'tutor'
-  | 'lab'
-  | 'authoring';
+  | 'lab';
 
 interface NavItem {
   to: string;
   key: MessageKey;
   icon: NavIconName;
   also?: string[];
-  badge?: { text: string; titleKey: MessageKey };
-}
-
-interface NavGroup {
-  headingKey: MessageKey;
-  items: NavItem[];
 }
 
 /*
@@ -62,42 +53,11 @@ const NAV_PRIMARY: NavItem[] = [
   { to: '/profile', key: 'nav.profile', icon: 'profile', also: ['/review', '/library'] },
 ];
 
-/*
- * 「按需查阅」保持扁平入口的可达性，只加分组标题，不折叠、不隐藏。
- * 用户手册仍在第一位；链接、图标与徽标不变，分组只改变阅读顺序。
- */
-const NAV_SECONDARY_GROUPS: NavGroup[] = [
-  {
-    headingKey: 'nav.groupGuide',
-    items: [
-      { to: '/manual', key: 'nav.guide', icon: 'manual', also: ['/intro'] },
-      { to: '/method', key: 'nav.method', icon: 'method' },
-      { to: '/prompts', key: 'nav.prompts', icon: 'manual' },
-    ],
-  },
-  {
-    headingKey: 'nav.groupTools',
-    items: [
-      {
-        to: '/tutor',
-        key: 'nav.tutor',
-        icon: 'tutor',
-        /*
-         * 「已接入 DeepTutor」必须写在侧栏上，而不是等人点进去才知道。
-         * 只断言「接入」这一件可核对的事；连通状态由辅导页按证据显示。
-         */
-        badge: { text: 'DeepTutor', titleKey: 'nav.tutorBadgeTitle' },
-      },
-      { to: '/lab', key: 'nav.lab', icon: 'lab' },
-    ],
-  },
-  {
-    headingKey: 'nav.groupSite',
-    items: [
-      { to: '/maintenance', key: 'nav.maintenance', icon: 'intro' },
-      { to: '/authoring', key: 'nav.authoring', icon: 'authoring' },
-    ],
-  },
+const NAV_SECONDARY: NavItem[] = [
+  { to: '/manual', key: 'nav.guide', icon: 'manual', also: ['/intro', '/maintenance', '/authoring'] },
+  { to: '/method', key: 'nav.method', icon: 'method' },
+  { to: '/prompts', key: 'nav.prompts', icon: 'manual' },
+  { to: '/lab', key: 'nav.lab', icon: 'lab', also: ['/research'] },
 ];
 
 function isActivePath(activePath: string, item: NavItem): boolean {
@@ -111,8 +71,6 @@ function NavIcon({ name }: { name: NavIconName }) {
   switch (name) {
     case 'home':
       return <svg {...common}><path d="M4 10.5 12 4l8 6.5v8.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7Z" /><path d="M9.2 20v-6.2h5.6V20" /></svg>;
-    case 'intro':
-      return <svg {...common}><circle cx="12" cy="12" r="8.4" /><path d="M12 10.7v5.4M12 7.5h.01" /></svg>;
     case 'method':
       return <svg {...common}><circle cx="12" cy="12" r="8.3" /><path d="m14.9 9.1-1.5 4.3-4.3 1.5 1.5-4.3Z" /></svg>;
     case 'manual':
@@ -125,12 +83,8 @@ function NavIcon({ name }: { name: NavIconName }) {
       return <svg {...common}><circle cx="5" cy="18.5" r="1.8" /><circle cx="19" cy="5.5" r="1.8" /><path d="M6.8 18.3c5.3-.5 1.7-7.6 6.6-8.1 3.1-.3 2.8-3 3.8-3.8" /><path d="M8 5h4M8 8h2" /></svg>;
     case 'profile':
       return <svg {...common}><circle cx="12" cy="8" r="3.2" /><path d="M5.3 20c.6-4.1 3-6.2 6.7-6.2s6.1 2.1 6.7 6.2" /></svg>;
-    case 'tutor':
-      return <svg {...common}><path d="M4 5.2h16v10.6H9l-4.8 3 .8-3H4Z" /><path d="M8 9h8M8 12h5" /></svg>;
     case 'lab':
       return <svg {...common}><path d="M9 3h6M10 3v5.4l-5 9A2.4 2.4 0 0 0 7.1 21h9.8a2.4 2.4 0 0 0 2.1-3.6l-5-9V3" /><path d="M7.8 15h8.4" /></svg>;
-    case 'authoring':
-      return <svg {...common}><circle cx="6.2" cy="7.2" r="2.3" /><circle cx="17.8" cy="16.8" r="2.3" /><path d="M7.9 8.9c1.4 1.6 6.8 4.4 8.3 6.1" /><path d="m13.6 15.6 2.8-.3-.6 2.7" /></svg>;
   }
 }
 
@@ -295,24 +249,18 @@ export function SidebarPanel({
     scroll.scrollTo({ top: scroll.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
   }, [activePath, collapsed, visible]);
 
-  const accessibleLabel = (item: NavItem) => {
-    const label = t(item.key);
-    return item.badge ? `${label} · ${item.badge.text}` : label;
-  };
-
   const renderItem = (item: NavItem, secondary: boolean) => {
     const active = isActivePath(activePath, item);
     const label = t(item.key);
-    const accessible = accessibleLabel(item);
     const tooltipProps = collapsed
       ? {
         onPointerEnter: (event: ReactPointerEvent<HTMLAnchorElement>) => {
           if (event.pointerType === 'touch') return;
-          scheduleTooltip(event.currentTarget, accessible, false);
+          scheduleTooltip(event.currentTarget, label, false);
         },
         onPointerLeave: hideTooltip,
         onFocus: (event: FocusEvent<HTMLAnchorElement>) => {
-          scheduleTooltip(event.currentTarget, accessible, true);
+          scheduleTooltip(event.currentTarget, label, true);
         },
         onBlur: hideTooltip,
       }
@@ -321,9 +269,8 @@ export function SidebarPanel({
       <Link
         key={item.to}
         to={hrefFor(item.to)}
-        title={!collapsed && item.badge ? t(item.badge.titleKey) : undefined}
         aria-current={active ? 'page' : undefined}
-        aria-label={collapsed ? accessible : undefined}
+        aria-label={collapsed ? label : undefined}
         className={`nav-item${secondary ? ' secondary' : ''}${active ? ' active' : ''}`}
         onClick={() => {
           hideTooltip();
@@ -333,12 +280,6 @@ export function SidebarPanel({
       >
         <NavIcon name={item.icon} />
         <span className="nav-label">{label}</span>
-        {item.badge && (
-          <span className="nav-badge" title={!collapsed ? t(item.badge.titleKey) : undefined}>
-            <span className="nav-badge-dot" aria-hidden="true" />
-            {item.badge.text}
-          </span>
-        )}
       </Link>
     );
   };
@@ -391,22 +332,7 @@ export function SidebarPanel({
             {NAV_PRIMARY.map((item) => renderItem(item, false))}
           </nav>
           <nav aria-label={t('nav.secondaryTitle')} className="nav-secondary">
-            <p className="nav-secondary-title">{t('nav.secondaryTitle')}</p>
-            {NAV_SECONDARY_GROUPS.map((group, index) => {
-              const headingId = `sidebar-group-${index}`;
-              return (
-                <div
-                  className="nav-group"
-                  role="group"
-                  aria-labelledby={headingId}
-                  key={group.headingKey}
-                >
-                  <p className="nav-group-title" id={headingId}>{t(group.headingKey)}</p>
-                  {group.items.map((item) => renderItem(item, true))}
-                </div>
-              );
-            })}
-            <p className="nav-secondary-note">{t('nav.secondaryNote')}</p>
+            {NAV_SECONDARY.map((item) => renderItem(item, true))}
           </nav>
           <span className="sidebar-active-indicator" ref={indicatorRef} aria-hidden="true" />
         </div>

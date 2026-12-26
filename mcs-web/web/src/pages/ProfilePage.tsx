@@ -186,8 +186,8 @@ const TEXT = {
   mHash: { zh: 'M 哈希（只读）', en: 'M hash (read-only)' },
   versionRuntime: { zh: '本体版本 / 运行时', en: 'Ontology version / runtime' },
   writeBoundary: {
-    zh: '学习、作答、笔记与辅导反馈只写入外部模型 E，不改变公共本体。',
-    en: 'Study, answers, notes and tutoring feedback are written only to the external model E; the public ontology is untouched.',
+    zh: '学习、作答与笔记只写入外部模型 E，不改变公共本体。',
+    en: 'Study, answers and notes are written only to the external model E; the public ontology is untouched.',
   },
   advancedSummary: { zh: '导入、导出与恢复（高级）', en: 'Import, export and restore (advanced)' },
   exportProfile: { zh: '导出当前档案 JSON', en: 'Export current profile as JSON' },

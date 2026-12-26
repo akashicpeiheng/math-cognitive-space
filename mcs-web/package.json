@@ -16,7 +16,7 @@
     "i18n:todo": "node scripts/i18n-parity.mjs --locale en --todo",
     "i18n:inventory": "node scripts/i18n-inventory.mjs",
     "test": "node tests/run-all.mjs",
-    "test:core": "node --test tests/core.test.mjs tests/planner.test.mjs tests/localization.test.mjs tests/tutor.test.mjs",
+    "test:core": "node --test tests/core.test.mjs tests/planner.test.mjs tests/localization.test.mjs tests/context-budget.test.mjs tests/retired-tutoring.test.mjs",
     "test:api": "node tests/api.test.mjs",
     "test:lean": "node --test --test-concurrency=1 tests/lean.test.mjs tests/lean-live.test.mjs",
     "lean:status": "node scripts/lean.mjs status",
@@ -51,8 +51,7 @@
     "react-router-dom": "^7.13.0",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0",
-    "ws": "^8.18.3"
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -10,21 +10,24 @@ import type { ObjectScale } from '../../../shared/content-documents.mjs';
 import { noteTask, singleTask, type NoteType } from './writing.ts';
 
 export type Pair = { zh: string; en: string };
+export type ChapterGuidance = { directives: string[]; note: string };
 type Category = 'writing' | 'understanding' | 'materials' | 'formal' | 'research';
 export type Draft = {
   typeId: string;
   depth: WritingDepth;
+  invention: boolean;
   section: string;
   scale: ObjectScale;
   values: Record<string, string>;
   selections: Record<string, string[]>;
+  guidance: Record<string, Record<string, ChapterGuidance>>;
   split: boolean;
   batch: number;
   round: number;
 };
 export const initialDraft: Draft = {
-  typeId: 'definition', depth: 'core', section: WRITING_SECTIONS[0].id, scale: 'atom', values: {},
-  selections: {}, split: false, batch: 3, round: 0,
+  typeId: 'definition', depth: 'core', invention: false, section: WRITING_SECTIONS[0].id, scale: 'atom', values: {},
+  selections: {}, guidance: {}, split: false, batch: 3, round: 0,
 };
 export type Field = { key: string; label: Pair; hint: Pair; multiline?: boolean };
 export type Entry = {
@@ -253,6 +256,6 @@ export function searchTasks(query: string): Choice[] {
   return [
     ...direct.filter(exact), ...direct.filter(item => !exact(item)),
     ...tasks.filter(item => matches(item.label) || matches(item.entry.description) || matches(item.group)
-      || (item.entry.researchMode && matches(pair('前沿研究 研究包 研究提示词', 'frontier research research package research prompts')))),
+      || (item.entry.researchMode && matches(pair('新的创造 前沿研究 研究包 研究提示词', 'new creations frontier research research package research prompts')))),
   ];
 }

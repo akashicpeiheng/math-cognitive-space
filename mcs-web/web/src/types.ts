@@ -426,44 +426,6 @@ export interface CoverageEntry {
   boundary: string;
 }
 
-export interface TutorBridgeStatus {
-  url: string;
-  reachable: boolean;
-  protocol_version: string | null;
-  deeptutor_ready: boolean;
-  note: string;
-}
-
-export interface TutorStatus {
-  available: boolean;
-  enabled?: boolean;
-  adapter?: string;
-  frontend_url?: string;
-  backend_url?: string;
-  authenticated?: boolean;
-  auth_required?: boolean;
-  liveVerified: boolean;
-  completed_turns?: number;
-  since?: string;
-  note: string;
-  /**
-   * 上游版本快照（TODO A4-26）：服务端运行期只读本机检出。
-   * 读不到时 `available: false`，界面据此显示「手工核对，可能滞后」，不假装实时探测。
-   */
-  upstream?: {
-    available: boolean;
-    version: string | null;
-    label: string | null;
-    source: string | null;
-    sourceKind: 'runtime-read' | 'unavailable';
-    fileModifiedAt: string | null;
-    readAt: string;
-    note: string;
-  };
-  /** 桥接（mcs-bridge, 3783）的状态：两套集成同时披露，避免混用结论。 */
-  bridge?: TutorBridgeStatus;
-}
-
 export interface HealthView {
   ok: boolean;
   service: string;
@@ -471,6 +433,5 @@ export interface HealthView {
   version: string;
   ontology: { version: string; contentHash: string; counts: Record<string, unknown> };
   db: { profiles: number; events: number; notes: number; file: string; schemaVersion: string };
-  tutor: TutorStatus;
   runtime: { node: string; platform: string; pid: number; uptime: number };
 }

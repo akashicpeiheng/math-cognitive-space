@@ -94,16 +94,6 @@ export function loadConfig() {
     },
     // 会话、OAuth 中间态与对象归属表；与学习者 E 库分开存。
     authFile: resolve(MCS_WEB_ROOT, 'runtime', 'auth.sqlite3'),
-    tutor: {
-      enabled: true,
-      adapter: 'deeptutor-1.5',
-      baseUrl: 'http://127.0.0.1:8001',
-      frontendUrl: 'http://localhost:3782',
-      authTokenEnv: 'DEEPTUTOR_AUTH_TOKEN',
-      timeoutMs: 180000,
-      healthTimeoutMs: 2500,
-      liveVerified: false,
-    },
   };
   const merged = deepMerge(base, local);
   if (process.env.MCS_WEB_HOST) merged.host = process.env.MCS_WEB_HOST;
@@ -141,10 +131,6 @@ export function loadConfig() {
   }
   if (process.env.MCS_WEB_AUTH_EMAIL_ENABLED === '0') merged.auth = { ...merged.auth, emailEnabled: false };
   if (process.env.MCS_WEB_AUTH_FILE) merged.authFile = resolve(process.env.MCS_WEB_AUTH_FILE);
-  if (process.env.MCS_WEB_TUTOR_LIVE_VERIFIED === '1') merged.tutor.liveVerified = true;
-  if (process.env.MCS_WEB_TUTOR_ENABLED === '0') merged.tutor.enabled = false;
-  if (process.env.MCS_WEB_TUTOR_ENABLED === '1') merged.tutor.enabled = true;
-  if (process.env.MCS_WEB_TUTOR_BASE_URL) merged.tutor.baseUrl = process.env.MCS_WEB_TUTOR_BASE_URL;
   for (const key of ['dataDir', 'dbFile', 'authoringDbFile', 'extensionsDir', 'staticDir', 'backupDir', 'repoRoot', 'authFile']) {
     if (merged[key] && !/^[A-Za-z]:[\\/]|^\//.test(merged[key])) merged[key] = resolve(MCS_WEB_ROOT, merged[key]);
   }

@@ -1,6 +1,11 @@
 import {useExplore} from '../explore/useExplore'
 import {Controls} from '../explore/Controls'
 import {AtlasLayer,overviewDots,shelves} from '../explore/AtlasLayer'
+import {FieldGraph, fieldFrame, type MapGraph, type GuidePick} from '../explore/FieldGraph'
+import {FieldGuide} from '../explore/FieldGuide'
+import {branchGraph, hasBranchGraph} from '../explore/fieldGraphModel'
+import {fieldOverview} from '../explore/fieldOverviews'
+import '../explore/fieldGraph.css'
 import {Icon} from '../explore/Icon'
 import {group} from '../explore/model'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -13,7 +18,7 @@ import { atlasFieldAffinity } from '../../../shared/mcs-atlas-affinity.mjs';
 import type { AtlasAffinityLevel } from '../../../shared/mcs-atlas-affinity.mjs';
 import { frameworkFor, frameworkRows, frameworkSearch, frameworkFilterIds, frameworkCode as findFrameworkRow, objectStructure } from '../../../shared/mcs-framework.mjs';
 import { useI18n } from '../i18n';
-import { BREAKPOINT } from '../breakpoints';
+import { BREAKPOINT, TOUCH_TARGET_PX } from '../breakpoints';
 import { useAtlasCameraMotion, useAtlasLayout, useAtlasReducedMotion } from '../useAtlasMotion';
 import { MCS_RELATIONS, MCS_SCALES } from '../mcs-ui';
 import { McsFrameworkPanel } from './McsFrameworkPanel';
@@ -27,6 +32,7 @@ type Point = { x: number; y: number };
 type Camera = Point & { scale: number };
 type Size = { width: number; height: number };
 const STORAGE = 'mcs-math-atlas-v1';
+const FIELD_GRAPH_ZOOM = 1.85;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const CORE_IDS = ['analysis', 'algebra', 'geometry', 'topology', 'number-theory', 'discrete', 'probability-statistics', 'foundations-computation'].map(id => `atlas:${id}`);
 const AFFINITY_LABELS: Record<AtlasAffinityLevel, { zh: string; en: string }> = {
@@ -122,6 +128,8 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   }
   const [selected, setSelected] = useState<string | null>(panel?.selected ?? null);
   const [crossingId, setCrossingId] = useState<string | null>(panel?.crossing ?? null);
+  const [guidePick, setGuidePick] = useState<GuidePick | null>(null);
+  const guideTrigger = useRef<HTMLElement | SVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [notice, setNotice] = useState('');
@@ -193,18 +201,24 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const zoom = useCallback((factor: number, point: Point) => {
     zoomBy(factor, point, { width: portrait ? 1000 : 1600, height: portrait ? 1600 : 1000 });
   }, [zoomBy, portrait]);
-  const fly = useCallback((node: AtlasNode, options: { preserveFilter?: boolean } = {}) => {
+  const fly = useCallback((node: AtlasNode, options: { preserveFilter?: boolean, overview?: boolean } = {}) => {
     if (!options.preserveFilter) {
       setActiveFrameworkCode(null);
       live.current.framework = null;
     }
-    remember();showBranch('')
+    remember();showBranch('');setGuidePick(null)
     if(node.objectId&&!node.children.length)xpl.open(node.objectId)
     else xpl.close()
     setSelected(node.id); setCrossingId(node.crossingId ?? null); setQuery('');
     svg.current?.focus({ preventScroll: true });
-    const target = atlasFitCamera(node, live.current.size, node === atlas.root || (portrait && node.depth===1) ? 24 : 48);
-    flyTo(target);
+    const viewport = live.current.size;
+    const target = atlasFitCamera(node, viewport, node === atlas.root || (portrait && node.depth===1) ? 24 : 48);
+    // From a branch, Parent should lead to the field graph. Ordinary field
+    // navigation still starts at its short introduction.
+    if (options.overview && node.depth === 1) {
+      const scale = Math.max(target.scale, atlasFitCamera(atlas.root, viewport, 24).scale * 2.25);
+      flyTo({scale, x:viewport.width/2 - (node.x + node.w/2)*scale, y:viewport.height/2 - (node.y + node.h/2)*scale});
+    } else flyTo(target);
   }, [atlas, flyTo,xpl.db,xpl.s,portrait]);
   // 从应用数学索引点进来的 `?branch=`：等画布有尺寸后一次性定位到叶子分支。
   const openedBranch = useRef<string | null>(window.history.state?.usr?.mcsAtlas ? initialBranch : null);
@@ -212,9 +226,16 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     if (!initialBranch || size.width < 20 || openedBranch.current === initialBranch) return;
     const node = atlas.byId[initialBranch];
     if (!node) return;
+    // With no saved layout a branch deep link starts in its own discipline.
+    // A shared or restored view keeps its explicitly chosen central field.
+    if (!initial && node.parentId && hasBranchGraph(node.id) && node.parentId !== coreId) {
+      setCoreId(node.parentId);
+      live.current.coreId = node.parentId;
+      return;
+    }
     openedBranch.current = initialBranch;
     fly(node);
-  }, [initialBranch, size.width, atlas, fly]);
+  }, [initialBranch, initial, coreId, size.width, atlas, fly]);
   const toggleFramework = useCallback((code: string) => {
     const next = activeFrameworkCode === code ? null : code;
     setActiveFrameworkCode(next);
@@ -319,14 +340,16 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   };
   const homeScale = size.width ? atlasFitCamera(atlas.root, size, 24).scale : 1;
   const isOverview = camera.scale / homeScale <= 1.15;
-  const envelope = (node: AtlasNode) => reduced ? node : ({ ...node, ...(boxes[node.id] ?? node) });
+  const envelope = (node: AtlasNode) => ({ ...node, ...(!reduced && boxes[node.id]) });
   const core = envelope(atlas.byId[coreId]);
-  // Show the introduction at field level, then make room for deeper branches.
-  // The card is sized in screen pixels and travels with the field centre.
+  // The field overview is available before the public reading index. Only
+  // previews of individual entries and explicit filters depend on that index.
   const coreZoom = size.width ? camera.scale / homeScale : 0;
   const introWidth = portrait ? Math.min(170, size.width * .46) : Math.min(320, Math.max(250, core.w * camera.scale * .22));
   const introHeight = portrait ? 80 : 116;
-  const coreIntroVisible = Boolean(core.description) && coreZoom >= 1.25 && coreZoom < 1.9
+  const onlyMatches = xpl.result.active && xpl.s.mode === 'only';
+  const filtered = onlyMatches || Boolean(frameworkFilter);
+  const coreIntroVisible = Boolean(core.description) && coreZoom >= 1.25 && (coreZoom < FIELD_GRAPH_ZOOM || (filtered && !xpl.response.data))
     && core.w * camera.scale >= introWidth * 1.1 && core.h * camera.scale >= introHeight * 1.1;
   const coreIntro = coreIntroVisible ? (() => {
     return { x: (core.x + core.w / 2) * camera.scale + camera.x - introWidth / 2, y: (core.y + core.h / 2) * camera.scale + camera.y - introHeight / 2, width: introWidth, height: introHeight };
@@ -335,7 +358,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const crossingAffinity = crossing ? atlasFieldAffinity(...crossing.domains) : null;
   const crossings = MCS_CROSS_FIELDS.filter(item => item.domains.includes(coreId));
   const worldCenter = { x: (size.width / 2 - camera.x) / camera.scale, y: (size.height / 2 - camera.y) / camera.scale };
-  const focused = atlas.nodes.filter(n => n.x <= worldCenter.x && n.x + n.w >= worldCenter.x && n.y <= worldCenter.y && n.y + n.h >= worldCenter.y && (n.w * camera.scale >= size.width * .65 || n.h * camera.scale >= size.height * .65)).sort((a, b) => b.depth - a.depth)[0] ?? atlas.root;
+  // Neighbouring fields intentionally overlap. A link centred on a branch
+  // should beat a same-depth crossing whose outer edge covers that point.
+  const distanceToCenter = (n: AtlasNode) =>
+    ((worldCenter.x - n.x) / n.w - .5) ** 2 + ((worldCenter.y - n.y) / n.h - .5) ** 2;
+  const focused = atlas.nodes.filter(n =>
+    n.x <= worldCenter.x && n.x + n.w >= worldCenter.x && n.y <= worldCenter.y && n.y + n.h >= worldCenter.y
+    && (n.w * camera.scale >= size.width * .65 || n.h * camera.scale >= size.height * .65))
+    .sort((a, b) => b.depth - a.depth || distanceToCenter(a) - distanceToCenter(b))[0] ?? atlas.root;
   /*
    * 关系星座的作用域不是 `focused`：在 33× 深度时，专题盒未必占满 65% 视口，
    * 但用户已经看到专题内的对象标签。这里取「包含视点中心、对象子节点齐全、
@@ -399,6 +429,58 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   }, [search, atlas, frameworkNodeCodes]);
   const branchLayer=readingBranch||((focused.depth===2&&!focused.children.length&&branches.has(focused.id))?focused.id:'')
   const showReadings=Boolean(branchLayer&&atlas.byId[branchLayer]&&atlas.byId[branchLayer].w*camera.scale>size.width*.45)
+  // A branch can replace its single repeated title, never the field above it
+  // or a visible collection of subtopics below it.
+  const fieldInView = (focused.depth === 1 || (focused.depth === 2 && focused.children.length === 1
+    && hasBranchGraph(focused.id) && branches.has(focused.id)))
+    && Math.abs(worldCenter.x - focused.x - focused.w / 2) * camera.scale <= size.width / 2
+    && Math.abs(worldCenter.y - focused.y - focused.h / 2) * camera.scale <= size.height / 2;
+  // The formal subtree may already pass the pixel-size check on wide screens,
+  // before the camera has entered it or its relation layer is visible.
+  const atBranchTitle = focused.depth === 2 && objectScope === focused.children[0]
+    && !(relationAlpha && (relationEdges.length || constellation));
+  const graphField = fieldInView && coreZoom >= FIELD_GRAPH_ZOOM && !showReadings
+    && (!objectScope || atBranchTitle) && ((focused.depth === 1 && !filtered) || xpl.response.data) ? focused : null;
+  const compactGraph = size.width <= BREAKPOINT.tablet || size.height < 500;
+  const graph = useMemo<MapGraph | null>(() => {
+    if (!graphField) return null;
+    const {id, depth} = graphField;
+    const pool = depth === 1 ? (onlyMatches ? xpl.result.areas : areas) : (onlyMatches ? xpl.result.branches : branches);
+    const items = pool.get(id) ?? [];
+    const matches = frameworkFilter ? items.filter(n => frameworkFilter.has(n.branch)) : items;
+    if (filtered && !matches.length) return {scope:'filtered', nodes:[], edges:[]};
+    if (depth === 1) {
+      const allowed = filtered ? new Set(matches.flatMap(n => [n.id, n.branch])) : undefined;
+      const guide = fieldOverview(id, compactGraph, allowed);
+      return guide ? {scope:'overview', ...guide} : null;
+    }
+    return {scope:filtered ? 'filtered' : 'branch', ...branchGraph(id, matches, xpl.db.relations, compactGraph ? 5 : 7)};
+  }, [graphField, areas, branches, xpl.db, xpl.result, compactGraph, onlyMatches, frameworkFilter, filtered]);
+  const frame = graphField && graph ? fieldFrame(envelope(graphField), camera, size, compactGraph, graph.nodes.length > 5) : null;
+  const branchView = Boolean(frame && graphField?.depth === 2);
+  useEffect(() => {
+    setGuidePick(null);
+  }, [graphField?.id, graph?.scope, compactGraph]);
+  useEffect(() => {
+    if (xpl.s.reader || xpl.s.panel || frameworkOpen || crossingId) setGuidePick(null);
+  }, [xpl.s.reader, xpl.s.panel, frameworkOpen, crossingId]);
+  const currentGuide = graph?.scope === 'overview' && guidePick
+    && ('key' in guidePick ? graph.nodes.includes(guidePick) : graph.edges.includes(guidePick));
+  const closeGuide = useCallback(() => {
+    setGuidePick(null);
+    guideTrigger.current?.focus({preventScroll:true});
+  }, []);
+  const openGraphEntry = (id: string, relationId?: string) => {
+    setGuidePick(null);
+    setCrossingId(null);
+    setSelected(objectNodeById.get(id)?.id ?? null);
+    xpl.open(id, relationId ? 'relations' : 'body', 0, {relationId});
+  };
+  const openGuideExample = (id: string) => {
+    if (xpl.db.byId.has(id)) openGraphEntry(id);
+    else if (atlas.byId[id]) fly(atlas.byId[id]);
+    else { setGuidePick(null); setSelected(null); xpl.close(); setCrossingId(id); }
+  };
   function jump(box:{x:number,y:number,w:number,h:number}){
     remember()
     const scale=Math.min(2048,Math.max(size.width*.85/box.w,size.height*.72/box.h))
@@ -473,7 +555,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
   const occupied = [...rootLabels].filter(([id, label]) => label.visible && (isOverview || id === coreId)).map(([, { x, y, w, h }]) => ({ x, y, w, h }));
   if (coreIntro) occupied.push({ x: coreIntro.x, y: coreIntro.y, w: coreIntro.width, h: coreIntro.height });
   const navLabels = occupied.map(label => ({ ...label }));
-  navLabels.push({ x: 6, y: 6, w: portrait ? 190 : 300, h: portrait ? 48 : 44 });
+  navLabels.push({ x: 6, y: 6, w: portrait ? 190 : 300, h: frame && portrait && locale === 'en' ? 100 : portrait ? 48 : 44 });
+  if (frame) {
+    navLabels.push(...frame.bounds);
+    const toolsWidth = portrait ? 308 : 440;
+    const toolsHeight = portrait ? 50 : 68;
+    navLabels.push({x:(size.width-toolsWidth)/2, y:size.height-toolsHeight, w:toolsWidth, h:toolsHeight});
+    navLabels.push({x:size.width-(portrait ? 235 : locale === 'en' ? 535 : 415), y:0, w:535, h:compactGraph && !portrait ? 80 : 66});
+  }
   const reservedLabels = navLabels.map(label => ({ ...label }));
   const crossingLabels = crossings.map(item => {
     const other = envelope(atlas.byId[item.domains.find(id => id !== coreId)!]);
@@ -496,8 +585,14 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     occupied.push(position ?? marker);
     return { item, compact: !position, ...(position ?? marker) };
   });
+  const branchPriority = (node: AtlasNode) => {
+    if (!frame) return Number(Boolean(node.neighbourId));
+    if (branches.has(node.id)) return 2;
+    return node.neighbourId ? 0 : 1;
+  };
   const draw = (node: AtlasNode, layer: 'terrain' | 'labels', inherited = 1, opening = 1): React.ReactNode => {
     const box = envelope(node);
+    if (graphField && layer === 'labels' && node.depth === 2 && node.parentId !== graphField.id) return null;
     if (node.neighbourId && node.parentId) {
       const parent = envelope(atlas.byId[node.parentId]);
       const progress = clamp(opening, 0, 1), outward = .68 + .32 * progress * progress * (3 - 2 * progress);
@@ -508,7 +603,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const x = box.x * camera.scale + camera.x, y = box.y * camera.scale + camera.y;
     const w = box.w * camera.scale, h = box.h * camera.scale;
     if (x + w < 0 || y + h < 0 || x > size.width || y > size.height || w < 2 || h < 2) return null;
-    const reveal = revealOf(node, box);
+    const reveal = frame && node.depth === 2 ? 0 : revealOf(node, box);
     const framework = nodeFramework.get(node.id);
     const frameworkCodes = framework?.msc ?? [];
     const frameworkDimmed = Boolean(frameworkFilter && !frameworkFilter.has(node.id));
@@ -543,12 +638,21 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const rootLabel = rootLabels.get(node.id);
     // On a small field overview the crossings carry the orientation. Ordinary
     // branches keep touchable landmarks; their names unfold with further zoom.
-    const branchLabelAlpha = portrait && node.depth === 2 && !node.neighbourId ? clamp((camera.scale / homeScale - 1.45) / .25, 0, 1) : 1;
+    let branchLabelAlpha = portrait && node.depth === 2 && !node.neighbourId ? clamp((camera.scale / homeScale - 1.45) / .25, 0, 1) : 1;
     // Leave enough lateral space for a branch beside the introduction on a
     // narrow phone; otherwise the normal 96px minimum can make avoidance impossible.
     const branchWidthMax = coreIntro && portrait ? clamp((size.width - coreIntro.width) / 2 - 8, 72, 140) : 140;
-    const baseWidth = rootLabel?.w ?? (portrait && node.depth === 2 ? clamp(w, Math.min(96, branchWidthMax), branchWidthMax) : clamp(w * .76, 100, portrait ? 160 : 230));
-    const baseHeight = rootLabel?.h ?? (portrait && node.depth === 2 ? node.neighbourId ? 68 : 60 : 88);
+    const besideGraph = frame && node.depth === 2;
+    const smallBranch = besideGraph && compactGraph;
+    const fontSize = besideGraph ? (smallBranch ? 12 : locale === 'en' || node.neighbourId ? 16 : 19)
+      : context ? (portrait ? 10 : 14)
+      : broad ? (isCore ? portrait ? 23 : 42 : portrait ? 12 : 20)
+      : clamp(Math.min(w / 9, h / 6), 12, 24);
+    const baseWidth = besideGraph
+      ? smallBranch ? clamp(title.length * 13 + 12, locale === 'zh' ? 67 : 78, size.height < 380 && size.width <= BREAKPOINT.phone ? 94 : 118) : clamp(title.length * (locale === 'en' ? 10 : 20) + 24, 108, 205)
+      : rootLabel?.w ?? (portrait && node.depth === 2 ? clamp(w, Math.min(96, branchWidthMax), branchWidthMax) : clamp(w * .76, 100, portrait ? 160 : 230));
+    const baseHeight = besideGraph ? smallBranch ? 60 : locale === 'zh' ? 76 : 90
+      : rootLabel?.h ?? (portrait && node.depth === 2 ? node.neighbourId ? 68 : 60 : 88);
     const codeLabel = showCodes && frameworkCodes.length
       ? node.depth === 1
         ? `MSC ×${frameworkCodes.length}`
@@ -557,7 +661,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
     const codeShown = Boolean(codeLabel) && (Boolean(rootLabel) || (!portrait && node.depth === 2 && baseWidth >= 120));
     const fullWidth = baseWidth + (codeShown && !rootLabel ? 16 : 0);
     const fullHeight = baseHeight + (codeShown && !rootLabel ? 14 : 0);
-    const labelWidth = 32 + (fullWidth - 32) * branchLabelAlpha, labelHeight = 32 + (fullHeight - 32) * branchLabelAlpha;
+    let labelWidth = 32 + (fullWidth - 32) * branchLabelAlpha, labelHeight = 32 + (fullHeight - 32) * branchLabelAlpha;
     let labelX = rootLabel?.x ?? cx - labelWidth / 2, labelY = rootLabel?.y ?? cy - labelHeight / 2;
     if (layer === 'labels' && node.depth === 2 && titleOpacity > .1) {
       const parent = node.parentId ? envelope(atlas.byId[node.parentId]) : null;
@@ -588,6 +692,30 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
           .sort((a, b) => navLabels.filter(other => !separated(a, other)).length - navLabels.filter(other => !separated(b, other)).length
             || (a.x - labelX) ** 2 + (a.y - labelY) ** 2 - (b.x - labelX) ** 2 - (b.y - labelY) ** 2)[0];
       }
+      if (!label && frame && !node.neighbourId) {
+        // Search along the diagram's edges as well, especially in landscape.
+        const center = frame.points[0];
+        const free = [-1, 1].flatMap(side => LABEL_OFFSETS.slice(0, 60).flatMap(({dx, dy}) => [{
+          x: clamp(labelX + dx * 3, 4, size.width - labelWidth - 4),
+          y: center.y + side * (frame.ry + 59 + labelHeight / 2) - labelHeight / 2 + dy * 2,
+          w: labelWidth, h: labelHeight,
+        }, {
+          x: clamp(center.x + side * (frame.bounds[0].w / 2 + 8 + labelWidth / 2) - labelWidth / 2 + dx, 4, size.width - labelWidth - 4),
+          y: center.y - labelHeight / 2 + dy * 2,
+          w: labelWidth, h: labelHeight,
+        }])).filter(a => inBounds(a) && navLabels.every(b => separated(a, b)));
+        const distance = (p: Point) => Math.hypot(p.x - labelX, p.y - labelY);
+        label = free.sort((a,b) => distance(a) - distance(b))[0];
+      }
+      if (!label && frame) {
+        // A landmark can still open the branch if the full name won't fit.
+        const target = TOUCH_TARGET_PX;
+        label = LABEL_OFFSETS.map(({ dx, dy }) => ({ x: cx - target / 2 + dx, y: cy - target / 2 + dy, w: target, h: target }))
+          .find(a => inBounds(a) && keepsDirection(a) && navLabels.every(b => separated(a, b)));
+        if (!label) return null;
+        labelWidth = labelHeight = target;
+        branchLabelAlpha = 0;
+      }
       if (label) { labelX = label.x; labelY = label.y; }
       navLabels.push({ x: labelX, y: labelY, w: labelWidth, h: labelHeight });
     }
@@ -611,11 +739,11 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         <path className="mcs-atlas-region" d={atlasRegionPath(shape)} fill={`url(#${gradientIds.get(node.id)})`} opacity={node.depth === 1 ? 1 - reveal * .48 : .8} />
         {node.depth > 1 && node.children.length > 0 ? <path className="mcs-atlas-contour" d={atlasRegionPath(shape, .68)} opacity={.1 + reveal * .08} /> : null}
       </> : <>
-        {reveal > .01 && w > 140 && !hideConstellationParent && !(coreIntro && node.id === coreId) ? <text className="mcs-atlas-region-name" textAnchor="middle" x={cx} y={y + h * .1} opacity={reveal}>{title}</text> : null}
+        {reveal > .01 && w > 140 && !frame && !hideConstellationParent && !(coreIntro && node.id === coreId) ? <text className="mcs-atlas-region-name" textAnchor="middle" x={cx} y={y + h * .1} opacity={reveal}>{title}</text> : null}
         {broad&&overviewDots(items,xpl,cx,cy,w,h,node.color!)}
         {xpl.result.active&&hasMatch&&items.length>0&&xpl.s.mode==='heat'&&<circle cx={cx} cy={cy} r={Math.min(w,h)*.32} opacity={.12+.45*Math.sqrt(matches/items.length)} fill="var(--accent)" pointerEvents="none"/>}
         {!hidden && titleOpacity > .01 && w > (broad ? 25 : 32) && h > 28 ? <g className="mcs-atlas-label-offset" style={{ transform: `translate(${labelX - (cx - labelWidth / 2)}px, ${labelY - (cy - labelHeight / 2)}px)` }}><foreignObject x={cx - labelWidth / 2} y={cy - labelHeight / 2} width={labelWidth} height={labelHeight} opacity={titleOpacity} pointerEvents="none">
-          <button type="button" {...node.objectId?xpl.events(node.objectId):{}} data-match={xpl.result.active?hasMatch:undefined} tabIndex={interactive ? 0 : -1} aria-label={codeShown ? `${title} · ${codeLabel}` : title} title={broad && !isCore ? `${pick({ zh: `以${title}为核心`, en: `Center on ${title}` })} · ${affinityTitle}${affinityCrossing ? ` · ${pick(affinityCrossing.title)}` : ''}${codeShown ? ` · ${codeLabel}` : ''}` : `${title}${codeShown ? ` · ${codeLabel}` : ''}`} className={`mcs-atlas-place${broad ? isCore ? ' is-core' : ' is-peripheral' : ''}${node.depth === 2 ? ' is-branch' : ''}${node.objectId ? ' is-object' : ''}${inConstellation ? ' is-constellation-member' : ''}${outsideConstellation ? ' is-outside-constellation' : ''}${isConstellationCore ? ' is-constellation-core' : ''}${chosen?.id === node.id ? ' is-selected' : ''}`} style={{ pointerEvents: interactive ? 'auto' : 'none', fontSize: context ? portrait ? 10 : 14 : broad ? isCore ? portrait ? 23 : 42 : portrait ? 12 : 20 : clamp(Math.min(w / 9, h / 6), 12, 24) }} onClick={event => { if (event.detail === 0 || !moved.current) { if(xpl.suppress.current>Date.now())return
+          <button type="button" {...node.objectId?xpl.events(node.objectId):{}} data-match={xpl.result.active?hasMatch:undefined} tabIndex={interactive ? 0 : -1} aria-label={codeShown ? `${title} · ${codeLabel}` : title} title={broad && !isCore ? `${pick({ zh: `以${title}为核心`, en: `Center on ${title}` })} · ${affinityTitle}${affinityCrossing ? ` · ${pick(affinityCrossing.title)}` : ''}${codeShown ? ` · ${codeLabel}` : ''}` : `${title}${codeShown ? ` · ${codeLabel}` : ''}`} className={`mcs-atlas-place${broad ? isCore ? ' is-core' : ' is-peripheral' : ''}${node.depth === 2 ? ' is-branch' : ''}${node.objectId ? ' is-object' : ''}${inConstellation ? ' is-constellation-member' : ''}${outsideConstellation ? ' is-outside-constellation' : ''}${isConstellationCore ? ' is-constellation-core' : ''}${chosen?.id === node.id ? ' is-selected' : ''}`} style={{ pointerEvents: interactive ? 'auto' : 'none', fontSize }} onClick={event => { if (event.detail === 0 || !moved.current) { if(xpl.suppress.current>Date.now())return
             if(node.objectId&&(event.ctrlKey||event.metaKey)){xpl.multi(node.objectId);return}
             if (broad && !isCore && CORE_IDS.includes(node.id)) chooseCore(node.id);
             else if(node.objectId&&!node.children.length){setSelected(node.id);xpl.open(node.objectId)}
@@ -627,12 +755,12 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
             {items.length>0&&branchLabelAlpha>.5&&!node.neighbourId&&<span className="x-density">{xpl.result.active?matches+' / ':''}{items.length} {xpl.t('项','items')}</span>}
             {!items.length&&node.depth===2&&!node.neighbourId&&!node.objectId&&!node.children.length&&!broad&&!context&&branchLabelAlpha>.5&&xpl.db.entries.length>0&&<span className="x-density is-empty">{xpl.t('尚未收录','Not yet covered')}</span>}
             {broad && isCore ? <span className="mcs-atlas-place-hint">{pick({ zh: '由此深入', en: 'Explore from here' })}</span> : !broad && node.objectId && branchLabelAlpha > .5 && !inConstellation ? <span className="mcs-atlas-place-hint">{pick({ zh: '已收录对象', en: 'Library object' })}</span> : null}
-            {node.neighbourId ? <span className="mcs-atlas-place-hint mcs-atlas-neighbour-hint">→ {pick(atlas.byId[node.neighbourId].title)}</span> : null}
+            {node.neighbourId && branchLabelAlpha > .01 ? <span className="mcs-atlas-place-hint mcs-atlas-neighbour-hint">→ {pick(atlas.byId[node.neighbourId].title)}</span> : null}
           </button>
       </foreignObject></g> : null}
       </>}
       {reveal > .01 ? (layer === 'labels'
-        ? [...node.children].sort((a, b) => Number(b.objectId === constellation?.core && node.id === objectScope?.id) - Number(a.objectId === constellation?.core && node.id === objectScope?.id) || Number(Boolean(b.neighbourId)) - Number(Boolean(a.neighbourId)))
+        ? [...node.children].sort((a, b) => Number(b.objectId === constellation?.core && node.id === objectScope?.id) - Number(a.objectId === constellation?.core && node.id === objectScope?.id) || branchPriority(b) - branchPriority(a))
         : node.children).map(child => draw(child, layer, inherited * reveal, reveal)) : null}
     </g>;
   };
@@ -757,8 +885,18 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
             return <text className="mcs-atlas-constellation-core" data-atlas-constellation-core={constellation.core} x={x} y={y} textAnchor="middle">{pick({ zh: '核心概念', en: 'Core concept' })}</text>;
           })()}
         </g> : null}
-        {showReadings?<AtlasLayer x={xpl} layout={shelf} branch={branchLayer} camera={camera} size={size} jump={jump} moved={()=>moved.current}/>:size.width > 0 ? [...atlas.root.children].sort((a, b) => Number(b.id === coreId) - Number(a.id === coreId)).map(n => draw(n, 'labels')) : null}
-        {coreIntro ? <foreignObject data-atlas-core-intro="true" x={coreIntro.x} y={coreIntro.y} width={coreIntro.width} height={coreIntro.height} opacity={clamp((1.9 - coreZoom) / .15, 0, 1)} pointerEvents="none">
+        {showReadings?<AtlasLayer x={xpl} layout={shelf} branch={branchLayer} camera={camera} size={size} jump={jump} moved={()=>moved.current}/>:!branchView && size.width > 0 ? [...atlas.root.children].sort((a, b) => Number(b.id === coreId) - Number(a.id === coreId)).map(n => draw(n, 'labels')) : null}
+        {graphField && frame && graph ? <FieldGraph field={graphField} frame={frame} graph={graph}
+          explorer={xpl} moved={() => moved.current}
+          activeGuide={guidePick}
+          onOpen={(entry, relationId) => openGraphEntry(entry.id, relationId)}
+          onGuide={(selection, trigger) => {
+            guideTrigger.current = trigger;
+            setSelected(null); setCrossingId(null); setFrameworkOpen(false);
+            xpl.close(); xpl.patch({panel:'', query:''}); setGuidePick(selection);
+          }}
+        /> : null}
+        {coreIntro ? <foreignObject data-atlas-core-intro="true" x={coreIntro.x} y={coreIntro.y} width={coreIntro.width} height={coreIntro.height} pointerEvents="none">
           <div className="mcs-atlas-core-intro" style={{ '--atlas-color': core.color } as CSSProperties}>
             <span className="mcs-atlas-core-intro-kicker">{pick({ zh: '核心简介', en: 'Core field' })}{showCodes && coreCodes ? ` · MSC ×${coreCodes}` : ''}</span>
             <strong>{pick(core.title)}</strong>
@@ -776,7 +914,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
       </div> : null}
       <nav className="mcs-atlas-breadcrumbs" aria-label={pick({ zh: '当前位置', en: 'Current location' })}>{path.filter((n, i) => i === 0 || pick(n.title) !== pick(path[i - 1].title)).map((n, i) => {
         const code = showCodes ? nodeFramework.get(n.id)?.msc[0]?.code : null;
-        return <span key={n.id}>{i ? <span aria-hidden="true">/</span> : null}<button type="button" onClick={() => fly(n)}>{n === atlas.root ? pick({ zh: '数学全景', en: 'All mathematics' }) : pick(n.title)}{code ? ` · ${code}` : ''}</button></span>;
+        return <span key={n.id}>{i ? <span aria-hidden="true">/</span> : null}<button type="button" onClick={() => fly(n, {overview:branchView})}>{n === atlas.root ? pick({ zh: '数学全景', en: 'All mathematics' }) : pick(n.title)}{code ? ` · ${code}` : ''}</button></span>;
       })}</nav>
       <Controls x={xpl} locate={locateEntry} share={share} closePanel={()=>setFrameworkOpen(false)}
         capture={()=>({...live.current,readingBranch})} restore={restore}
@@ -784,7 +922,15 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         extra={<McsModeSwitch mode="atlas"/>}
         readerExtra={chosen?.objectId===xpl.reader?.id?detail:null}
         searchResults={search&&results.map(({node:n,code})=><button type="button" className="x-row" key={n.id} onClick={()=>fly(n)}>{pick(n.title)}<small>{n.objectId?xpl.label('math-object'):pick(atlas.byId[n.parentId!].title)}{code?' · MSC '+code:''}</small></button>)}/>
-      {focused.depth===2&&branches.has(focused.id)&&!showReadings&&<button className="x-read-branch" onClick={()=>{showBranch(focused.id);jump(focused)}}>{xpl.t('阅读节点','Readings')} · {branches.get(focused.id)?.length}</button>}
+      {focused.depth===2&&branches.has(focused.id)&&!showReadings&&<div className="x-branch-actions">
+        {branchView && <button className="x-read-branch" data-open-subject={focused.children[0].id}
+          onClick={()=>fly(focused.children[0])}>{xpl.t('形式对象','Formal objects')}</button>}
+        <button className="x-read-branch" onClick={()=>{showBranch(focused.id);jump(focused)}}>{xpl.t('阅读节点','Readings')} · {branches.get(focused.id)?.length}</button>
+      </div>}
+      {graphField && graph?.scope==='overview' && currentGuide && !xpl.reader && !crossing &&
+        <FieldGuide field={graphField} overview={graph} selection={guidePick} explorer={xpl}
+          byId={atlas.byId} onExample={openGuideExample} onSelect={setGuidePick}
+          onClose={closeGuide}/>}
       {chosen && !chosen.objectId && chosen!==atlas.root&&!chosen.children.length&&!chosen.crossingId&&!branches.has(chosen.id)&&!xpl.reader?<aside className="mcs-atlas-detail" data-atlas-detail>{detail}</aside>:null}
       {crossing ? <aside className="mcs-atlas-detail mcs-atlas-cross-detail" aria-label={pick({ zh: '交叉学科内容', en: 'Intersection details' })}>
         <small>{crossing.domains.map(id => pick(atlas.byId[id].title)).join(' ∩ ')}</small>
@@ -794,7 +940,7 @@ export function McsAtlas({ data, onOpenObject, initialBranch = null, onOpenAppli
         <details><summary>{pick({ zh: '参考来源', en: 'Sources' })}</summary>{crossing.sources.map((url, i) => <a href={url} key={url} target="_blank" rel="noreferrer">{pick({ zh: '来源', en: 'Source' })} {i + 1} ↗</a>)}</details>
         <button type="button" className="mcs-icon-button" aria-label={pick({ zh: '关闭交叉内容', en: 'Close intersection' })} onClick={() => setCrossingId(null)}>×</button>
       </aside> : null}
-      <div className="mcs-atlas-tools"><button type="button" onClick={() => fly(atlas.root)}>{pick({ zh: '数学全景', en: 'All mathematics' })}</button><button type="button" disabled={focused === atlas.root} onClick={() => fly(atlas.byId[focused.parentId!] ?? atlas.root)}>{pick({ zh: '返回上层', en: 'Parent' })}</button><span className="mcs-atlas-tool-divider" /><button type="button" aria-label={pick({ zh: '缩小', en: 'Zoom out' })} onClick={() => zoom(1 / 1.5, { x: size.width / 2, y: size.height / 2 })}>−</button><output>{Math.round(camera.scale / homeScale * 100)}%</output><button type="button" aria-label={pick({ zh: '放大', en: 'Zoom in' })} onClick={() => zoom(1.5, { x: size.width / 2, y: size.height / 2 })}>+</button><span className="mcs-atlas-tool-divider"/>
+      <div className="mcs-atlas-tools"><button type="button" onClick={() => fly(atlas.root)}>{pick({ zh: '数学全景', en: 'All mathematics' })}</button><button type="button" disabled={focused === atlas.root} onClick={() => fly(atlas.byId[focused.parentId!] ?? atlas.root, {overview:branchView})}>{pick({ zh: '返回上层', en: 'Parent' })}</button><span className="mcs-atlas-tool-divider" /><button type="button" aria-label={pick({ zh: '缩小', en: 'Zoom out' })} onClick={() => zoom(1 / 1.5, { x: size.width / 2, y: size.height / 2 })}>−</button><output>{Math.round(camera.scale / homeScale * 100)}%</output><button type="button" aria-label={pick({ zh: '放大', en: 'Zoom in' })} onClick={() => zoom(1.5, { x: size.width / 2, y: size.height / 2 })}>+</button><span className="mcs-atlas-tool-divider"/>
         <button aria-label={xpl.t('定位','Locate')} disabled={!xpl.active} onClick={()=>locateEntry(xpl.active)}><Icon id="locate"/></button>
         <button aria-label={xpl.t('浏览后退','Back')} disabled={!trail.length} onClick={()=>{restore(trail.at(-1)!);setTrail(v=>v.slice(0,-1));xpl.close()}}><Icon id="back"/></button>
       </div>

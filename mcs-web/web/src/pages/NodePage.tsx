@@ -89,7 +89,6 @@ const TEXT = {
   version: { zh: '版本 {n}', en: 'Version {n}' },
   nodeId: { zh: '节点 ID', en: 'Node ID' },
   planWithThis: { zh: '以此为目标规划', en: 'Plan with this as the goal' },
-  learnWithTutor: { zh: '用 DeepTutor 学习', en: 'Study with DeepTutor' },
   createFromThis: { zh: '以此为基础创建', en: 'Create from this' },
   checkFormal: { zh: '检查已有形式表达', en: 'Check the existing formal statement' },
   /* —— 本页目录 —— */
@@ -603,7 +602,6 @@ function NormalNodePage() {
         </div>
         <div className="card-actions">
           <Link className="button" to={hrefFor(`/plan?goal=${encodeURIComponent(node.id)}`)}>{pick(TEXT.planWithThis)}</Link>
-          <Link className="button ghost" to={hrefFor(`/tutor?node=${encodeURIComponent(node.id)}`)}>{pick(TEXT.learnWithTutor)}</Link>
           {/*
             自动关联的两个入口。它们进的是**维护动作**：写在草稿里、不由这一页改动公共本体。
             「检查已有形式表达」对没有登记机器表达的节点同样可用——那一步会如实说明没有可检查的对象。

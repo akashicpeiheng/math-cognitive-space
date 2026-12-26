@@ -561,7 +561,7 @@ export class McsDatabase {
            * 导入走与在线写入**同一个** `normalizeEvent`，不直接信任外部 JSON：
            * 否则一份手改过的导出文件可以把任意字段塞进 E 层。
            */
-          const normalized = normalizeEvent(event, { profileId: profile.id, ontologyVersion: event?.ontologyVersion ?? bundle.ontologyVersion ?? 'unknown' });
+          const normalized = normalizeEvent(event, { importing: true, profileId: profile.id, ontologyVersion: event?.ontologyVersion ?? bundle.ontologyVersion ?? 'unknown' });
           await this.appendEvent(profile.id, { ...normalized, profileId: profile.id, baseRevision: null }, { merge: true });
         } catch (error) {
           skipped.push({ eventId: event.eventId, code: error.code ?? 'INTERNAL', message: error.message });

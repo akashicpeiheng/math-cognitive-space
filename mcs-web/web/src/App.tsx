@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { MasterModeProvider } from './master-mode';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useApi } from './api';
 import { ProfileProvider } from './state';
 import { AuthProvider } from './auth';
 import { ConnectionNotesProvider } from './connection-notes';
@@ -11,6 +12,8 @@ import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StartPage } from './pages/StartPage';
 import { GuidePage } from './pages/GuidePage';
+import { IntroPage } from './pages/IntroPage';
+import { ManualPage } from './pages/ManualPage';
 import { MethodPage } from './pages/MethodPage';
 import { MethodDetailPage } from './pages/MethodDetailPage';
 import { NodeListPage } from './pages/NodeListPage';
@@ -20,7 +23,6 @@ import { PlanPage } from './pages/PlanPage';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { AuthoringPage } from './pages/AuthoringPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { TutorPage } from './pages/TutorPage';
 import { LoginPage } from './pages/LoginPage';
 import { AuthConfirmPage } from './pages/AuthConfirmPage';
 import { CommunityRoutePage } from './pages/CommunityRoutes';
@@ -31,6 +33,7 @@ const WritingPage = lazy(() => import('./pages/WritingPage').then(module => ({ d
 const ResearchPage = lazy(() => import('./pages/ResearchPage').then(m => ({ default: m.ResearchPage })));
 const PromptsPage = lazy(() => import('./pages/PromptsPage').then(module => ({ default: module.PromptsPage })));
 const McsPage = lazy(() => import('./pages/McsPage').then(module => ({ default: module.McsPage })));
+const InventPage = lazy(() => import('./studio/InventPage'));
 const ContentLibraryPage = lazy(() => import('./pages/ContentLibraryPage').then(module => ({ default: module.ContentLibraryPage })));
 const MathObjectPage = lazy(() => import('./pages/ContentLibraryPage').then(module => ({ default: module.MathObjectPage })));
 const LearningNodePage = lazy(() => import('./pages/ContentLibraryPage').then(module => ({ default: module.LearningNodePage })));
@@ -51,18 +54,21 @@ function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="mcs" element={<McsPage />} />
+        <Route path="invent" element={<Suspense fallback={<div className="page" role="status">…</div>}><InventPage /></Suspense>} />
         <Route path="objects" element={<ContentLibraryPage />} />
         <Route path="objects/:objectId" element={<MathObjectPage />} />
         <Route path="learning-nodes/:nodeId" element={<LearningNodePage />} />
         {/* 首页只有六幕动画；学习入口在紧接着它的「开始学习」页。 */}
         <Route index element={home} />
         <Route path="start" element={<StartPage />} />
-        {/* 介绍与方法论：首页最显眼的两个入口落在这里。 */}
-        <Route path="intro" element={<GuidePage />} />
+        <Route element={<GuidePage />}>
+          <Route path="intro" element={<IntroPage />} />
+          <Route path="manual" element={<ManualPage />} />
+          <Route path="maintenance" element={<MaintenancePage />} />
+          <Route path="authoring" element={<AuthoringPage />} />
+        </Route>
         <Route path="method" element={<MethodPage />} />
         <Route path="prompts" element={<Suspense fallback={<div className="page" role="status">…</div>}><PromptsPage /></Suspense>} />
-        {/* 用户手册：面向学习者的操作说明，游客可直接阅读。 */}
-        <Route path="manual" element={<GuidePage />} />
         <Route path="contribute" element={<ContributePage />} />
         <Route path="contribute/review" element={<ContributePage />} />
         <Route path="contribute/reference/:id" element={<ContributionReference />} />
@@ -83,22 +89,11 @@ function AppRoutes() {
         <Route path="plan" element={<PlanPage />} />
         {/* 复习已并入「我的学习」的待回看标签：旧链接与书签仍然可用。 */}
         <Route path="review" element={<Navigate to="../profile?tab=review" replace />} />
-        {/* 研究台挂在 /lab；/research 保留为同一页面的别名，避免旧链接与既有书签失效。 */}
+        {/* 「新的创造」挂在 /lab；/research 保留为同一页面的别名，避免旧链接与既有书签失效。 */}
         <Route path="lab" element={<Suspense fallback={<div className="page" role="status">…</div>}><ResearchPage /></Suspense>} />
         <Route path="research" element={<Suspense fallback={<div className="page" role="status">…</div>}><ResearchPage /></Suspense>} />
-        {/*
-          网站维护：原「研究台」里的维护材料（专稿与 arXiv 清单、覆盖对照、局部化算子、
-          证据义务、合法本体条件、关系运算）。研究台提供私人数学探索、证据复核和研究资产交换。
-        */}
-        <Route path="maintenance" element={<MaintenancePage />} />
-        {/*
-          自动关联：把对象写成受限形式语言的表达，自动发现关系、审阅、入库与回滚。
-          它是**维护动作**（写 data/extensions/），入口同时挂在「网站维护」里；
-          带 ?node= 参数时从节点页的两个入口进来（以此为基础创建 / 检查已有形式表达）。
-        */}
-        <Route path="authoring" element={<AuthoringPage />} />
         <Route path="profile" element={<ProfilePage />} />
-        <Route path="tutor" element={<TutorPage />} />
+        <Route path="tutor" element={<LegacyNodeRedirect />} />
         {/*
           账号两个入口。**两个模式都注册**：本机模式下登录页要能打开并说清
           「本机模式没有在线账号」，把路由藏起来只会让 404 代替解释。
@@ -197,4 +192,14 @@ function CurrentLocaleRoutes() {
       <Route path={locale === 'en' ? '/en/*' : '/*'} element={<AppRoutes />} />
     </Routes>
   );
+}
+
+/** 兼容旧书签。只转到本站已有节点，忽略其他查询参数。 */
+function LegacyNodeRedirect() {
+  const { search } = useLocation();
+  const node = new URLSearchParams(search).get('node')?.trim();
+  const id = node && !/[\\/?#\s]/.test(node) && node !== '.' && node !== '..' ? encodeURIComponent(node) : null;
+  const detail = useApi<{ node: { id: string } }>(id ? '/ontology/nodes/' + id : null);
+  if (detail.loading) return <div className="page" role="status">…</div>;
+  return <Navigate replace to={id && detail.data?.node?.id === node ? '../nodes/' + id : '../start'} />;
 }

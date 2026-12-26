@@ -1,3 +1,4 @@
+import { BookLinks } from '../studio/Entry';
 import { Link } from 'react-router-dom';
 import { useApi } from '../api';
 import { useI18n } from '../i18n';
@@ -40,7 +41,7 @@ const INTRO_TEXT = {
     summary: SITE_INTRO_SUMMARY,
     methodButton: '学习方法论',
     readButton: '直接开始读',
-    labButton: '打开前沿研究',
+    labButton: '打开「新的创造」',
     manualButton: '用户手册',
     scaleAria: '站内规模',
     scaleLoading: '正在读取站内规模…',
@@ -64,7 +65,7 @@ const INTRO_TEXT = {
     summary: SITE_INTRO_SUMMARY_EN,
     methodButton: 'Methodology',
     readButton: 'Start reading',
-    labButton: 'Open the research lab',
+    labButton: 'Open New creations',
     manualButton: 'User manual',
     scaleAria: 'Site scale',
     scaleLoading: 'Reading the site’s scale…',
@@ -99,6 +100,7 @@ export function IntroPage() {
         <p className="eyebrow">{text.eyebrow}</p>
         <h1>{text.title}</h1>
         <p className="lede intro-summary">{text.summary}</p>
+        <BookLinks/>
         <div className="intro-hero-actions">
           <a className="button primary" href="/publications/mcs-foundations-2026-11-29.pdf">{pick({zh:'阅读完整专稿（11 月 29 日版 PDF）', en:'Read the November 29 monograph (PDF, Chinese)'})}</a>
           <a className="button" href="/publications/hlp-1934-ch01.zip" download>{pick({zh:'下载《不等式》第一章 MCS 内容包', en:'Download the Inequalities chapter I MCS content pack'})}</a>

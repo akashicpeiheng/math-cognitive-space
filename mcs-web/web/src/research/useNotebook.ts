@@ -7,7 +7,7 @@ import { activeLibrary,cacheLibrary,lastStudy,listStudies,openStudy,saveStudy,re
 
 export type Edit=(fn:(current:Study)=>Study)=>Study;
 export type Place={study:Study;library:Library};
-export interface Runtime {local:boolean;checkerSha256?:string}
+export interface Runtime {local:boolean;studio?:boolean;book?:boolean;checkerSha256?:string}
 const loopback=()=>['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 const hadChange=(w:Study,s:Study)=>w.id!==s.id||w.title!==s.title||w.runs!==s.runs||w.ledger!==s.ledger||
   w.additions!==s.additions||w.selectedQuestion!==s.selectedQuestion||w.active!==s.active;

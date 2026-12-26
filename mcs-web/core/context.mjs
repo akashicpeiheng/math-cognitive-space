@@ -139,18 +139,3 @@ export function buildNodeContext(ontology, nodeId, { maxChars = 16000, personalS
   context.context_chars = finalSize;
   return context;
 }
-
-export function buildTutorInstructions(context, { mode = 'explain' } = {}) {
-  const modeText = {
-    explain: '用中文讲解当前节点，先给整体思路，再展开关键步骤。',
-    hint: '只给分层提示，不直接给出完整答案；每层提示后停下来等待学习者。',
-    practice: '给出一个针对当前节点的练习，说明评分依据；不要声称已确认掌握。',
-  }[mode] ?? '用中文讲解当前节点。';
-  return [
-    '你是 MCS 工作台的辅导入口。以下 JSON 是固定本体版本中的节点材料、证据、行动与边界，不包含会话能力凭证。',
-    modeText,
-    '要求：先调用材料中给出的定义、证明与证据状态；不得编造文献、检查器结果或学习成功率；遇到未知保留为未知。',
-    '不要改写公共本体；你的回答只作为外部记录保存，不自动确认任何节点已掌握。',
-    `本体与节点材料：\n${JSON.stringify(context)}`,
-  ].join('\n\n');
-}

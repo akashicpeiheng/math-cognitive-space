@@ -100,7 +100,7 @@ test('anonymous cloud API uses the shared public registration and never accesses
   const forbidden = new Proxy({}, { get(_target, key) { assert.fail(`MCS view accessed personal DB: ${String(key)}`); } });
   const ontology = await testOntology();
   const handle = createApi({
-    ontology, db: forbidden, jobs: {}, tutor: {}, config: { repoRoot: REPO_ROOT },
+    ontology, db: forbidden, jobs: {}, config: { repoRoot: REPO_ROOT },
     auth: { enabled: true, identify: async () => ({ user: null }) }, cloud: {},
   });
   const server = createServer((req, res) => { void handle(req, res); });

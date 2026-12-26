@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs';
+import { runStudio, localBook } from './research-studio.mjs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
@@ -91,7 +92,7 @@ export function createResearchRunner(config) {
   return {
     bodyLimit(req) {
       requireLocal(req);
-      return 16*1024*1024;
+      return req.headers['x-mcs-studio'] === '2' ? 116*1024*1024 : 16*1024*1024;
     },
     request({action,token,state}) {
       if (typeof token!=='string' || !/^[a-f0-9]{64}$/.test(token)) throw invalid('任务凭据有误 · Invalid handle');
@@ -142,14 +143,25 @@ export function registerResearchLocal({route,config,enabled}) {
     requireLocal(req);
     let checkerSha256=null;
     try {checkerSha256=kernelFileHash(config.repoRoot);} catch { /* kernel optional */ }
-    return {local:true,checkerSha256};
+    const root=config.repoRoot&&join(config.repoRoot,'mcs-foundations');
+    const studio=Boolean(root && existsSync(join(root,'book/tools/studio.py')) && existsSync(join(root,'next/lab/review.py')));
+    const book=Boolean(root && ['MCS.pdf','MCS-practice.pdf'].every(x=>existsSync(join(root,'book/output',x))));
+    return {local:true,checkerSha256,studio,book};
   });
   if(!local) return;
+  route('GET',/^\/api\/v2\/research\/(book|practice)\.pdf$/,async ({req,res,params})=>{
+    requireLocal(req);
+    return localBook(config.repoRoot, params[0], res);
+  });
   const runner=createResearchRunner(config);
   let active=0;
-  route('POST',/^\/api\/v2\/research\/local$/,async ({req,body})=>{
+  route('POST',/^\/api\/v2\/research\/local$/,async ({req,body,res})=>{
     requireLocal(req);
     if(!body || typeof body!=='object') throw invalid('研究请求有误 · Invalid research request');
+    if(body.action==='studio') {
+      if(req.headers['x-mcs-studio'] !== '2') throw invalid('请从本机研究台打开。',403);
+      return runStudio(config.repoRoot, body.job, res);
+    }
     if(body.action==='verify'){
       if (active>=limit) throw invalid('本机复核繁忙 · Verification busy',429);
       active++;
