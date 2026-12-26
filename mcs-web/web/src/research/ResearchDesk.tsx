@@ -1,4 +1,4 @@
-import { useEffect,useMemo,useRef,useState } from 'react';
+import { lazy,Suspense,useEffect,useMemo,useRef,useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { type AlgebraInput,type GeometryInput,type Seed,MAX_BUDGET,workRemaining } from '../../../shared/research-run.mjs';
@@ -31,8 +31,10 @@ import { EvidenceBoard } from './EvidenceBoard';
 import { ResearchSources } from './ResearchSources';
 import { ExchangePanel } from './ExchangePanel';
 import './research.css';
+import type { WorkCopy } from '../studio/StudioDesk';
+const StudioDesk=lazy(()=>import('../studio/StudioDesk'));
 
-type WindowName='objects'|'definition'|'impact'|'assets'|'exchange'|'history'|'sources'|'proof'|'theory'|
+type WindowName='studio'|'objects'|'definition'|'impact'|'assets'|'exchange'|'history'|'sources'|'proof'|'theory'|
   'choose'|'create'|'backup'|'handoff'|'links'|'locate'|'interpret';
 type Notebook=ReturnType<typeof useNotebook>;
 type Engine=ReturnType<typeof useEngine>;
@@ -83,7 +85,7 @@ export function ResearchDesk(){
   const book=useNotebook(locale);
   const engine=useEngine(book);
   if(!book.place) return <section className="rr-desk">
-    <h1>{t('前沿研究台','Research lab')}</h1>
+    <h1>{t('新的创造','New creations')}</h1>
     {book.error?<div className="rr-alert">{book.error} <button className="rr-button" onClick={book.retry}>{t('重新载入','Retry')}</button></div>:
       <p role="status">{t('正在打开本机研究库…','Opening local notebooks…')}</p>}
   </section>;
@@ -139,6 +141,7 @@ function Desk({book,place,engine}:DeskProps) {
   const obj=n.library.objects.find(o=>o.id===form.objectId);
   const draft=useRef<HTMLTextAreaElement>(null);
   const [selection,select]=useState<Selection>({from:0,to:0});
+  const studioCache=useRef<WorkCopy|undefined>(undefined);
   const [modal,setModal]=useState<WindowName>();
   const [asset,setAsset]=useState<ResearchAsset>();
   const [initialNode,startAt]=useState<string>();
@@ -266,7 +269,7 @@ function Desk({book,place,engine}:DeskProps) {
     const a=!trial.index?projectSnapshot(study,runtime.checkerSha256).assets.find(x=>x.id==='result-'+run.id+'-'+finding.key):undefined;
     open('proof',a??result);
   };
-  const snapshot=useMemo(()=>['theory','exchange','assets','sources','impact'].includes(modal??'')?projectSnapshot(study,runtime.checkerSha256):undefined,
+  const snapshot=useMemo(()=>['theory','exchange','assets','sources','studio','impact'].includes(modal??'')?projectSnapshot(study,runtime.checkerSha256):undefined,
     [modal,study.id,study.runs,study.active,study.additions,study.title,study.ledger,study.selectedQuestion,runtime.checkerSha256]);
   const integrateCopy=async(next:ResearchSnapshot)=>{
     const current=book.current.current!;
@@ -347,21 +350,23 @@ function Desk({book,place,engine}:DeskProps) {
     history:t('研究历史与版本比较','History and versions'),objects:t('选择研究对象','Choose a mathematical object'),
     definition:t('改写个人分支','Edit personal branch'),impact:t('影响与证据路径','Impact and evidence'),
     assets:t('研究资产','Research assets'),exchange:t('研究包与工作目录','Packages and directories'),
+    studio:t('消化流与发明模式','Digest & invention'),
     sources:t('文献与本机 AI','Literature and local AI'),proof:t('命题、假设与证明','Claims, assumptions and proofs'),
     theory:t('组织理论版本','Organize a theory'),handoff:t('交给本机服务','Continue on this device'),
     choose:t('本机研究库','Local notebooks'),create:t('创建研究','New study'),backup:t('备份与恢复','Backup and restore'),
     links:t('个人数学网络','Personal mathematics network'),locate:t('发起时的原稿','Original submission'),
   };
   const saving={saved:t('已存本机','Saved locally'),saving:t('保存中','Saving'),memory:t('仅本次会话','In memory'),conflict:t('版本冲突','Conflict')}[book.busy];
-  return <section className="rr-desk" id="research-work" aria-label={t('前沿研究','Research lab')}>
+  return <section className="rr-desk" id="research-work" aria-label={t('新的创造','New creations')}>
     <header className="rr-heading">
       <div className="rr-row">
-        <h1>{t('前沿研究台','Research lab')}</h1>
+        <h1>{t('新的创造','New creations')}</h1>
         <button className="rr-status" onClick={()=>open('backup')} title={titles.backup} data-save={book.busy}>
           <Icon name="save" size={13}/>{saving}
         </button>
       </div>
       <div className="rr-row rr-main-actions">
+        {runtime.local&&runtime.studio&&<button className="rr-button" data-testid="research-studio" onClick={()=>open('studio')}><Icon name="pen"/>{t('消化流与发明','Digest & invention')}</button>}
         <button className="rr-button" onClick={()=>open('sources')} data-testid="research-sources"><Icon name="book"/>{t('文献与 AI','Literature & AI')}</button>
         <button className="rr-button" onClick={()=>open('assets')} data-testid="research-assets"><Icon name="folder"/>{t('研究资产','Assets')}</button>
         <button className="rr-button" onClick={()=>open('exchange')} data-testid="research-exchange"><Icon name="package"/>{t('打包与带回','Packages')}</button>
@@ -444,7 +449,7 @@ function Desk({book,place,engine}:DeskProps) {
       <a href="#lean-verification">{t('Lean 验证','Lean verification')}</a>
     </div>
     {modal&&<Dialog key={modal} title={titles[modal]} close={close} notice={book.notice}
-      wide={['exchange','definition','proof','assets','history','sources','impact'].includes(modal)}>
+      wide={['exchange','definition','proof','assets','history','sources','studio','impact'].includes(modal)}>
       {modal==='interpret'&&suggested&&<div className="rr-stack">
         <blockquote>{range}</blockquote>
         <p>{t('选段与面板的目标不同。请核对量词和条件。两种选择都保留原文、运算表和当前前提。','The selection suggests another goal. Check the quantifiers and conditions. Both choices preserve the excerpt, table and premises.')}</p>
@@ -475,8 +480,9 @@ function Desk({book,place,engine}:DeskProps) {
         const ledger=typeof change==='function'?change(s.ledger):change;
         return s.ledger===ledger?s:{...s,ledger};
       })}/>}
-      {modal==='assets'&&snapshot&&<AssetsView previous={study.previousAssets} snapshot={snapshot} add={add} question={selectedQuestion=>edit(s=>({...s,selectedQuestion}))}
+      {modal==='assets'&&snapshot&&<AssetsView localReplies={runtime.local&&runtime.studio} previous={study.previousAssets} snapshot={snapshot} add={add} question={selectedQuestion=>edit(s=>({...s,selectedQuestion}))}
         reuse={useInput} replay={replay} review={a=>open('proof',a)} exchange={()=>open('exchange')} build={a=>open('theory',a)}/>}
+      {modal==='studio'&&runtime.local&&snapshot&&<Suspense fallback={<p role="status">…</p>}><StudioDesk key={snapshot.projectId} cache={studioCache} snapshot={snapshot} add={add}/></Suspense>}
       {modal==='sources'&&snapshot&&<ResearchSources snapshot={snapshot} onAdd={add}/>}
       {modal==='exchange'&&snapshot&&<ExchangePanel previous={study.previousAssets} snapshot={snapshot} onIntegrate={integrateCopy}/>}
       {modal==='theory'&&snapshot&&<TheoryView snapshot={snapshot} prior={asset} create={createTheory}/>}

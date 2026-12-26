@@ -155,13 +155,6 @@ export default [
     boundary: '记号表只覆盖本站使用片段，不替代专稿完整索引。',
   },
   {
-    module: 'DeepTutor 可选辅导', chapter: 'D.5', status: 'interface-only',
-    definitions: ['Adapt / Loc 职责分离', '外部事件与版本约束'],
-    implementation: ['server/tutor.mjs：健康检查、上下文打包、会话与事件适配', 'mcs-bridge/deeptutor.mjs 的已验证 WS 传输形状'],
-    tests: ['tests/tutor.test.mjs：断开路径、上下文边界、事件去重'],
-    boundary: '真实模型联动在本轮若未运行，必须显示为未验证；辅导反馈不修改 M，也不自动确认掌握。',
-  },
-  {
     module: '个人数据库、备份与恢复', chapter: 'D.1', status: 'implemented',
     definitions: ['外部模型 E 的状态与观察接口'],
     implementation: ['server/db.mjs：SQLite 事务、事件去重、修订号', 'scripts/backup.ps1、restore.ps1'],

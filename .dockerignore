@@ -8,6 +8,9 @@
 # 依赖与构建产物（镜像里由 npm ci / npm run build 现生成）
 **/node_modules
 mcs-web/web/dist
+mcs-site/archive
+mcs-site/dist
+_ops
 mcs-web/runtime
 mcs-web/tmp
 

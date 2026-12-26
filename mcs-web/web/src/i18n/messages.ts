@@ -49,23 +49,11 @@ export const MESSAGES = {
   'nav.contribute': { zh: '贡献数学内容', en: 'Contribute mathematics' },
   'nav.method': { zh: '学习方法论', en: 'Methodology' },
   'nav.prompts': { zh: '提示词与模板', en: 'Prompts and templates' },
-  'nav.tutor': { zh: '辅导', en: 'Tutor' },
-  'nav.lab': { zh: '前沿研究', en: 'Research' },
+  'nav.lab': { zh: '新的创造', en: 'New creations' },
   'nav.formalObjects': { zh: '形式对象与阅读节点', en: 'Objects and readings' },
   'nav.maintenance': { zh: '网站维护', en: 'Maintenance' },
   'nav.authoring': { zh: '自动关联', en: 'Relation discovery' },
-  'nav.secondaryTitle': { zh: '按需查阅', en: 'Look up as needed' },
-  'nav.groupGuide': { zh: '使用指南', en: 'Guide' },
-  'nav.groupTools': { zh: '内容与工具', en: 'Content and tools' },
-  'nav.groupSite': { zh: '站点', en: 'Site' },
-  'nav.secondaryNote': {
-    zh: '用户手册、介绍、方法论、辅导（已接入 DeepTutor）、前沿研究，以及站点自身的维护材料与「自动关联」（把对象写成形式表达并自动找关系）。',
-    en: 'The user manual, about, methodology, tutoring (connected to DeepTutor), research, together with the site’s own maintenance material and “relation discovery” (writing objects as formal expressions and finding relations automatically).',
-  },
-  'nav.tutorBadgeTitle': {
-    zh: '辅导已接入 DeepTutor：本机可选入口，导通状态在辅导页按证据显示',
-    en: 'Tutoring is connected to DeepTutor: an optional local entry; the tutoring page reports connectivity as evidence',
-  },
+  'nav.secondaryTitle': { zh: '手册与创作', en: 'Guides and creation' },
 
   'topbar.home': { zh: '首页', en: 'Home' },
   'topbar.site': { zh: '数学认知空间', en: 'Mathematical Cognitive Space' },
@@ -203,8 +191,8 @@ export const MESSAGES = {
     en: 'The ontology has relations of this kind',
   },
   'facets.relationHintWhere': {
-    zh: '去「知识网络」的「连接类型」面板打开它，或在研究台按关系复核。',
-    en: 'Open it in the “Knowledge network” → “Connection types” panel, or re-check it by relation on the research bench.',
+    zh: '去「知识网络」的「连接类型」面板打开它，或在「新的创造」中按关系复核。',
+    en: 'Open it in the “Knowledge network” → “Connection types” panel, or re-check it by relation in New creations.',
   },
 
   /* —— 双语状态提示：英文站上「这一条还没有英文」必须说出来，不能留空白 ——

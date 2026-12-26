@@ -1,0 +1,129 @@
+/* The centre shares the atlas ground. Overview verbs describe the guide only. */
+.field-graph {
+  -webkit-tap-highlight-color: transparent;
+  --field-dot: color-mix(in srgb, var(--field-color) 56%, var(--ink));
+  --field-link: color-mix(in srgb, var(--field-color) 58%, var(--ink));
+  --field-text: color-mix(in srgb, var(--ink) 86%, var(--field-color));
+  --field-ground: color-mix(in srgb, var(--canvas) 70%, var(--field-color) 30%);
+}
+.field-point {
+  width: fit-content; min-width: 44px; max-width: 100%; margin-inline: auto;
+  height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  align-items: center; gap: 7px; padding: 5px 2px 0; background: transparent; border: 0;
+  text-align: center; font: inherit; line-height: 1.22; color: var(--ink);
+  text-shadow: 0 1px 5px var(--canvas), 0 0 12px var(--canvas);
+}
+.field-point[data-above=true] { flex-direction: column-reverse; padding: 0 2px 5px; }
+.field-point i {
+  flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--field-dot);
+  box-shadow: 0 0 0 5px color-mix(in srgb,var(--field-dot) 17%,transparent),0 0 24px var(--field-color);
+  transition: transform .15s ease;
+}
+.field-point strong {
+  font-size: 16px; font-weight: 560; overflow-wrap: anywhere; max-width: 100%; text-wrap: balance;
+  line-height: 1.18; flex: none;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.field-point[data-core=true] { height: fit-content; padding-top: 6px; gap: 11px; }
+.field-point[data-core=false][data-above=false] { gap: 10px; }
+.field-point[data-core=true] strong { font-size: 23px; font-weight: 640; letter-spacing: .035em; }
+.field-point[data-core=true] i {
+  width: 20px; height: 20px;
+  background: var(--field-dot);
+  box-shadow: 0 0 0 4px var(--field-ground),0 0 0 5px var(--field-dot),0 0 0 11px color-mix(in srgb,var(--field-dot) 16%,transparent),0 0 36px 9px var(--field-color);
+}
+.mcs-atlas-canvas button.field-point { cursor: pointer; border-radius: 10px; }
+.mcs-atlas-canvas button.field-point:hover { background: transparent; box-shadow: none; }
+.field-point:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.field-point:is(:hover,:focus-visible,[aria-pressed=true],[data-match=true]) i { background: var(--accent); transform: scale(1.18); }
+.field-point[data-match=false]:not(:hover,:focus-visible,[aria-pressed=true]) { opacity: .36; }
+.field-point small { font-size: 11px; color: var(--ink-soft); }
+.field-edge { color: var(--field-link); cursor: pointer; }
+.field-edge-line { stroke: currentColor; fill: none; stroke-width: 1.65; opacity: .85; }
+.field-edge-tip { fill: currentColor; }
+.field-edge-hit { stroke: transparent; fill: none; stroke-width: 16; }
+.field-edge text {
+  font-size: 11px; font-weight: 500; fill: var(--field-text);
+  paint-order: stroke; stroke: var(--field-ground); stroke-linejoin: round; stroke-width: 4px;
+}
+.field-edge:is(.is-scaling,.is-bridge,.is-duality,.is-analogy) { color: var(--accent); }
+.field-edge:is(.is-bridge,.is-analogy,.is-softPrereq) .field-edge-line { stroke-dasharray: 5 4; }
+.field-edge:is(:hover,:focus-visible,[data-active=true]) { color: var(--accent); }
+.field-edge:is(:hover,:focus-visible,[data-active=true]) .field-edge-line { stroke-width: 2.6; opacity: 1; }
+.field-graph[data-compact=true] .field-point strong { font-size: 13px; }
+.field-graph[data-compact=true] .field-point[data-core=true] strong { font-size: 17px; }
+@keyframes field-graph-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { .field-graph { animation: field-graph-in 160ms ease-out; } }
+@media (prefers-reduced-motion: reduce) { .field-point i { transition: none; } }
+.field-graph foreignObject { overflow: visible; pointer-events: none; }
+.field-graph button { pointer-events: auto; }
+.field-key { fill: var(--field-text); font-size: 12px; pointer-events: none; }
+.field-key path { stroke: var(--field-link); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.field-edge.is-application { color: var(--atlas-relation-color, var(--accent)); }
+.field-graph[data-compact=true] .field-key { font-size: 10px; }
+.field-graph div.field-point { gap: 9px; }
+.field-graph div.field-point small { margin-top: -4px; }
+@media (pointer: coarse) { .field-edge-hit { stroke-width: 26; } }
+:lang(en) .field-point[data-core=true] strong { letter-spacing: 0; font-size: 20px; }
+:lang(en) .field-graph[data-compact=true] .field-point[data-core=true] strong { font-size: 15px; }
+:lang(en) .field-graph[data-compact=true] div.field-point[data-core=true] strong { font-size: 13px; -webkit-line-clamp: 3; }
+.mcs-atlas-workspace .x-prose [data-focused-relation] {
+  background: var(--accent-wash); padding: 10px 14px; border-left: 3px solid var(--accent);
+}
+.mcs-atlas-canvas:has(.field-graph) .mcs-atlas-place.is-branch { gap: 4px; padding: 2px; }
+.mcs-atlas-canvas:has(.field-graph) .mcs-atlas-place.is-branch strong { line-height: 1.2; }
+.field-graph[data-scope=overview] .field-edge text { font-size: 13px; }
+.field-graph[data-scope=overview][data-compact=true] .field-edge text { font-size: 11px; }
+.field-guide-detail.mcs-atlas-detail {
+  top: 78px; bottom: auto; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 160px);
+  z-index: 36; outline: none; overscroll-behavior: contain;
+}
+.field-guide-detail.mcs-atlas-detail > strong { font-size: 18px; line-height: 1.4; }
+.field-guide-detail.mcs-atlas-detail p { font-size: 14px; line-height: 1.7; }
+.field-guide-detail.mcs-atlas-detail small, .field-guide-detail .mcs-atlas-related > span { font-size: 12px; }
+.field-guide-detail .mcs-atlas-related { gap: 2px; }
+.field-guide-detail .mcs-atlas-related button { min-height: 32px; line-height: 1.4; font-size: 13px !important; }
+.field-guide-detail summary { cursor: pointer; }
+.x-branch-actions { display: flex; gap: 6px; position: fixed; z-index: 35; top: 126px; right: 16px; }
+.x-branch-actions .x-read-branch { position: static; }
+@media (min-width: 861px) {
+  .field-guide-detail[data-left=true] { right: auto; left: 16px; }
+}
+@media (max-width: 860px) {
+  .field-guide-detail.mcs-atlas-detail { top: auto; bottom: 12px; left: 12px; width: calc(100% - 24px); max-height: 46%; }
+  .field-guide-detail .mcs-atlas-related button { min-height: 40px; }
+  .field-guide-detail[data-top=true] { top: 64px; bottom: auto; max-height: calc(50% - 74px); }
+  .x-branch-actions { right: 8px; top: 124px; }
+  .x-branch-actions .x-read-branch { font-size: 12px; padding: 5px 8px; }
+}
+/* Keep the invisible corners around the centre dot off the adjacent edges. */
+.field-graph button.field-point[data-core=true] { pointer-events: none; }
+.field-graph .field-point[data-core=true] :is(i,strong,small) { pointer-events: auto; }
+.field-graph .field-point[data-core=true] i { position: relative; }
+.field-graph .field-point[data-core=true] i::after { content: ''; position: absolute; inset: -12px; }
+@media (max-width: 480px) {
+  .mcs-atlas-workspace:has(.field-graph) .mcs-atlas-core-picker select { max-width: min(104px, 28vw); padding-inline: 4px; }
+  .mcs-atlas-workspace:has(.field-graph) .mcs-toolbar-actions button { padding-inline: 5px; font-size: 11px; }
+}
+@media (max-height: 640px) and (max-width: 480px), (max-height: 380px) and (orientation: landscape) {
+  :lang(en) .field-graph[data-compact=true] .field-point strong { font-size: 12px; }
+  :lang(en) .field-graph[data-compact=true] .field-point[data-core=true] strong { font-size: 13px; }
+  .field-graph .field-point[data-core=true] { gap: 6px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .x-branch-actions { top: calc(50% + 26px); transform: translateY(-50%); flex-direction: column; align-items: flex-end; }
+  .field-guide-detail.mcs-atlas-detail { left: auto; right: 8px; top: 8px; bottom: auto; width: min(320px, 48%); max-height: calc(100% - 16px); }
+  .field-guide-detail[data-left=true] { left: 8px; right: auto; }
+}
+@media (max-width: 860px) and (max-height: 540px) and (orientation: landscape) {
+  .mcs-atlas-workspace:has(.field-graph) .mcs-atlas-core-picker select { max-width: 104px; }
+  .mcs-atlas-workspace:has(.field-graph) .mcs-toolbar-actions button { font-size: 11px; padding-inline: 5px; }
+}
+@media (max-width: 860px) and (max-height: 640px) {
+  .mcs-atlas-stage:has(.field-graph) .mcs-atlas-breadcrumbs button { min-height: 32px; padding: 4px 6px; line-height: 1.2; }
+  .mcs-atlas-stage:has(.field-graph) .mcs-atlas-breadcrumbs { gap: 2px; }
+}
+
+@media (max-width: 640px) and (max-height: 540px) and (orientation: landscape) {
+  .mcs-atlas-workspace .mcs-atlas-stage:has(.field-graph) .mcs-atlas-breadcrumbs { max-width: calc(100% - 240px); }
+}

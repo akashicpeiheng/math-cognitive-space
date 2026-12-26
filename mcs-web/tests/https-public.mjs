@@ -132,10 +132,6 @@ const config = {
     // 「先不做邮箱发信」这条路：邮箱注册与找回如实回 503，GitHub 登录不受影响。
     emailEnabled: false,
   },
-  tutor: {
-    enabled: false, adapter: 'deeptutor-1.5', baseUrl: 'http://127.0.0.1:1', frontendUrl: 'http://127.0.0.1:1',
-    authTokenEnv: 'MCS_WEB_TEST_MISSING_TOKEN', timeoutMs: 500, healthTimeoutMs: 200, liveVerified: false,
-  },
 };
 
 const handle = await startServer({ config, authProvider: provider, learnerPool: pg });

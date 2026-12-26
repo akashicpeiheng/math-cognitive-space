@@ -184,7 +184,7 @@ export function normalizeLocalizationRequest(raw) {
   };
 }
 
-export function normalizeEvent(raw, { profileId, ontologyVersion }) {
+export function normalizeEvent(raw, { profileId, ontologyVersion, importing = false }) {
   const code = CODES.BAD_REQUEST;
   assert(isPlainObject(raw), code, '事件必须是对象');
   const kind = requireString(raw.kind, code, '事件缺少 kind');
@@ -193,7 +193,10 @@ export function normalizeEvent(raw, { profileId, ontologyVersion }) {
   assert(!Number.isNaN(Date.parse(occurredAt)), code, '事件时间无效');
   assert(Date.parse(occurredAt) <= Date.now() + 300000, code, '事件时间不能位于未来');
   const source = isPlainObject(raw.source) ? raw.source : { kind: 'browser', ref: 'ui' };
-  assert(['browser', 'deeptutor', 'import', 'system', 'user'].includes(source.kind), code, '事件来源类型无效');
+  // 旧导出包保留原始来源与事件类型。在线写入不能冒充已停用的来源。
+  assert(importing || kind !== 'tutor_message', code, '该历史事件只支持从旧档案导入');
+  const historicalSource = importing && source.kind === 'deeptutor';
+  assert(historicalSource || ['browser', 'import', 'system', 'user'].includes(source.kind), code, '事件来源类型无效');
   return {
     eventId: requireString(raw.eventId, code, '事件缺少 eventId'),
     profileId,
@@ -332,17 +335,6 @@ export function validateImportBundle(raw) {
   assert(Array.isArray(raw.events), code, '导入文件缺少 events 数组');
   assert(Array.isArray(raw.notes ?? []), code, '导入文件 notes 必须是数组');
   return raw;
-}
-
-export function normalizeTutorTurn(raw) {
-  const code = CODES.BAD_REQUEST;
-  assert(isPlainObject(raw), code, '辅导回合必须是对象');
-  return {
-    kind: raw.kind === 'answer' ? 'answer' : 'question',
-    content: requireString(raw.content, code, '辅导内容不能为空').slice(0, 20000),
-    requestId: requireString(raw.requestId, code, '辅导回合缺少 requestId'),
-    answerEventId: optionalString(raw.answerEventId),
-  };
 }
 
 export function envelope(ontologyVersion, data) {

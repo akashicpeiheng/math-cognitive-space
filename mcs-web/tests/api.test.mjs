@@ -10,7 +10,7 @@ after(async () => { await server?.cleanup(); });
 
 const origin = () => server.origin;
 
-test('健康检查返回本体、数据库与辅导状态', async () => {
+test('健康检查返回本体和数据库状态', async () => {
   const { status, payload } = await jsonCall(origin(), '/api/v2/health');
   assert.equal(status, 200);
   assert.equal(payload.data.protocol, 'mcs-web/1');
@@ -30,8 +30,7 @@ test('健康检查返回本体、数据库与辅导状态', async () => {
   assert.equal(payload.data.ontology.counts.merges.groups, 31);
   assert.equal(payload.data.ontology.counts.merges.absorbed, 40);
   assert.equal(payload.data.ontology.counts.nodes + payload.data.ontology.counts.merges.absorbed, 405 + newVault.nodes.length + fieldEntry.nodes.length);
-  assert.equal(payload.data.tutor.available, false);
-  assert.equal(payload.data.tutor.liveVerified, false);
+  assert.equal(Object.hasOwn(payload.data, 'tutor'), false);
 });
 
 /*

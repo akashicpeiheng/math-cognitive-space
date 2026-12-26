@@ -70,6 +70,12 @@ function thesisChapters() {
     }));
 }
 
+function revisedChapters() {
+  return listEntries(join(REPO_ROOT, THESIS_DIR, 'book', 'chapters'), x=>!x.dir&&/^\d{2}\.md$/.test(x.name))
+    .map(x=>({...x, number:x.name.slice(0,2),
+      title:(safeRead(join(REPO_ROOT,x.path))??'').match(/^#\s+\d+\s+([^\r\n]+)/)?.[1]??x.name}));
+}
+
 /** arXiv 投稿包：文件清单 + 元数据摘要（标题/分类/摘要首句）+ **正文锚点**，只读。 */
 function arxivPackage() {
   const dir = join(REPO_ROOT, THESIS_DIR, 'arxiv');
@@ -241,6 +247,7 @@ export function maintenanceSources({ force = false, now = () => Date.now() } = {
       path: THESIS_DIR,
       available: existsSync(join(REPO_ROOT, THESIS_DIR)),
       chapters,
+      revised: revisedChapters(),
       docs: thesisDocs(),
     },
     arxiv: arxivPackage(),

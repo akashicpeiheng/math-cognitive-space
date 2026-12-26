@@ -9,7 +9,7 @@ function check(name, condition, detail = '') {
 }
 
 /**
- * 研究台 = 前沿研究；网站维护 = 站点自身的维护材料。
+ * 新的创造 = 数学研究；网站维护 = 站点自身的维护材料。
  *
  * 用户的要求：「研究台里面要是给用户进行前沿的数学研究的场所，集中公开问题和作为启发的已有工具；
  * 把现在的研究台里面的内容迁移到一个新的页面『网站维护』；把专稿和 arXiv 论文里的内容多梳理到
@@ -50,8 +50,8 @@ try {
     toolTabs: [...document.querySelectorAll('.research-tabs button')].map((button) => button.textContent.replace(/\s+/g, ' ').trim()),
     linkTargets: [...document.querySelectorAll('.research-list a')].map((link) => link.getAttribute('href') ?? ''),
   }));
-  check('前沿研究默认并排显示私人工作区，另列练习与库内缺口',
-    lab.h1.includes('研究台') && lab.desk && lab.openSection === '练习与库内缺口', JSON.stringify({ h1: lab.h1, open: lab.openSection }));
+  check('「新的创造」默认并排显示私人工作区，另列练习与库内缺口',
+    lab.h1 === '新的创造' && lab.desk && lab.openSection === '练习与库内缺口', JSON.stringify({ h1: lab.h1, open: lab.openSection }));
   check('练习逐条链回本体里的位置',
     lab.openItems > 0 && lab.linkTargets.length > 0 && lab.linkTargets.every((href) => href.startsWith('/nodes/')),
     JSON.stringify({ items: lab.openItems, links: lab.linkTargets.slice(0, 3) }));
@@ -235,13 +235,14 @@ try {
     maintenanceTo: document.querySelector('.nav-item.secondary[href="/maintenance"]') ? true : false,
     labTo: document.querySelector('.nav-item.secondary[href="/lab"] .nav-label')?.textContent ?? null,
   }));
-  check('侧栏里「前沿研究」与「网站维护」都在辅助导航',
-    nav.maintenanceTo && nav.labTo === '前沿研究' && nav.labels.includes('网站维护'),
+  check('侧栏通过「介绍与手册」进入维护功能，保留「新的创造」直达入口',
+    !nav.maintenanceTo && nav.labTo === '新的创造'
+      && JSON.stringify(nav.labels) === JSON.stringify(['介绍与手册', '学习方法论', '提示词与模板', '新的创造']),
     JSON.stringify(nav));
   await page.goto(server.origin + '/research', { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
   check('/research 仍是研究台的别名（旧链接不失效）',
-    (await page.locator('h1').first().innerText()).includes('研究台'));
+    (await page.locator('h1').first().innerText()) === '新的创造');
 
   await page.emulateMedia({colorScheme:'dark'});
   for(const [route,width] of [['/en/lab',820],['/en/research',390],['/lab',320],['/research',768],['/lab',1024]]){
@@ -257,7 +258,7 @@ try {
     }));
     const english=route.startsWith('/en/');
     check(`${route} · ${width}px 工作区语言正确、深色生效且无横向溢出`,
-      result.theme==='dark' && result.delta<=1 && result.heading===(english?'Research lab':'前沿研究台')
+      result.theme==='dark' && result.delta<=1 && result.heading===(english?'New creations':'新的创造')
       && result.buttons.some(s=>s.includes(english?'Packages':'打包与带回')),JSON.stringify(result));
     const trigger=page.getByTestId('research-assets');
     await trigger.focus();

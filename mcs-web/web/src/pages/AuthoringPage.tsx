@@ -5,6 +5,7 @@ import { FormalSpecEditor } from '../components/FormalSpecEditor';
 import { RelationReviewPanel, type ReplayRecord } from '../components/RelationReviewPanel';
 import { PublicationPreview, type PublishOutcome } from '../components/PublicationPreview';
 import { useI18n } from '../i18n';
+import { useAuth } from '../auth';
 import { useLabels } from '../i18n/useLabels';
 import {
   AUTHORING_CASES, DEFAULT_BUDGET, FALLBACK_TEMPLATES, FLOW_BOUNDARIES, PENDING_TEXT,
@@ -296,6 +297,7 @@ const TEXT = {
   msgPublishSummaryMissing: { zh: '服务端未返回版本摘要。', en: 'The server did not return a revision summary.' },
 
   /* —— 「还不能启动」的逐条原因（与按钮 disabled 用同一个数组） —— */
+  blockerAdmin: { zh: '自动发现关系需要管理员权限。', en: 'Running relation discovery requires admin access.' },
   blockerName: { zh: '先在「基础信息」里填节点名称（它决定将要发布的节点 id）', en: 'Fill in the object name under “Basic information” first (it determines the object id to be published)' },
   blockerBackground: { zh: '先在「形式表达」里选择背景理论（蕴含必须在某个背景下才可判）', en: 'Choose a background theory under “Formal expression” first (an implication can only be judged inside some background)' },
   blockerDraft: { zh: '先把草稿保存到服务端（草稿栏的「创建服务端草稿」），或从节点页「以此为基础创建」进入', en: 'Save the draft to the server first (“Create a server draft” in the draft bar), or come in from the object page via “create based on this”' },
@@ -411,6 +413,14 @@ function specToFieldPatch(spec: NodeFormalSpecView): Partial<DraftFields> {
 const CONSTRUCT_OPTIONS = ['Symbol', 'Term', 'Concept', 'Definition', 'Claim', 'Proof', 'Example', 'Counterexample', 'Problem', 'Theory', 'Construction', 'Method', 'Representation', 'MisconceptionPattern'] as const;
 
 export function AuthoringPage() {
+  const { mode, user, loading } = useAuth();
+  if (!mode && loading) return <div className="page" role="status">…</div>;
+  const canManage = mode === 'local' || user?.role === 'admin';
+  // 切换身份时清掉上一会话的版本清单与发现任务，切换语言保留当前编辑。
+  return <AuthoringWorkspace key={canManage ? user?.id ?? 'local' : 'reader'} canManage={canManage} />;
+}
+
+function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
   /**
    * 界面文案与语种相关的三件事：取词（`pick` + 本文件的 `TEXT`）、时间格式化、
    * 以及拼带语种前缀的站内链接（`hrefFor`）。未译标注由 `Pending` / `NoteText` 自己做。
@@ -545,7 +555,7 @@ export function AuthoringPage() {
        * 本地草稿里带着服务端草稿 id 时，顺手把服务端那一份取回来核对修订号与内容：
        * 入库用的是服务端那份，两边不一致必须让用户看见。
        */
-      if (record.draftId) {
+      if (canManage && record.draftId) {
         const serverDraftId = record.draftId;
         void fetchDraft(serverDraftId).then((server) => {
           if (!server.ok || !server.data) return;
@@ -571,11 +581,11 @@ export function AuthoringPage() {
      * 反过来把它写进依赖，会让「切语言」重放一次「从本地草稿盖回表单」——刚敲进去、
      * 还没到 600ms 自动保存的那几个字会被吞掉。
      */
-  }, [storageKey]);
+  }, [storageKey, canManage]);
 
   // 自动保存：本地草稿始终保存；服务端草稿只在用户按「保存到服务端」时写。
   useEffect(() => {
-    if (!contributionDraft || readLocalDraft(storageKey)) return;
+    if (!canManage || !contributionDraft || readLocalDraft(storageKey)) return;
     let active = true;
     void fetchDraft(contributionDraft).then(result => {
       if (!active || !result.ok || !result.data) return;
@@ -584,7 +594,7 @@ export function AuthoringPage() {
       setSavedSignature(draftSignature(next)); setStep('node');
     });
     return () => { active = false; };
-  }, [contributionDraft, storageKey]);
+  }, [canManage, contributionDraft, storageKey]);
 
   const debouncedFields = useDebounced(fields, 600);
   const debouncedDecisions = useDebounced(decisions, 600);
@@ -684,7 +694,7 @@ export function AuthoringPage() {
     setRevisionsLoading(false);
   }, [localeKey]);
 
-  useEffect(() => { void reloadRevisions(); }, [reloadRevisions]);
+  useEffect(() => { if (canManage) void reloadRevisions(); }, [canManage, reloadRevisions]);
 
   /* ---------------- 模板 ---------------- */
 
@@ -855,6 +865,7 @@ export function AuthoringPage() {
    * 这里逐条给出来，并且与 `disabled` 用的是同一个数组——不允许「按钮禁用了但页面不解释」。
    */
   const discoveryBlockers = useMemo(() => {
+    if (!canManage) return [note('blockerAdmin')];
     const blockers: Note[] = [];
     if (!fields.name.trim()) blockers.push(note('blockerName'));
     if (!fields.background.trim()) blockers.push(note('blockerBackground'));
@@ -864,7 +875,7 @@ export function AuthoringPage() {
     else if (validationStale) blockers.push(note('blockerStale'));
     else if (!validation.ok) blockers.push(note('blockerNotOk'));
     return blockers;
-  }, [draftId, fields.background, fields.name, note, unsavedChanges, validation, validationStale]);
+  }, [canManage, draftId, fields.background, fields.name, note, unsavedChanges, validation, validationStale]);
 
   const startDiscovery = useCallback(async () => {
     setStarting(true);
@@ -1034,7 +1045,9 @@ export function AuthoringPage() {
     }
   }, [acceptedIds, candidates, digest, dismissedIds, draftId, draftRevision, fields, includeIds, nodeRef, note, ontology.data, rawNote, run]);
 
-  const activePreview = serverPreview ?? localPreview;
+  const activePreview = !canManage && step === 'preview'
+    ? buildLocalPreview({ fields, nodeRef, candidates, includeIds: acceptedIds })
+    : serverPreview ?? localPreview;
 
   /* ---------------- 入库与回滚 ---------------- */
 
@@ -1118,6 +1131,12 @@ export function AuthoringPage() {
     <div className="page authoring-page">
       <div className="section-heading">
         <h1>{tr('pageTitle')}</h1>
+        {!canManage && (
+          <p className="notice">{pick({
+            zh: '你可以在浏览器里写草稿并检查表达式。保存到服务器、自动发现关系和入库需要管理员权限。',
+            en: 'You can draft locally and check expressions. Saving to the server, running discovery and publishing require admin access.',
+          })}</p>
+        )}
         <p>
           {tr('leadA')}<strong>{tr('leadStrong')}</strong>{tr('leadB')}
           {AUTHORING_CASES.map((item) => labels.caseLabel(item)).join(tr('listSeparator'))}
@@ -1172,7 +1191,7 @@ export function AuthoringPage() {
           </span>
         </div>
         <div className="card-actions">
-          <button type="button" className="button small" disabled={savingDraft} onClick={saveDraft}>
+          <button type="button" className="button small" disabled={!canManage || savingDraft} onClick={saveDraft}>
             {savingDraft ? tr('saving') : draftId ? tr('saveToServer', { revision: draftRevision ?? '?' }) : tr('createServerDraft')}
           </button>
           <button
@@ -1640,7 +1659,7 @@ export function AuthoringPage() {
             previewLoading={previewLoading}
             previewUnavailable={previewUnavailable}
             previewError={previewError ? noteText(previewError) : null}
-            onPreview={runPreview}
+            onPreview={canManage ? runPreview : undefined}
             draftId={draftId}
             draftRevision={draftRevision}
             ontologyVersion={ontology.data?.version ?? null}
@@ -1677,7 +1696,13 @@ export function AuthoringPage() {
       )}
 
       {/* ---------------- 第 6 步：确认入库与回滚 ---------------- */}
-      {step === 'publish' && (
+      {step === 'publish' && !canManage && (
+        <section className="card">
+          <p>{pick({ zh: '确认入库、查看发布记录和回滚需要管理员权限。', en: 'Publishing, viewing revisions and rolling back require admin access.' })}</p>
+          <button type="button" className="button" onClick={() => setStep('preview')}>{tr('prev')}</button>
+        </section>
+      )}
+      {step === 'publish' && canManage && (
         <>
           <PublicationPreview
             part="publish"
@@ -1691,7 +1716,7 @@ export function AuthoringPage() {
             previewLoading={previewLoading}
             previewUnavailable={previewUnavailable}
             previewError={previewError ? noteText(previewError) : null}
-            onPreview={runPreview}
+            onPreview={canManage ? runPreview : undefined}
             draftId={draftId}
             draftRevision={draftRevision}
             ontologyVersion={ontology.data?.version ?? null}

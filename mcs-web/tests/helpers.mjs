@@ -191,16 +191,6 @@ export async function startTestServer({ staticDir = resolve(MCS_WEB_ROOT, 'web',
     repoRoot: REPO_ROOT,
     lean: { timeoutMs: TEST_LEAN_TIMEOUT_MS, ...lean },
     dev: true,
-    tutor: {
-      enabled: true,
-      adapter: 'deeptutor-1.5',
-      baseUrl: 'http://127.0.0.1:1',
-      frontendUrl: 'http://127.0.0.1:1',
-      authTokenEnv: 'MCS_WEB_TEST_MISSING_TOKEN',
-      timeoutMs: 800,
-      healthTimeoutMs: 300,
-      liveVerified: false,
-    },
   };
   const handle = await startServer({ config });
   return {

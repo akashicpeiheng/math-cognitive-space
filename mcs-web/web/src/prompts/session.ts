@@ -1,29 +1,52 @@
 import { useLayoutEffect, useState } from 'react';
 import { WRITING_TYPES, WRITING_SECTIONS } from '../../../shared/writing-template.mjs';
 import { FORMAL_TEMPLATE_SCALES } from '../../../shared/formal-template.mjs';
-import { entries, initialDraft, type Choice, type Draft, type Entry } from './catalog';
+import { allChaptersForType } from './chapter-blueprints.ts';
+import { entries, initialDraft, type ChapterGuidance, type Choice, type Draft, type Entry } from './catalog.ts';
 
-function restoreDraft(entry: Entry, raw: string): Draft {
+export function restoreDraft(entry: Entry, raw: string): Draft {
   const saved: Draft = JSON.parse(raw);
   const values: Draft['values'] = {};
   for (const { key } of entry.fields ?? []) {
     if (typeof saved.values?.[key] === 'string') values[key] = saved.values[key];
   }
   const selections: Draft['selections'] = {};
+  const guidance: Draft['guidance'] = {};
   for (const type of WRITING_TYPES) {
+    const available = allChaptersForType(type.id);
+    const byId = new Map(available.map(chapter => [chapter.id, chapter]));
     for (const depth of ['core', 'deep']) {
-      const key = type.id + '/' + depth;
-      const ids = saved.selections?.[key];
-      if (Array.isArray(ids)) selections[key] = WRITING_SECTIONS.filter(s => ids.includes(s.id)).map(s => s.id);
+      for (const suffix of ['', '/invention']) {
+        const key = type.id + '/' + depth + suffix;
+        const ids = saved.selections?.[key];
+        if (Array.isArray(ids)) selections[key] = available.filter(s => ids.includes(s.id)).map(s => s.id);
+      }
+    }
+    const savedTypeGuidance = saved.guidance?.[type.id];
+    if (savedTypeGuidance && typeof savedTypeGuidance === 'object') {
+      const cleanType: Record<string, ChapterGuidance> = {};
+      for (const [chapterId, item] of Object.entries(savedTypeGuidance)) {
+        const spec = byId.get(chapterId);
+        if (!spec || !item || typeof item !== 'object') continue;
+        const validDirectives = new Set(spec.directives.map(d => d.id));
+        const directives = Array.isArray(item.directives)
+          ? [...new Set(item.directives.filter((id): id is string => typeof id === 'string' && validDirectives.has(id)))]
+          : [];
+        const note = typeof item.note === 'string' ? item.note : '';
+        if (directives.length || note) cleanType[chapterId] = { directives, note };
+      }
+      if (Object.keys(cleanType).length) guidance[type.id] = cleanType;
     }
   }
   return {
     typeId: WRITING_TYPES.find(type => type.id === saved.typeId)?.id ?? initialDraft.typeId,
     depth: saved.depth === 'deep' ? 'deep' : 'core',
+    invention: saved.invention === true,
     section: WRITING_SECTIONS.find(section => section.id === saved.section)?.id ?? initialDraft.section,
     scale: FORMAL_TEMPLATE_SCALES.includes(saved.scale) ? saved.scale : initialDraft.scale,
     values,
     selections,
+    guidance,
     split: saved.split === true,
     batch: [1, 2, 3].includes(saved.batch) ? saved.batch : initialDraft.batch,
     round: Number.isSafeInteger(saved.round) && saved.round >= 0 ? saved.round : 0,
@@ -77,7 +100,8 @@ export function usePromptSession(key: string) {
       const draft = drafts[entry.id] ?? initialDraft;
       const next = change(draft);
       const restart = next.round !== 0 && (next.values !== draft.values || next.selections !== draft.selections
-        || next.typeId !== draft.typeId || next.depth !== draft.depth || next.batch !== draft.batch || next.split !== draft.split);
+        || next.typeId !== draft.typeId || next.depth !== draft.depth || next.invention !== draft.invention
+        || next.batch !== draft.batch || next.split !== draft.split);
       return { ...previous, drafts: { ...drafts, [entry.id]: restart ? { ...next, round: 0 } : next } };
     });
   }

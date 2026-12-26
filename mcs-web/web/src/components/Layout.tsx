@@ -47,7 +47,6 @@ function locationKey(pathname: string): MessageKey {
   if (pathname.startsWith('/objects') || pathname.startsWith('/learning-nodes')) return 'nav.formalObjects';
   if (pathname.startsWith('/method')) return 'nav.method';
   if (pathname.startsWith('/prompts')) return 'nav.prompts';
-  if (pathname.startsWith('/tutor')) return 'nav.tutor';
   if (pathname.startsWith('/lab') || pathname.startsWith('/research')) return 'nav.lab';
   if (pathname.startsWith('/maintenance')) return 'nav.maintenance';
   if (pathname.startsWith('/authoring')) return 'nav.authoring';

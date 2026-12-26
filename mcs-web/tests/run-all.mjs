@@ -1,4 +1,8 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+// The local monograph and its study designs are outside the public source bundle.
+const hasStudio=existsSync(new URL('../../mcs-foundations/book/tools/studio.py',import.meta.url));
 
 const steps = [
   ['数学贡献：整组预检、投稿、审阅和发布核验', ['node','--test','tests/contributions.test.mjs']],
@@ -8,6 +12,8 @@ const steps = [
   ['MCS：聚焦与构建的切换、位置恢复和旧链接', ['node', 'tests/mcs-view-switch-page.mjs']],
   ['MCS：数学地图层级、布局及相机', ['node', '--test', 'tests/mcs-atlas.test.mjs']],
   ['MCS：数学地图桌面、触控及对象网络入口', ['node', 'tests/mcs-atlas-page.mjs']],
+  ['MCS：学科核心节点、关系和交叉方向', ['node', '--experimental-strip-types', '--test', 'tests/mcs-field-graph.test.mjs']],
+  ['MCS：学科聚焦、关系定位与小屏阅读', ['node', 'tests/mcs-atlas-field-page.mjs']],
   ['MCS：深缩放概念星座、核心选择与主要关系', ['node', '--test', 'tests/mcs-atlas-relations.test.mjs']],
   ['MCS：概念星座浏览器（核心、分组、关系与手机）', ['node', 'tests/mcs-atlas-relations-page.mjs']],
   ['MCS：连续色域、阻尼缩放、惯性和减少动态效果', ['node', 'tests/mcs-atlas-motion-page.mjs']],
@@ -38,6 +44,7 @@ const steps = [
   ['混合网络：千级双库布局、缩放、悬停与静置', ['node', 'tests/network-mixed-perf.mjs']],
   ['双模板与 Markdown 创作正文保全', ['node', '--test', 'tests/writing.test.mjs', 'tests/writing-adaptive.test.mjs', 'tests/content-templates.test.mjs']],
   ['笔记创作闭环（暂存、历史、冲突、复制与上传）', ['node', 'tests/writing-page.mjs']],
+  ['提示词定制章节蓝图与引导词细化', ['node', '--experimental-strip-types', '--test', 'tests/prompts-chapters.test.mjs']],
   ['提示词与模板页面', ['node', 'tests/prompts-page.mjs']],
   ['私人笔记库（Obsidian、修订、分块、双驱动与恢复）', ['node', '--test', 'tests/vault.test.mjs']],
   ['私人笔记库浏览器（导入、附件、关联、刷新与上传）', ['node', 'tests/vault-page.mjs']],
@@ -67,7 +74,7 @@ const steps = [
   ['快照完整性：失败即拒绝生效（P1-2/7）', ['node', '--test', 'tests/snapshot-integrity.mjs']],
   ['四案例端到端：输入 → 发现 → 重放 → 入库 → 撤出', ['node', '--test', 'tests/relation-discovery-e2e.mjs']],
   ['自动关联页（六步、窄屏、键盘、节点页入口）', ['node', 'tests/authoring-page.mjs']],
-  ['领域内核与理论边界', ['node', '--test', 'tests/core.test.mjs', 'tests/planner.test.mjs', 'tests/localization.test.mjs', 'tests/tutor.test.mjs', 'tests/relation-visual.test.mjs', 'tests/example-paths.test.mjs', 'tests/example-combined.test.mjs', 'tests/stage-arrow.test.mjs', 'tests/dot-labels.test.mjs', 'tests/edge-labels.test.mjs', 'tests/node-groups.test.mjs', 'tests/tutor-critique.test.mjs', 'tests/node-placement.test.mjs', 'tests/network-repel.test.mjs', 'tests/edge-routing.test.mjs', 'tests/edge-merge.test.mjs', 'tests/network-stress.test.mjs', 'tests/a11y-contrast.test.mjs', 'tests/theme-tokens.test.mjs', 'tests/context-budget.test.mjs', 'tests/maintenance.test.mjs', 'tests/label-option-scan.test.mjs', 'tests/design-values.test.mjs', 'tests/thread-layer.test.mjs', 'tests/relation-coverage.test.mjs', 'tests/construct-registry.test.mjs']],
+  ['领域内核与理论边界', ['node', '--test', 'tests/core.test.mjs', 'tests/planner.test.mjs', 'tests/localization.test.mjs', 'tests/retired-tutoring.test.mjs', 'tests/relation-visual.test.mjs', 'tests/example-paths.test.mjs', 'tests/example-combined.test.mjs', 'tests/stage-arrow.test.mjs', 'tests/dot-labels.test.mjs', 'tests/edge-labels.test.mjs', 'tests/node-groups.test.mjs', 'tests/node-placement.test.mjs', 'tests/network-repel.test.mjs', 'tests/edge-routing.test.mjs', 'tests/edge-merge.test.mjs', 'tests/network-stress.test.mjs', 'tests/a11y-contrast.test.mjs', 'tests/theme-tokens.test.mjs', 'tests/context-budget.test.mjs', 'tests/maintenance.test.mjs', 'tests/label-option-scan.test.mjs', 'tests/design-values.test.mjs', 'tests/thread-layer.test.mjs', 'tests/relation-coverage.test.mjs', 'tests/construct-registry.test.mjs']],
   /*
    * 从零走一遍范例路径（2026-10-13 加）：单独一步，失败语义与「领域内核」那一步不同。
    *
@@ -231,7 +238,7 @@ const steps = [
   ['学习方向与并行节点排序（可用集合、排序判据与分档）', ['node', '--test', 'tests/direction.test.mjs']],
   ['学习方案（AND/OR、硬前置、兴趣排序与有效调整）', ['node', '--test', 'tests/learning-plan.test.mjs']],
   ['学习方案保存（SQLite / PostgreSQL、冲突与备份往返）', ['node', '--test', 'tests/learning-plan-store.test.mjs']],
-  ['辅导页：DeepTutor 提示、介绍与三步引导', ['node', 'tests/tutor-page.mjs']],
+  ['手册的四个入口、权限提示与旧链接', ['node', 'tests/guide-navigation.mjs']],
   ['学习引导（双入口 → 方案 → 阅读，跨设备与双语）', ['node', 'tests/learning-guide.mjs']],
   ['十二学科导读：数据、API 与纯函数网络', ['node', '--test', 'tests/field-guides.test.mjs']],
   ['十二学科导读：浏览、兴趣与目标，双语和响应布局', ['node', 'tests/field-guides-page.mjs']],
@@ -255,16 +262,16 @@ const steps = [
    * 会报「顶栏没有切换按键」——那是构建的问题，不是语言层的问题。
    */
   ['中英双语：英文站与切换按键（真浏览器）', ['node', 'tests/i18n-en.mjs']],
-  ['前沿研究的数学输入、改写、证据与本机接续', ['node', '--experimental-strip-types', '--test',
+  ['「新的创造」的数学输入、改写、证据与本机接续', ['node', '--experimental-strip-types', '--test',
     'tests/research-algebra.test.mjs', 'tests/research-geometry.test.mjs', 'tests/research-network.test.mjs', 'tests/research-dependencies.test.mjs',
-    'tests/research-run.test.mjs', 'tests/research-finite-boundaries.test.mjs', 'tests/research-study.test.mjs', 'tests/research-reuse.test.mjs',
+    'tests/research-run.test.mjs', ...(hasStudio?['tests/research-studio.test.mjs']:[]), 'tests/research-finite-boundaries.test.mjs', 'tests/research-study.test.mjs', 'tests/research-reuse.test.mjs',
     'tests/research-implications.test.mjs', 'tests/research-geometry-general.test.mjs', 'tests/research-interpretation.test.mjs', 'tests/research-roundtrip.test.mjs']],
   ['研究资产、目录往返、任务提示词与文献', ['node', '--experimental-strip-types', '--test', '--test-concurrency=1',
     'tests/research-exchange.test.mjs', 'tests/research-exchange-safety.mjs', 'tests/research-exchange-ui.mjs',
     'tests/research-prompts.test.mjs', 'tests/research-prompts-ui.mjs', 'tests/research-sources.test.mjs']],
-  ['前沿研究浏览器工作流、定义改写和文献权限', ['node', '--experimental-strip-types', '--test', '--test-concurrency=1',
-    'tests/research-workflow.mjs','tests/research-return-browser.mjs','tests/research-net-browser.mjs','tests/research-sources-browser.mjs']],
-  ['研究台（前沿研究）与网站维护（专稿 / arXiv 梳理）', ['node', 'tests/research-maintenance.mjs']],
+  ['「新的创造」浏览器工作流、定义改写和文献权限', ['node', '--experimental-strip-types', '--test', '--test-concurrency=1',
+    'tests/research-workflow.mjs','tests/research-return-browser.mjs','tests/research-net-browser.mjs','tests/research-sources-browser.mjs',...(hasStudio?['tests/research-studio-browser.mjs']:[])]],
+  ['新的创造与网站维护（专稿 / arXiv 梳理）', ['node', 'tests/research-maintenance.mjs']],
 ];
 
 function run(name, command) {

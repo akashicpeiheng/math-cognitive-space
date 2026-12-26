@@ -35,8 +35,7 @@ ENV NODE_ENV=production \
     MCS_WEB_HOST=0.0.0.0 \
     MCS_WEB_PUBLIC_MODE=1 \
     MCS_WEB_AUTH_MODE=supabase \
-    MCS_WEB_AUTH_EMAIL_ENABLED=0 \
-    MCS_WEB_TUTOR_ENABLED=0
+    MCS_WEB_AUTH_EMAIL_ENABLED=0
 
 # 公网模式启动时会自检：缺 publicOrigin / allowedHosts / DATABASE_URL / 账号配置
 # 一律**拒绝启动**。这是刻意的——起不来好过起来一个谁都能写的服务。

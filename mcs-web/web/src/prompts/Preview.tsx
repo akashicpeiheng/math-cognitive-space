@@ -64,18 +64,23 @@ function annotate(text: string, entry: Entry) {
   const parts = before.split(/(?<=\n)/);
   const chapters: { title: string; index: number }[] = [];
   let focus = -1;
+  let invention = -1;
   const lines = parts.map((line, index) => {
     const title = line.match(/^#{1,3} (.+)/)?.[1];
     if (title && (entry.chinese || entry.template || line.startsWith('## '))) chapters.push({ title, index });
     if (focus === -1 && /^(写作要求|Writing requirements|角色义务|Role obligations)/.test(line)) focus = index;
+    if (invention === -1 && /^(发明视角（|Invention perspective )/.test(line)) invention = index;
     const style = !line.trim() ? 'space' : title || index === 0 ? 'heading'
       : /^(任务: |模板: |Task: |Template: |<!--|\x60{3,}|mcs-formal-object-template@)/.test(line) ? 'meta'
-      : index === focus || /^(选中内容|Selected content)/.test(line) ? 'subhead'
+      : index === focus || index === invention || /^(选中内容|Selected content)/.test(line) ? 'subhead'
+      : /^- (重点方向：|补充要求：|Focus: |Extra focus: )/.test(line) ? 'guide'
+      : /^- (发明视角：|Invention lens: )/.test(line) ? 'invention'
+      : /^- (注意边界：|Scope caution: )/.test(line) ? 'warn'
       : /^(自检|Check): /.test(line) ? 'check' : '';
     return { line, style };
   });
   if (materialAt >= 0) lines.push({ line: text.slice(materialAt + 1), style: 'data' });
-  return { lines, chapters, focus, data: materialAt < 0 ? -1 : lines.length - 1 };
+  return { lines, chapters, focus, invention, data: materialAt < 0 ? -1 : lines.length - 1 };
 }
 
 type PreviewProps = {
@@ -88,7 +93,7 @@ type PreviewProps = {
 
 export function Preview({ text, entry, layoutKey, target, children }: PreviewProps) {
   const t = useWords();
-  const { lines, chapters, focus, data } = useMemo(() => annotate(text, entry), [text, entry]);
+  const { lines, chapters, focus, invention, data } = useMemo(() => annotate(text, entry), [text, entry]);
   const [active, setActive] = useState(0);
   const paper = useRef<HTMLDivElement>(null);
   function trackScroll() {
@@ -98,7 +103,7 @@ export function Preview({ text, entry, layoutKey, target, children }: PreviewPro
     const reached = (index: number) => index > 0 && root.children[index]?.getBoundingClientRect().top <= top;
     if (root.scrollTop === 0) return setActive(0);
     if (data > 0 && (reached(data) || root.scrollTop + root.clientHeight >= root.scrollHeight - 1)) return setActive(data);
-    let current = reached(focus) ? focus : 0;
+    let current = reached(invention) ? invention : reached(focus) ? focus : 0;
     for (const { index } of chapters) {
       if (!reached(index)) continue;
       current = index;
@@ -124,6 +129,9 @@ export function Preview({ text, entry, layoutKey, target, children }: PreviewPro
       <button className="pw-quiet" aria-pressed={active === 0} onClick={() => jump(0)}>{t('全文', 'Full text')}</button>
       {focus > 0 && <button className="pw-quiet" aria-pressed={active === focus} onClick={() => jump(focus)}>
         {t('写作要求', 'Focus')}
+      </button>}
+      {invention > 0 && <button className="pw-quiet" aria-pressed={active === invention} onClick={() => jump(invention)}>
+        {t('发明视角', 'Invention')}
       </button>}
       {chapters.length > 0 && <label className="pw-chapters" data-active={chapters.some(c => active > 0 && c.index === active)}>
         {t('章节', 'Sections')}<Icon name="down" />

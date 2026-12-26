@@ -48,7 +48,7 @@ test('九种研究任务均可由原任务搜索命中，旧任务及快捷入�
   assert.equal(entries.filter(entry => entry.category === 'understanding').length, 5);
   assert.equal(searchTasks('theorem')[0].preset.typeId, 'theorem');
   assert.equal(searchTasks('证明思路重建')[0].entry.id, 'proof');
-  for (const term of ['研究', '前沿研究', '研究提示词', '研究包', 'Research tasks', 'RESEARCH PROMPTS']) {
+  for (const term of ['研究', '新的创造', 'New creations', '前沿研究', '研究提示词', '研究包', 'Research tasks', 'RESEARCH PROMPTS']) {
     assert.deepEqual(searchTasks(term).filter(task => task.entry.researchMode).map(task => task.entry.researchMode), modes);
   }
   for (const { id, title } of researchPromptModes) {

@@ -186,8 +186,8 @@ export const DESIGN_VALUES = [
   },
   {
     id: 'ambient-motion',
-    label: '漂移周期 26s、呼吸 1.5s / 2.8s、徽标点 2.4s',
-    display: '背景几何漂移 26s · 拾取呼吸 1.5s · 导览呼吸 2.8s · 徽标脉冲 2.4s',
+    label: '漂移周期 26s、拾取呼吸 1.5s',
+    display: '背景几何漂移 26s · 拾取呼吸 1.5s',
     kind: 'design',
     source: '第四十四、四十五轮',
     where: 'web/src/styles.css 的 @keyframes 使用处',
@@ -196,21 +196,6 @@ export const DESIGN_VALUES = [
     checks: [
       { type: 'css', file: 'web/src/styles.css', pattern: 'animation: story-drift-left (\\d+)s', equals: '26' },
       { type: 'css', file: 'web/src/styles.css', pattern: 'animation: pick-source-breathe ([\\d.]+)s', equals: '1.5' },
-      { type: 'css', file: 'web/src/styles.css', pattern: 'animation: tutor-guide-breathe ([\\d.]+)s', equals: '2.8' },
-      { type: 'css', file: 'web/src/styles.css', pattern: 'animation: nav-badge-pulse ([\\d.]+)s', equals: '2.4' },
-    ],
-  },
-  {
-    id: 'tutor-guide-step',
-    label: '引导步进依据「有会话→第 2 步、有回合→第 3 步」',
-    display: 'guideStep = 有回合 ? 3 : 有会话 ? 2 : 1',
-    kind: 'design',
-    source: '第四十五轮',
-    where: 'web/src/pages/TutorPage.tsx 的 guideStep',
-    note: '界面状态，不写 E。组件里未导出，只能做源码检查。',
-    docKeyword: '有会话→第 2 步',
-    checks: [
-      { type: 'source', file: 'web/src/pages/TutorPage.tsx', pattern: 'const guideStep = turns\\.length > 0 \\? 3 : sessionId \\? 2 : 1;' },
     ],
   },
   {

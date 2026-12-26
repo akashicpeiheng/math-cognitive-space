@@ -98,12 +98,14 @@ try {
     return false;
   };
 
-  /* ---------------------------------------------- 入口一：辅助导航 */
-  await page.goto(server.origin, { waitUntil: 'networkidle' });
-  check('辅助导航里有「自动关联」入口', (await page.locator('a[href="/authoring"]').count()) >= 1);
+  /* 从侧栏进入手册，再打开自动关联。 */
+  await page.goto(server.origin + '/start', { waitUntil: 'networkidle' });
+  check('自动关联不占用独立侧栏项', await page.locator('.sidebar a[href="/authoring"]').count() === 0);
+  await page.locator('.sidebar a[href="/manual"]').click();
+  await page.locator('.guide-switch a[href="/authoring"]').click();
+  await page.waitForSelector('.authoring-steps');
+  check('从介绍与手册直达自动关联', new URL(page.url()).pathname === '/authoring');
 
-  /* ---------------------------------------------- 主流程页面 */
-  await page.goto(server.origin + '/authoring', { waitUntil: 'networkidle' });
   const steps = await page.locator('.authoring-steps li, .authoring-steps > *').count();
   check('六步主流程都在页面上', steps >= 6, `steps=${steps}`);
   check('有草稿栏（自动保存与恢复的落点）', (await page.locator('.authoring-draftbar').count()) >= 1);

@@ -113,7 +113,6 @@ const environmentBoundary = {
     'env:reference-stillwell',
     'env:reference-classical-texts',
     'env:teaching-experiment',
-    'env:deeptutor-runtime',
   ],
   note: '环境边界声明未展开的元理论、检查器、文献与外部模型；未知引用保留为边界，不伪装成空依赖。',
 };

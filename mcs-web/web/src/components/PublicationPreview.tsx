@@ -310,7 +310,7 @@ export interface PublicationPreviewProps {
   previewLoading: boolean;
   previewUnavailable: UnavailableInfo | null;
   previewError: string | null;
-  onPreview: () => void;
+  onPreview?: () => void;
 
   draftId: string | null;
   draftRevision: number | null;
@@ -459,12 +459,14 @@ export function PublicationPreview(props: PublicationPreviewProps) {
 
           <section className="card pub-diff">
             <h2>{text.diffHeading}</h2>
-            <div className="card-actions">
-              <button type="button" className="button primary" disabled={previewLoading} onClick={onPreview}>
-                {previewLoading ? text.diffLoading : text.diffCompute}
-              </button>
-              <span className="muted">{text.diffNote}</span>
-            </div>
+            {onPreview ? (
+              <div className="card-actions">
+                <button type="button" className="button primary" disabled={previewLoading} onClick={onPreview}>
+                  {previewLoading ? text.diffLoading : text.diffCompute}
+                </button>
+                <span className="muted">{text.diffNote}</span>
+              </div>
+            ) : <p className="muted">{text.localRehearsal}</p>}
 
             {previewUnavailable && (
               <p className="error">

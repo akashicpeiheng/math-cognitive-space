@@ -4,7 +4,10 @@ import type { Passage, retrieve } from './source-search.ts';
 
 // The worker accepts domain operations only. No URL, HTTP method, headers,
 // free-form prompt, entire snapshot or file can be specified by the caller.
-export type SourceJob = PublicInput | {
+export type DigestJob = {
+  mode:'digest';port:string;model:string;english:boolean;segments:{id:string;text:string}[];signature:string;structured?:boolean;
+};
+export type SourceJob = PublicInput | DigestJob | {
   mode: 'model'; port: string; model: string; english: boolean; excerpts: Passage[];
 };
 export type SourceTransport = (job: SourceJob, signal: AbortSignal) => Promise<unknown>;
